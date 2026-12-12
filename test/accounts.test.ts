@@ -78,6 +78,15 @@ describe('account state', () => {
     expect(s.kind).toBe('rekeyed');
   });
 
+  it('an authoriser that might still be a Falcon key leaves the state undecided', () => {
+    const base = applyObservation(undefined, obs({ sender: ED, kind: 'rekeyed', senderIsAuthorizer: false }), isFalcon)!;
+    const maybe = (a: string) => a === 'OFF_CURVE_UNKNOWN';
+    expect(applyAuth(base, 'OFF_CURVE_UNKNOWN', isFalcon, 200, maybe)).toBe(base);
+    expect(applyAuth(base, OTHER, isFalcon, 200, maybe).kind).toBe('reverted'); // on-curve: an Ed25519 key
+    const viaTxn = applyObservation(undefined, obs({ sender: ED, kind: 'rekeyed', senderIsAuthorizer: false, rekeyTo: 'OFF_CURVE_UNKNOWN' }), isFalcon, maybe);
+    expect(viaTxn!.kind).toBe('rekeyed');
+  });
+
   it('non-Falcon PQ schemes are not counted', () => {
     expect(applyObservation(undefined, obs({ scheme: 'm6', family: 'ml-dsa' }), isFalcon)).toBeUndefined();
   });

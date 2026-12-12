@@ -34,6 +34,7 @@ export function applyObservation(
   prev: AccountState | undefined,
   obs: PqObservation,
   isFalcon: FalconLookup,
+  maybeFalcon?: FalconLookup,
 ): AccountState | undefined {
   if (obs.family !== 'falcon') return prev; // other schemes are not counted (yet)
   const firstRound = Math.min(prev?.firstRound ?? obs.round, obs.round);
@@ -49,21 +50,31 @@ export function applyObservation(
     stateRound: obs.round,
   };
   // The transaction itself may rekey the sender (applies after it is signed).
-  if (obs.rekeyTo) next = applyAuth(next, obs.rekeyTo, isFalcon, obs.round);
+  if (obs.rekeyTo) next = applyAuth(next, obs.rekeyTo, isFalcon, obs.round, maybeFalcon);
   return next;
 }
 
 /**
  * State after learning the account's authoriser at `round` (from algod
  * `auth-addr`, or a rekey transaction). null = the account's own key.
+ *
+ * `maybeFalcon`: addresses that are not known Falcon keys but might still be
+ * (off the Ed25519 curve, while history is incomplete). For those the state is
+ * left as it was, to be decided once more is known, never guessed either way.
  */
-export function applyAuth(prev: AccountState, authAddr: string | null, isFalcon: FalconLookup, round: number): AccountState {
+export function applyAuth(
+  prev: AccountState,
+  authAddr: string | null,
+  isFalcon: FalconLookup,
+  round: number,
+  maybeFalcon?: FalconLookup,
+): AccountState {
   if (round < prev.stateRound) return prev;
   const base = { ...prev, stateRound: round };
   if (authAddr === null || authAddr === prev.address) {
-    return isFalcon(prev.address)
-      ? { ...base, kind: 'native', authPqAddr: prev.address }
-      : { ...base, kind: 'reverted', authPqAddr: null };
+    if (isFalcon(prev.address)) return { ...base, kind: 'native', authPqAddr: prev.address };
+    if (maybeFalcon?.(prev.address)) return prev;
+    return { ...base, kind: 'reverted', authPqAddr: null };
   }
   if (isFalcon(authAddr)) {
     const signed = (prev.kind === 'rekeyed' || prev.kind === 'rekeyed_pending') && prev.authPqAddr === authAddr
@@ -71,6 +82,7 @@ export function applyAuth(prev: AccountState, authAddr: string | null, isFalcon:
       : 'rekeyed_pending';
     return { ...base, kind: signed, authPqAddr: authAddr };
   }
+  if (maybeFalcon?.(authAddr)) return prev;
   return { ...base, kind: 'reverted', authPqAddr: null };
 }
 

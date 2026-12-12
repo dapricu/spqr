@@ -8,7 +8,8 @@
  *   - ASA admin roles (daily, see assets.ts)
  */
 import { falconLookup, getAccount, getMeta, saveAccount, setMeta, type DB } from '../db.js';
-import { applyAuth, pendingAccount, type AccountState } from '../detect/index.js';
+import { applyAuth, isOffCurveAddress, pendingAccount, type AccountState } from '../detect/index.js';
+import { backfillProgress } from '../progress.js';
 import { log } from '../log.js';
 import { nap, type JobContext } from './context.js';
 import { refreshAssets } from './assets.js';
@@ -79,12 +80,16 @@ export async function refreshBalances(ctx: JobContext, limit: number): Promise<n
     .prepare('SELECT address FROM accounts WHERE balance_updated_at IS NULL OR balance_updated_at < ? ORDER BY balance_updated_at IS NOT NULL, balance_updated_at LIMIT ?')
     .all(Date.now() - DAY, limit) as { address: string }[];
   const isFalcon = falconLookup(ctx.db);
+  // Until the history is complete, an unknown off-curve authoriser may be a Falcon
+  // key whose first signature the backfiller has not reached: leave it undecided.
+  const complete = backfillProgress(ctx.db, ctx.streams, ctx.cfg.startRound).complete;
+  const maybeFalcon = (addr: string) => !complete && isOffCurveAddress(addr);
   let changed = 0;
   for (const { address } of rows) {
     if (ctx.stopping.stopped) break;
     const a = await algodAccount(ctx, address);
     const prev = getAccount(ctx.db, address)!;
-    const next = applyAuth(prev, a['auth-addr'] ?? null, isFalcon, a.round);
+    const next = applyAuth(prev, a['auth-addr'] ?? null, isFalcon, a.round, maybeFalcon);
     ctx.db.transaction(() => {
       if (next.kind !== prev.kind || next.authPqAddr !== prev.authPqAddr) {
         changed++;

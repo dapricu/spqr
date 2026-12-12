@@ -11,6 +11,7 @@ import { utcDay } from './log.js';
 import {
   applyObservation,
   classifyTxn,
+  isOffCurveAddress,
   DetectionError,
   type AccountKind,
   type AccountState,
@@ -277,7 +278,9 @@ export function ingestPage(db: DB, txns: IndexerTxn[]): IngestResult {
       res.newTxns++;
       insAuth.run(obs.authorizer, obs.scheme, obs.round);
       const prev = getAccount(db, obs.sender);
-      const next = applyObservation(prev, obs, isFalcon);
+      // A rekey to an unknown off-curve address may be to a Falcon key not seen yet:
+      // left undecided here; the refresher settles it from the current on-chain state.
+      const next = applyObservation(prev, obs, isFalcon, isOffCurveAddress);
       if (next) {
         if (!prev) res.newAccounts++;
         saveAccount(db, next);
