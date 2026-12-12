@@ -1,5 +1,7 @@
 # Algorand Quantum Readiness (SPQR)
 
+*A project maintained by **lumirogue.algo** · [lumirogue.com](https://lumirogue.com) · live at [spqr.lumirogue.com](https://spqr.lumirogue.com)*
+
 A public dashboard of how much of Algorand mainnet is controlled by post-quantum
 (Falcon) keys: Falcon accounts (native, rekeyed and LogicSig), post-quantum
 transactions and who sends them, the ALGO behind Falcon keys as a share of
@@ -160,13 +162,19 @@ backfill percentage and ETA.
    and `AQR_PUBLISH=1`, then `sudo systemctl restart aqr`. To publish once by hand:
    `sudo -u aqr bash -c 'set -a; . /etc/aqr.env; set +a; cd /opt/algorand-quantum-readiness && node dist/src/main.js publish'`
 4. On GitHub, under *Settings → Pages*, set the source to the `gh-pages` branch, root folder.
+5. Custom domain **spqr.lumirogue.com**: at your DNS provider add a `CNAME` record
+   `spqr` → `OWNER.github.io`. Then, in *Settings → Pages*, enter
+   `spqr.lumirogue.com` as the custom domain and tick *Enforce HTTPS* once the
+   certificate is issued. Keep `AQR_CNAME=spqr.lumirogue.com` in `/etc/aqr.env`:
+   the branch is replaced every hour, and the `CNAME` file in it is what keeps
+   GitHub serving the domain.
 
 Every hour the publisher force-pushes one fresh commit (site and data) to
 `gh-pages`. The branch keeps no history; the history is in your SQLite database.
 GitHub's host key is stored in `var/known_hosts` on first use. After changing
 the site, run `npm run build:site` on the server again.
 
-Set `AQR_SITE_URL` (e.g. `https://OWNER.github.io/algorand-quantum-readiness/`)
+Set `AQR_SITE_URL=https://spqr.lumirogue.com/`
 so links shared on X, Telegram and others show the preview card: `data/og.png`,
 redrawn every hour with the current figures.
 
@@ -178,7 +186,7 @@ redrawn every hour with the current figures.
   published `summary.json` every hour from GitHub's side (so it works while
   your server is down), opens an issue labelled `stale-data` (GitHub emails
   you) and closes it once fresh data is back. It uses
-  `https://OWNER.github.io/REPO/` unless you set a repository variable
+  `https://spqr.lumirogue.com/` unless you set a repository variable
   `SITE_URL` (*Settings → Secrets and variables → Actions → Variables*).
   GitHub pauses scheduled workflows after 60 days without commits to the
   repository; re-enable it from the Actions tab if that happens.
@@ -205,7 +213,17 @@ CSV for reuse, linked from the site: `accounts_daily.csv`, `weekly_txns.csv`,
 The SPQR index history starts on the day the service first runs: past balances
 are not available from the free API, so it grows one point a day.
 
+## Licence
+
+- **Code**: [Apache License 2.0](LICENSE).
+- **Published data and site text**: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Reuse freely, crediting "SPQR (spqr.lumirogue.com), data via Nodely".
+- Fonts (Cinzel, EB Garamond, JetBrains Mono) keep their SIL Open Font License.
+
+See [NOTICE](NOTICE).
+
 ## Credits
 
+Maintained by **lumirogue.algo** ([lumirogue.com](https://lumirogue.com)).
 Data via [Nodely](https://nodely.io)'s free Algorand API. Falcon LogicSig
 template from the Algorand Foundation's falcon-signatures. Not financial advice.

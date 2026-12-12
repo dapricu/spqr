@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "How much of Algorand mainnet is controlled by post-quantum (Falcon) keys: indexer service and static dashboard.",
+  "license": "Apache-2.0",
+  "author": "lumirogue.algo (https://lumirogue.com)",
+  "homepage": "https://spqr.lumirogue.com",
   "type": "module",
   "engines": {
     "node": ">=24"

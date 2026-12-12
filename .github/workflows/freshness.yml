@@ -4,7 +4,7 @@
 # server, so it still works when the server is down.
 #
 # Site address: the repository variable SITE_URL if set (Settings → Secrets and
-# variables → Actions → Variables), else https://OWNER.github.io/REPO/.
+# variables → Actions → Variables), else https://spqr.lumirogue.com/.
 name: Data freshness
 
 on:
@@ -33,7 +33,7 @@ jobs:
       - name: Check generated_at of summary.json
         run: |
           set -euo pipefail
-          url="${SITE_URL:-https://${REPO%%/*}.github.io/${REPO#*/}/}"
+          url="${SITE_URL:-https://spqr.lumirogue.com/}"
           url="${url%/}/data/summary.json"
           echo "Checking $url"
           body=$(curl -fsSL --max-time 30 "$url?ts=$(date +%s)" || true)

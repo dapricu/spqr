@@ -6,6 +6,8 @@
 <title>SPQR · Algorand Quantum Readiness</title>
 <meta name="description" content="How much of Algorand mainnet is controlled by post-quantum (Falcon) keys: accounts, ALGO, transactions and the admin keys of major ASAs.">
 <meta name="color-scheme" content="light dark">
+<meta name="author" content="lumirogue.algo">
+<link rel="canonical" href="https://spqr.lumirogue.com/">
 <!-- Link previews: __SITE_URL__ is replaced with AQR_SITE_URL when the site is published. -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="SPQR · Algorand Quantum Readiness">
@@ -234,15 +236,18 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
     <li><strong>ALGO behind Falcon keys</strong>: the balances of those accounts, refreshed daily, as a share of the ledger's total supply.</li>
     <li><strong>ASA roles</strong>: for each admin role, <em>Falcon</em> if the address is a Falcon account or rekeyed to one; <em>Empty</em> if unset; <em>Contract</em> if it is an application account; <em>Ed25519</em> if it is controlled by an ordinary key; <em>Unknown</em> when that cannot be established. Never a guess.</li>
     <li><strong>How a project gets to Ready</strong>: rekey every admin role to a Falcon key, or clear the roles it does not need (an empty manager also makes the other roles permanent). Then it turns green on the next daily refresh.</li>
-    <li><strong>Download the data</strong> (updated hourly, free to reuse with attribution): CSV <a href="./data/accounts_daily.csv" download>accounts &amp; transactions per day</a>, <a href="./data/weekly_txns.csv" download>transactions per week</a>, <a href="./data/spqr_index.csv" download>SPQR index</a>, <a href="./data/assets.csv" download>ASA roles</a>; or the JSON files the page reads: <a href="./data/summary.json">summary</a>, <a href="./data/timeseries.json">timeseries</a>, <a href="./data/assets.json">assets</a>.</li>
+    <li><strong>Download the data</strong> (updated hourly, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>: reuse freely, crediting "SPQR (spqr.lumirogue.com), data via Nodely"): CSV <a href="./data/accounts_daily.csv" download>accounts &amp; transactions per day</a>, <a href="./data/weekly_txns.csv" download>transactions per week</a>, <a href="./data/spqr_index.csv" download>SPQR index</a>, <a href="./data/assets.csv" download>ASA roles</a>; or the JSON files the page reads: <a href="./data/summary.json">summary</a>, <a href="./data/timeseries.json">timeseries</a>, <a href="./data/assets.json">assets</a>.</li>
     <li>History is filled in slowly with spare free-tier capacity: first native Falcon transactions since 22 August 2026 (until then figures are marked partial), then the LogicSig era back to 25 September 2025.</li>
   </ul>
 </section>
 </main>
 
 <footer class="footer">
-  <span>Method: <a href="#method">read above</a>. Open source · <a href="https://github.com/dapricu/algorand-quantum-readiness" rel="noopener">GitHub</a></span>
-  <span>Powered by <a href="https://nodely.io" rel="noopener">Nodely</a> · Not financial advice</span>
+  <p class="maintainer">A project maintained by <a href="https://lumirogue.com" rel="noopener"><strong>lumirogue.algo</strong></a> · <a href="https://lumirogue.com" rel="noopener">lumirogue.com</a></p>
+  <div class="footer-row">
+    <span>Method: <a href="#method">read above</a> · Open source on <a href="https://github.com/dapricu/algorand-quantum-readiness" rel="noopener">GitHub</a> · Code <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener license">Apache-2.0</a>, data &amp; text <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></span>
+    <span>Powered by <a href="https://nodely.io" rel="noopener">Nodely</a> · Not financial advice</span>
+  </div>
 </footer>
 
 </div>

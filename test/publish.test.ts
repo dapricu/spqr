@@ -25,14 +25,15 @@ describe('publish', () => {
       ...base,
       siteDist: site,
       outDir: out,
-      publish: { ...base.publish, remote, deployKey: join(root, 'key'), worktree: join(root, 'wt'), siteUrl: 'https://example.org/spqr/', cname: '' },
+      publish: { ...base.publish, remote, deployKey: join(root, 'key'), worktree: join(root, 'wt'), siteUrl: 'https://spqr.lumirogue.com/', cname: 'spqr.lumirogue.com' },
     };
     publish(cfg, 100);
     publish(cfg, 101);
     const gd = ['--git-dir', remote];
     expect(git([...gd, 'log', '--oneline', 'gh-pages']).split('\n')).toHaveLength(1);
     expect(git([...gd, 'log', '-1', '--format=%s', 'gh-pages'])).toBe('Data at round 101');
-    expect(git([...gd, 'show', 'gh-pages:index.html'])).toContain('content="https://example.org/spqr/data/og.png"');
-    expect(git([...gd, 'ls-tree', '-r', '--name-only', 'gh-pages']).split('\n').sort()).toEqual(['.nojekyll', 'data/summary.json', 'index.html']);
+    expect(git([...gd, 'show', 'gh-pages:index.html'])).toContain('content="https://spqr.lumirogue.com/data/og.png"');
+    expect(git([...gd, 'show', 'gh-pages:CNAME'])).toBe('spqr.lumirogue.com');
+    expect(git([...gd, 'ls-tree', '-r', '--name-only', 'gh-pages']).split('\n').sort()).toEqual(['.nojekyll', 'CNAME', 'data/summary.json', 'index.html']);
   }, 30_000);
 });

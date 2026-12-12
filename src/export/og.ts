@@ -57,6 +57,8 @@ export function ogSvg(f: OgFigures): string {
   <rect x="32" y="32" width="1136" height="566" fill="none" stroke="#A67C1E" stroke-width="1"/>
   <text x="80" y="140" font-family="Cinzel" font-weight="700" font-size="88" letter-spacing="7" fill="#8B1E1E">SPQR</text>
   <text x="80" y="186" font-family="Cinzel" font-weight="600" font-size="30" fill="#211C17">Status of Post-Quantum Readiness · Algorand</text>
+  <text x="1120" y="100" text-anchor="end" font-family="Cinzel" font-weight="600" font-size="28" fill="#8B1E1E">spqr.lumirogue.com</text>
+  <text x="1120" y="134" text-anchor="end" font-family="EB Garamond" font-size="24" fill="#5E5548">by lumirogue.algo</text>
   <text x="80" y="300" font-family="Cinzel" font-weight="700" font-size="96" fill="#8B1E1E">${esc(pct(f.sharePct))}</text>
   <text x="80" y="346" font-family="EB Garamond" font-size="34" fill="#5E5548">of all ALGO is controlled by a Falcon key (${esc(compact(f.protectedAlgo))} ALGO)</text>
   <rect x="80" y="372" width="${barW}" height="20" rx="3" fill="#EFE7D7" stroke="#D9CFBC"/>
@@ -67,7 +69,7 @@ export function ogSvg(f: OgFigures): string {
   <text x="${80 + i * 360}" y="516" font-family="EB Garamond" font-size="28" fill="#5E5548">${esc(s.l)}</text>`,
     )
     .join('\n  ')}
-  <text x="80" y="572" font-family="EB Garamond" font-size="24" fill="#5E5548">Algorand mainnet · round ${esc(int(f.dataRound))} · ${esc(f.day)}${f.partial ? ' · history still filling in' : ''} · data via Nodely</text>
+  <text x="80" y="572" font-family="EB Garamond" font-size="24" fill="#5E5548">Mainnet round ${esc(int(f.dataRound))} · ${esc(f.day)}${f.partial ? ' · history still filling in' : ''} · data via Nodely · CC BY 4.0</text>
 </svg>`;
 }
 

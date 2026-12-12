@@ -1,0 +1,17 @@
+SPQR · Algorand Quantum Readiness
+Copyright 2026 lumirogue.algo — https://lumirogue.com
+
+The source code in this repository is licensed under the Apache License,
+Version 2.0 (see LICENSE).
+
+The published data (the JSON and CSV files under data/ on the site) and the
+site's text are licensed under Creative Commons Attribution 4.0 International
+(CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+Attribution: "SPQR (spqr.lumirogue.com), data via Nodely".
+
+Third-party material:
+- Algorand data is read through Nodely's free public API (https://nodely.io).
+- Fonts Cinzel, EB Garamond and JetBrains Mono, via Fontsource, under the
+  SIL Open Font License 1.1.
+- The Falcon LogicSig template recognised by the indexer is from the Algorand
+  Foundation's falcon-signatures repository.
