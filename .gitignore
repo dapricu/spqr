@@ -1,0 +1,11 @@
+node_modules/
+dist/
+site/dist/
+# Runtime state: the SQLite database, exported JSON, the gh-pages worktree
+var/
+public/data/
+# Keys and local configuration: never commit
+.secrets/
+.env
+*.key
+deploy_key*

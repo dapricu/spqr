@@ -1,0 +1,33 @@
+{
+  "name": "algorand-quantum-readiness",
+  "version": "0.1.0",
+  "private": true,
+  "description": "How much of Algorand mainnet is controlled by post-quantum (Falcon) keys: indexer service and static dashboard.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:site": "vite build",
+    "dev:site": "vite",
+    "start": "node dist/src/main.js run",
+    "export": "node dist/src/main.js export",
+    "publish-site": "node dist/src/main.js publish",
+    "status": "node dist/src/main.js status",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p site/tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1"
+  },
+  "devDependencies": {
+    "@algorandfoundation/falcon-wasm": "1.0.1",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^24.0.0",
+    "algosdk": "3.9.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
