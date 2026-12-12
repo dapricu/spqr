@@ -18,6 +18,8 @@ interface TxnPage {
 
 export interface ScanResult {
   pages: number;
+  /** Pages that held at least one transaction (the last page is usually empty). */
+  dataPages: number;
   txns: number;
   newTxns: number;
   newAccounts: number;
@@ -34,7 +36,7 @@ export async function scanWindow(
   cat: Category,
   job: string,
 ): Promise<ScanResult> {
-  const res: ScanResult = { pages: 0, txns: 0, newTxns: 0, newAccounts: 0 };
+  const res: ScanResult = { pages: 0, dataPages: 0, txns: 0, newTxns: 0, newAccounts: 0 };
   let next: string | undefined;
   do {
     const page = await client.get<TxnPage>(
@@ -45,6 +47,7 @@ export async function scanWindow(
     );
     res.pages++;
     const all = page.transactions ?? [];
+    if (all.length > 0) res.dataPages++;
     const txns = stream === 'lsig' ? all.filter((t) => t.signature?.logicsig?.pqsig) : all;
     res.txns += txns.length;
     const r = ingestPage(db, txns);

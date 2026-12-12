@@ -16,6 +16,7 @@ import type { JobContext } from './jobs/context.js';
 import { nap } from './jobs/context.js';
 import { runFollower } from './jobs/follower.js';
 import { runRefresher } from './jobs/refresher.js';
+import { runBackfiller } from './jobs/backfiller.js';
 import { exportAll } from './export/exporter.js';
 import { publish } from './export/publish.js';
 
@@ -95,7 +96,7 @@ async function run(): Promise<void> {
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
   log.info('service starting', { db: ctx.cfg.dbPath, algod: ctx.cfg.algodUrl, indexer: ctx.cfg.indexerUrl, rps: ctx.cfg.requestsPerSecond });
-  const jobs = [runFollower(ctx), runRefresher(ctx), runReporter(ctx), runExporter(ctx)];
+  const jobs = [runFollower(ctx), runBackfiller(ctx), runRefresher(ctx), runReporter(ctx), runExporter(ctx)];
   await Promise.all(jobs);
   ctx.db.close();
   log.info('stopped');

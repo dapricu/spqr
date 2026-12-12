@@ -35,6 +35,26 @@ describe('ranges', () => {
   });
 });
 
+describe('backfiller windows', () => {
+  it('takes the oldest gap, Falcon signatures before LogicSigs, sized by the stream window', async () => {
+    const { nextWindow } = await import('../src/jobs/backfiller.js');
+    const { setMeta } = await import('../src/db.js');
+    const { loadConfig } = await import('../src/config.js');
+    const db = openDb(':memory:');
+    const ctx = { cfg: { ...loadConfig(), startRound: 1000 }, db, client: null as never, streams: ['pqsig', 'lsig'] as const, stopping: { stopped: false } };
+    const c = ctx as unknown as Parameters<typeof nextWindow>[0];
+    expect(nextWindow(c)).toBeNull(); // follower not started yet
+    setMeta(db, 'follower_start_pqsig', 100_000);
+    setMeta(db, 'follower_start_lsig', 100_000);
+    expect(nextWindow(c)).toEqual({ stream: 'pqsig', start: 1000, end: 20_999 });
+    addRange(db, 'pqsig', 1000, 50_000);
+    setMeta(db, 'backfill_window_pqsig', 1_000_000);
+    expect(nextWindow(c)).toEqual({ stream: 'pqsig', start: 50_001, end: 99_999 });
+    addRange(db, 'pqsig', 50_001, 99_999);
+    expect(nextWindow(c)).toEqual({ stream: 'lsig', start: 1000, end: 2999 });
+  });
+});
+
 describe('ingestPage', () => {
   it('stores post-quantum transactions once and derives account kinds', () => {
     const db = openDb(':memory:');

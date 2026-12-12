@@ -1,0 +1,92 @@
+/**
+ * Who controls an ASA admin role? Pure rules over facts read on-chain, so
+ * they are testable. When the facts do not settle it, the answer is
+ * "unknown", never a guess.
+ *
+ * Facts used (indexer GET /v2/accounts/{addr}):
+ *   sig-type  the kind of signature the account last used: sig (Ed25519),
+ *             msig (Ed25519 multisig), lsig (LogicSig), pqsig (salted key),
+ *             absent if it never signed
+ *   auth-addr the key it is rekeyed to, if any
+ * plus whether the address is a known Falcon key, whether it is off the
+ * Ed25519 curve (then no Ed25519 key can control it), and whether it was
+ * proven to be an application account (address = SHA512_256("appID"||id)).
+ */
+export type RoleStatus = 'falcon' | 'ed25519' | 'contract' | 'empty' | 'unknown';
+export type AssetStatus = 'ready' | 'partial' | 'exposed' | 'check_contract' | 'unknown';
+export const ROLES = ['manager', 'reserve', 'freeze', 'clawback'] as const;
+export type Role = (typeof ROLES)[number];
+
+export interface AddressFacts {
+  address: string;
+  /** The indexer knows the account (it has appeared on-chain). */
+  exists: boolean;
+  sigType?: string | null;
+  authAddr?: string | null;
+  /** Facts about the authoriser, when rekeyed. */
+  auth?: AddressFacts;
+  isFalcon: boolean;
+  offCurve: boolean;
+  /** Application id whose escrow address this is, if proven. */
+  appId?: number | null;
+}
+
+export interface RoleVerdict {
+  status: RoleStatus;
+  detail: string;
+}
+
+/** Status of a key that signs for itself (not rekeyed). */
+function ownKey(f: AddressFacts): RoleVerdict {
+  if (f.isFalcon) return { status: 'falcon', detail: 'Falcon key' };
+  if (f.appId) return { status: 'contract', detail: `application ${f.appId}` };
+  switch (f.sigType) {
+    case 'sig':
+      return { status: 'ed25519', detail: 'signs with an Ed25519 key' };
+    case 'msig':
+      return { status: 'ed25519', detail: 'Ed25519 multisig' };
+    case 'lsig':
+      return { status: 'contract', detail: 'LogicSig account' };
+    case 'pqsig':
+      return { status: 'unknown', detail: 'post-quantum key of an unrecognised scheme' };
+  }
+  if (!f.exists) return { status: 'unknown', detail: 'has never sent a transaction itself' };
+  return f.offCurve
+    ? { status: 'unknown', detail: 'not an Ed25519 key (no signatures seen; likely a contract)' }
+    : { status: 'unknown', detail: 'has never signed; controlling key not established' };
+}
+
+export function roleStatus(address: string | null | undefined, facts: AddressFacts | undefined): RoleVerdict {
+  if (!address) return { status: 'empty', detail: 'role not set' };
+  if (!facts) return { status: 'unknown', detail: 'not checked yet' };
+  if (facts.authAddr && facts.authAddr !== facts.address) {
+    if (facts.auth?.isFalcon) return { status: 'falcon', detail: `rekeyed to Falcon key ${facts.authAddr}` };
+    // A rekeyed account's own sig-type is the signature its authoriser produced.
+    if (facts.sigType === 'sig' || facts.sigType === 'msig') {
+      return { status: 'ed25519', detail: `rekeyed to ${facts.sigType === 'msig' ? 'an Ed25519 multisig' : 'an Ed25519 key'} ${facts.authAddr}` };
+    }
+    if (facts.sigType === 'lsig') return { status: 'contract', detail: `rekeyed to LogicSig ${facts.authAddr}` };
+    if (facts.auth) {
+      const v = ownKey(facts.auth);
+      return { status: v.status, detail: `rekeyed to ${facts.authAddr}: ${v.detail}` };
+    }
+    return { status: 'unknown', detail: `rekeyed to ${facts.authAddr}` };
+  }
+  return ownKey(facts);
+}
+
+/**
+ * Overall status:
+ *   ready           every role on Falcon or empty
+ *   exposed         an Ed25519 key holds a role, and none is on Falcon
+ *   partial         some roles on Falcon, some on Ed25519
+ *   check_contract  no Ed25519 role, but a contract holds one (its own rules decide)
+ *   unknown         otherwise
+ */
+export function assetStatus(roles: Record<Role, RoleStatus>): AssetStatus {
+  const s = ROLES.map((r) => roles[r]);
+  if (s.every((x) => x === 'falcon' || x === 'empty')) return 'ready';
+  if (s.includes('ed25519')) return s.includes('falcon') ? 'partial' : 'exposed';
+  if (s.includes('unknown')) return 'unknown';
+  return 'check_contract';
+}
