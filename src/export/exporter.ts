@@ -10,6 +10,7 @@ import { getMeta, type DB, type Stream } from '../db.js';
 import { utcDay } from '../log.js';
 import { backfillProgress, type Progress } from '../progress.js';
 import { assetsExport } from './assets-export.js';
+import { loadAssetsConfig } from '../jobs/assets.js';
 
 export const DATA_FILES = ['summary.json', 'timeseries.json', 'weekly_txns.json', 'assets.json', 'wallets.json', 'roadmap.json'] as const;
 
@@ -177,7 +178,7 @@ export function exportAll(db: DB, cfg: Config, streams: Stream[], now = Date.now
   const env: Envelope = { generated_at: new Date(now).toISOString(), data_round: dataRound, partial: !progress.complete };
   const today = utcDay(now);
 
-  const assets = assetsExport(db);
+  const assets = assetsExport(db, loadAssetsConfig(cfg.configDir).assets.map((a) => a.id));
   const summary = buildSummary(db, progress, dataRound, now);
   writeJson(cfg.outDir, 'summary.json', { ...env, ...summary, assets: assets.totals });
   writeJson(cfg.outDir, 'timeseries.json', { ...env, ...buildTimeseries(db, today) });

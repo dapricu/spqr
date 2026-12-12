@@ -13,8 +13,13 @@ interface AssetRow {
   updated_at: number | null;
 }
 
-export function assetsExport(db: DB) {
-  const rows = db.prepare('SELECT * FROM assets ORDER BY rowid').all() as AssetRow[];
+/** `order`: asset ids in curated (config) order; others follow by id. */
+export function assetsExport(db: DB, order: number[] = []) {
+  const rank = (id: number) => {
+    const i = order.indexOf(id);
+    return i < 0 ? order.length + id : i;
+  };
+  const rows = (db.prepare('SELECT * FROM assets').all() as AssetRow[]).sort((a, b) => rank(a.asset_id) - rank(b.asset_id));
   const roleRows = db.prepare('SELECT asset_id, role, address, status, detail FROM role_status').all() as {
     asset_id: number;
     role: Role;

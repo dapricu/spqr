@@ -139,6 +139,11 @@ async function run(): Promise<void> {
 }
 
 const cmd = process.argv[2];
-if (cmd === 'create') create();
-else if (cmd === 'run') await run();
-else console.log('usage: node scripts/testnet-accounts.ts create|run');
+try {
+  if (cmd === 'create') create();
+  else if (cmd === 'run') await run();
+  else console.log('usage: node scripts/testnet-accounts.ts create|run');
+} catch (e) {
+  console.error(`error: ${(e as Error).message}`);
+  process.exitCode = 1;
+}
