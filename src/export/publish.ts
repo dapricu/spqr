@@ -9,7 +9,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Config } from '../config.js';
 import { log } from '../log.js';
 
@@ -23,12 +23,13 @@ export function publish(cfg: Config, dataRound: number): void {
   if (!existsSync(p.deployKey)) throw new Error(`deploy key not found at ${p.deployKey}`);
   if (!existsSync(join(cfg.siteDist, 'index.html'))) throw new Error(`site not built: run "npm run build:site" (${cfg.siteDist})`);
 
+  const wt = p.worktree;
   const env = {
     ...process.env,
-    GIT_SSH_COMMAND: `ssh -i "${p.deployKey}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o BatchMode=yes`,
+    // known_hosts lives next to the worktree: the service user has no writable home.
+    GIT_SSH_COMMAND: `ssh -i "${p.deployKey}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o UserKnownHostsFile="${join(dirname(wt), 'known_hosts')}"`,
     GIT_TERMINAL_PROMPT: '0',
   };
-  const wt = p.worktree;
   mkdirSync(wt, { recursive: true });
   if (!existsSync(join(wt, '.git'))) {
     git(wt, ['init', '-q'], env);

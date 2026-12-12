@@ -8,8 +8,22 @@ interface Envelope {
   partial: boolean;
 }
 
+interface BackfillInfo {
+  percent: number;
+  complete: boolean;
+  eta_hours: number | null;
+  from_round: number;
+  oldest_missing_round: number | null;
+}
+
+interface Concentration {
+  senders: number;
+  top10_share_pct: number | null;
+  top_sender_share_pct: number | null;
+}
+
 interface Summary extends Envelope {
-  accounts: { falcon_total: number; native: number; rekeyed: number; rekeyed_pending: number; reverted: number; new_this_week: number };
+  accounts: { falcon_total: number; native: number; rekeyed: number; rekeyed_pending: number; logicsig: number; reverted: number; new_this_week: number };
   algo: {
     protected_microalgos: number;
     total_supply_microalgos: number;
@@ -18,19 +32,30 @@ interface Summary extends Envelope {
     balances_known: number;
     balances_total: number;
   };
-  pq_txns: { total: number; native: number; rekeyed: number; delegated: number; last_7_days: number; previous_7_days: number };
-  backfill: { percent: number; complete: boolean; eta_hours: number | null; oldest_missing_round: number | null };
+  pq_txns: {
+    total: number;
+    native: number;
+    rekeyed: number;
+    logicsig: number;
+    since_day: string | null;
+    last_7_days: number;
+    previous_7_days: number;
+    last_7_days_concentration: Concentration;
+  };
+  backfill: BackfillInfo | null;
+  logicsig_backfill: BackfillInfo | null;
   activation: { round: number; day: string };
   assets: { tracked: number; ready: number; exposed: number };
 }
 
 interface Timeseries extends Envelope {
-  days: { day: string; native: number; rekeyed: number; new_native: number; new_rekeyed: number; pq_txns: { native: number; rekeyed: number; delegated: number } }[];
+  days: { day: string; native: number; rekeyed: number; logicsig: number; new_native: number; new_rekeyed: number; new_logicsig: number }[];
   first_rekeyed_day: string | null;
+  v5_day: string;
 }
 
 interface Weekly extends Envelope {
-  weeks: { week_start: string; native: number; rekeyed: number; delegated: number; total: number; complete: boolean }[];
+  weeks: ({ week_start: string; native: number; rekeyed: number; logicsig: number; total: number; complete: boolean } & Concentration)[];
 }
 
 type RoleStatus = 'falcon' | 'ed25519' | 'contract' | 'empty' | 'unknown';
@@ -59,6 +84,9 @@ interface Roadmap {
   items: { label: string; date: string; status: 'done' | 'planned' | 'research'; text: string }[];
 }
 
+/** The exporter runs hourly: older than this, something is wrong on the server. */
+const STALE_AFTER_HOURS = 3;
+
 const $ = (id: string) => document.getElementById(id)!;
 
 async function load<T>(name: string): Promise<T | null> {
@@ -73,11 +101,12 @@ async function load<T>(name: string): Promise<T | null> {
 const SERIES_ACCOUNTS: Series[] = [
   { key: 'native', label: 'Native', color: 'var(--s-native)' },
   { key: 'rekeyed', label: 'Rekeyed to Falcon', color: 'var(--s-rekeyed)' },
+  { key: 'logicsig', label: 'Falcon LogicSig', color: 'var(--s-delegated)' },
 ];
 const SERIES_TXNS: Series[] = [
   { key: 'native', label: 'Native', color: 'var(--s-native)' },
   { key: 'rekeyed', label: 'Rekeyed', color: 'var(--s-rekeyed)' },
-  { key: 'delegated', label: 'LogicSig (delegated)', color: 'var(--s-delegated)' },
+  { key: 'logicsig', label: 'LogicSig', color: 'var(--s-delegated)' },
 ];
 
 function delta(el: HTMLElement, text: string, tone: 'up' | 'bad' | 'none' = 'up'): void {
@@ -85,11 +114,24 @@ function delta(el: HTMLElement, text: string, tone: 'up' | 'bad' | 'none' = 'up'
   el.className = `tile-delta ${tone === 'none' ? '' : tone}`;
 }
 
+function renderStale(env: Envelope | null): void {
+  const el = $('stale');
+  if (!env) {
+    el.hidden = false;
+    el.textContent = 'The data files could not be loaded. The figures below may be missing; try again later.';
+    return;
+  }
+  const hours = (Date.now() - Date.parse(env.generated_at)) / 3_600_000;
+  if (hours < STALE_AFTER_HOURS) return;
+  el.hidden = false;
+  el.textContent = `These figures are ${hours < 48 ? `${Math.round(hours)} hours` : `${Math.round(hours / 24)} days`} old: the indexer has not published since ${new Date(env.generated_at).toUTCString()}. They will refresh once it is back.`;
+}
+
 function renderHeader(s: Summary): void {
   $('data-round').textContent = `Round ${fmtInt(s.data_round)} · updated ${fmtAgo(s.generated_at)}`;
   $('data-round').title = new Date(s.generated_at).toUTCString();
   const badge = $('partial-badge');
-  if (s.partial) {
+  if (s.partial && s.backfill) {
     badge.hidden = false;
     badge.textContent = `HISTORY BACKFILL: ${s.backfill.percent.toFixed(1)}% COMPLETE`;
     badge.title = `Figures before round ${s.backfill.oldest_missing_round ? fmtInt(s.backfill.oldest_missing_round) : '?'} are partial. Estimated time left: ${fmtEta(s.backfill.eta_hours)}.`;
@@ -98,9 +140,11 @@ function renderHeader(s: Summary): void {
 
 function renderTiles(s: Summary): void {
   const p = s.partial ? ' (partial history)' : '';
-  $('t-accounts').textContent = fmtInt(s.accounts.falcon_total);
-  $('t-accounts-sub').textContent = `${fmtInt(s.accounts.native)} native · ${fmtInt(s.accounts.rekeyed + s.accounts.rekeyed_pending)} rekeyed`;
-  delta($('t-accounts-delta'), `▲ ${fmtInt(s.accounts.new_this_week)} this week${p}`, s.accounts.new_this_week > 0 ? 'up' : 'none');
+  const a = s.accounts;
+  $('t-accounts').textContent = fmtInt(a.falcon_total);
+  $('t-accounts-sub').textContent =
+    `${fmtInt(a.native)} native · ${fmtInt(a.rekeyed + a.rekeyed_pending)} rekeyed` + (a.logicsig ? ` · ${fmtInt(a.logicsig)} LogicSig` : '');
+  delta($('t-accounts-delta'), `▲ ${fmtInt(a.new_this_week)} this week${p}`, a.new_this_week > 0 ? 'up' : 'none');
 
   $('t-algo').textContent = fmtCompact(algos(s.algo.protected_microalgos));
   const balancesNote = s.algo.balances_known < s.algo.balances_total ? ` · ${fmtInt(s.algo.balances_known)} of ${fmtInt(s.algo.balances_total)} balances read` : '';
@@ -111,9 +155,13 @@ function renderTiles(s: Summary): void {
     delta($('t-algo-delta'), `${d >= 0 ? '▲' : '▼'} ${fmtCompact(Math.abs(d))} this week`, d >= 0 ? 'up' : 'bad');
   }
 
-  $('t-txns').textContent = fmtCompact(s.pq_txns.total);
-  $('t-txns-sub').textContent = `since ${fmtDay(s.activation.day)}${p}`;
-  delta($('t-txns-delta'), `▲ ${fmtCompact(s.pq_txns.last_7_days)} in the last 7 days`, s.pq_txns.last_7_days > 0 ? 'up' : 'none');
+  const t = s.pq_txns;
+  $('t-txns').textContent = fmtCompact(t.total);
+  $('t-txns-sub').textContent = `since ${fmtDay(t.since_day ?? s.activation.day)}${p}`;
+  delta($('t-txns-delta'), `▲ ${fmtCompact(t.last_7_days)} in the last 7 days`, t.last_7_days > 0 ? 'up' : 'none');
+  const c = t.last_7_days_concentration;
+  $('t-txns-note').textContent =
+    c.senders > 0 ? `Sent by ${fmtInt(c.senders)} account${c.senders === 1 ? '' : 's'}; the 10 busiest sent ${fmtPct(c.top10_share_pct)}.` : '';
 
   if (s.assets.tracked > 0) {
     $('t-assets').textContent = `${s.assets.ready} / ${s.assets.tracked}`;
@@ -130,31 +178,46 @@ function renderTiles(s: Summary): void {
 }
 
 function renderAccountsChart(t: Timeseries, s: Summary | null): void {
-  legend($('accounts-legend'), SERIES_ACCOUNTS);
-  const markers = [{ day: t.days[0]?.day ?? '', label: 'v5.0.0 · native Falcon-1024' }];
-  if (t.first_rekeyed_day && t.first_rekeyed_day !== markers[0]!.day) markers.push({ day: t.first_rekeyed_day, label: 'First rekey to Falcon' });
-  stackedArea($('accounts-chart'), t.days.map((d) => ({ day: d.day, native: d.native, rekeyed: d.rekeyed })), SERIES_ACCOUNTS, markers);
-  $('accounts-caveat').textContent = t.partial
-    ? `Partial: history is still being filled in${s ? ` (${s.backfill.percent.toFixed(1)}%)` : ''}. Accounts are dated by the first Falcon signature found so far.`
-    : 'Accounts by the day of their first Falcon signature; reverted accounts are excluded.';
-  const rows = t.days.filter((d, i) => i === t.days.length - 1 || d.new_native + d.new_rekeyed > 0).map((d) => [d.day, d.native, d.rekeyed, d.native + d.rekeyed]);
-  dataTable($('accounts-table'), ['Day', 'Native', 'Rekeyed', 'Total'], rows);
+  // Show the LogicSig series only once there is something to show.
+  const series = SERIES_ACCOUNTS.filter((x) => x.key !== 'logicsig' || t.days.some((d) => d.logicsig > 0));
+  legend($('accounts-legend'), series);
+  const markers = [{ day: t.v5_day, label: 'v5.0.0 · native Falcon-1024' }];
+  if (t.first_rekeyed_day && t.first_rekeyed_day !== t.v5_day) markers.push({ day: t.first_rekeyed_day, label: 'First rekey to Falcon' });
+  stackedArea(
+    $('accounts-chart'),
+    t.days.map((d) => ({ day: d.day, native: d.native, rekeyed: d.rekeyed, logicsig: d.logicsig })),
+    series,
+    markers,
+  );
+  const parts: string[] = [];
+  if (t.partial) parts.push(`Partial: history is still being filled in${s?.backfill ? ` (${s.backfill.percent.toFixed(1)}%)` : ''}.`);
+  if (s?.logicsig_backfill && !s.logicsig_backfill.complete) {
+    parts.push(`LogicSig era (since 25 Sep 2025): ${s.logicsig_backfill.percent.toFixed(1)}% scanned, ${fmtEta(s.logicsig_backfill.eta_hours)} to go.`);
+  }
+  parts.push('Accounts by the day of their first Falcon signature; reverted accounts are excluded.');
+  $('accounts-caveat').textContent = parts.join(' ');
+  const rows = t.days
+    .filter((d, i) => i === t.days.length - 1 || d.new_native + d.new_rekeyed + d.new_logicsig > 0)
+    .map((d) => [d.day, d.native, d.rekeyed, d.logicsig, d.native + d.rekeyed + d.logicsig]);
+  dataTable($('accounts-table'), ['Day', 'Native', 'Rekeyed', 'LogicSig', 'Total'], rows);
 }
 
 function renderWeekly(w: Weekly): void {
-  legend($('weekly-legend'), SERIES_TXNS);
+  const series = SERIES_TXNS.filter((x) => x.key !== 'logicsig' || w.weeks.some((wk) => wk.logicsig > 0));
+  legend($('weekly-legend'), series);
   const data = w.weeks.map((wk) => ({
     label: `Week of ${fmtDay(wk.week_start)}${wk.complete ? '' : ' (so far)'}`,
     native: wk.native,
     rekeyed: wk.rekeyed,
-    delegated: wk.delegated,
+    logicsig: wk.logicsig,
+    extra: wk.senders > 0 ? [`Senders: ${fmtInt(wk.senders)}`, `Top 10 sent: ${fmtPct(wk.top10_share_pct)}`] : [],
   }));
-  stackedBars($('weekly-chart'), data, SERIES_TXNS, [`${w.weeks.length} wk ago`, 'this wk']);
-  $('weekly-caveat').textContent = `Weeks start on Monday (UTC); the last bar is the current week so far.${w.partial ? ' Earlier weeks are partial until the history backfill completes.' : ''}`;
+  stackedBars($('weekly-chart'), data, series, [`${w.weeks.length} wk ago`, 'this wk']);
+  $('weekly-caveat').textContent = `Weeks start on Monday (UTC); the last bar is the current week so far. Hover a bar for how many accounts sent the transactions.${w.partial ? ' Earlier weeks are partial until the history backfill completes.' : ''}`;
   dataTable(
     $('weekly-table'),
-    ['Week of', 'Native', 'Rekeyed', 'LogicSig', 'Total'],
-    w.weeks.map((wk) => [wk.week_start, wk.native, wk.rekeyed, wk.delegated, wk.total]),
+    ['Week of', 'Native', 'Rekeyed', 'LogicSig', 'Total', 'Senders', 'Top 10 share'],
+    w.weeks.map((wk) => [wk.week_start, wk.native, wk.rekeyed, wk.logicsig, wk.total, wk.senders, fmtPct(wk.top10_share_pct)]),
   );
 }
 
@@ -190,7 +253,9 @@ function renderAssets(a: Assets): void {
         <td><span class="pill ${cls}">${label}</span></td></tr>`;
     })
     .join('');
-  $('assets-date').textContent = a.updated_at ? `Roles read on-chain ${fmtAgo(a.updated_at)} (round ${fmtInt(a.data_round)}). Each asset links to its on-chain record.` : '';
+  $('assets-date').textContent = a.updated_at
+    ? `Roles read on-chain ${fmtAgo(a.updated_at)} (round ${fmtInt(a.data_round)}). Hover a role for the evidence; each asset links to its on-chain record.`
+    : '';
 }
 
 const WALLET_VALUE: Record<string, string> = { yes: 'Yes', no: 'No', not_yet: 'Not yet', planned: 'Planned', not_advised: 'Not advised', unverified: 'Unverified' };
@@ -218,6 +283,7 @@ async function main(): Promise<void> {
     load<Wallets>('wallets.json'),
     load<Roadmap>('roadmap.json'),
   ]);
+  renderStale(summary);
   if (summary) {
     renderHeader(summary);
     renderTiles(summary);

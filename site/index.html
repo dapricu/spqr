@@ -38,6 +38,8 @@
 </header>
 
 <main>
+<p class="stale" id="stale" role="status" hidden></p>
+
 <section aria-labelledby="census-h">
   <h2 id="census-h" class="section-h">I · CENSUS</h2>
   <div class="tiles">
@@ -58,6 +60,7 @@
       <span class="tile-value" id="t-txns">–</span>
       <span class="tile-sub" id="t-txns-sub"></span>
       <span class="tile-delta" id="t-txns-delta"></span>
+      <span class="tile-note" id="t-txns-note"></span>
     </article>
     <article class="tile">
       <span class="tile-label">Major ASAs fully ready</span>
@@ -89,7 +92,7 @@
   <div class="chron">
     <figure class="card chart-card wide">
       <div class="chart-head">
-        <h3>Falcon accounts since v5.0.0</h3>
+        <h3>Falcon accounts over time</h3>
         <div class="legend" id="accounts-legend"></div>
       </div>
       <div class="chart" id="accounts-chart"></div>
@@ -111,7 +114,7 @@
 <section aria-labelledby="treasury-h">
   <div class="section-row">
     <h2 id="treasury-h" class="section-h">IV · THE TREASURY: WHO HOLDS THE KEYS</h2>
-    <span class="muted"><span id="assets-count">Major ASAs</span> · each admin role checked on-chain · <a href="#method">method &amp; how to get Ready</a></span>
+    <span class="muted"><span id="assets-count">Major ASAs</span> · each admin role checked on-chain · <a href="#method">method</a> · <a href="#ready">how to get Ready</a></span>
   </div>
   <div class="scroll">
     <table class="t" id="assets-table">
@@ -139,6 +142,45 @@
   </div>
 </section>
 
+<section id="ready" class="card ready" aria-labelledby="ready-h">
+  <h2 id="ready-h" class="section-h">VII · HOW TO GET READY</h2>
+  <p>An asset is <strong>Ready</strong> when every admin role is held by a Falcon key or is empty. There are two ways to get there, and they can be combined.</p>
+  <div class="ready-grid">
+    <div>
+      <h3>1. Rekey each role account to a Falcon key</h3>
+      <p>The role addresses stay the same, so the asset itself does not change. Each account sends one transaction to itself, signed with its current key, that hands its authority to a Falcon-1024 key. From then on only that Falcon key can sign for it, so test with a small account first.</p>
+<pre><code>// algosdk ≥ 3.9 (TypeScript)
+const falcon = algosdk.addressFromPQKey(
+  algosdk.FALCON_1024_SCHEME, falconPublicKey).address;
+const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
+  sender: roleAccount,          // e.g. the asset's manager
+  receiver: roleAccount,
+  amount: 0,
+  rekeyTo: falcon,
+  suggestedParams,
+});
+// sign with the role account's CURRENT key, then send</code></pre>
+      <p class="small muted">Transactions signed with Falcon-1024 pay a higher fee (3× the minimum, 0.003 ALGO today). Wallets with Falcon support can do this without code; see the Armoury table.</p>
+    </div>
+    <div>
+      <h3>2. Clear the roles you do not need</h3>
+      <p>The manager can remove the freeze, clawback and reserve roles with one asset configuration transaction. Roles left out are cleared, so repeat the ones you keep. Clearing the manager too makes the asset's configuration permanent: no one can ever change it again.</p>
+<pre><code>const txn = algosdk.makeAssetConfigTxnWithSuggestedParamsFromObject({
+  sender: manager,
+  assetIndex: assetId,
+  manager,                      // keep (or rekey it, step 1)
+  reserve: undefined,           // cleared
+  freeze: undefined,            // cleared
+  clawback: undefined,          // cleared
+  strictEmptyAddressChecking: false,
+  suggestedParams,
+});</code></pre>
+      <p class="small muted">Before clearing a role, check that nothing depends on it: a stablecoin issuer may need clawback and freeze for compliance.</p>
+    </div>
+  </div>
+  <p class="small muted">Roles held by a multisig: native post-quantum multisig is not available yet, so rekeying a multisig to a single Falcon key trades shared control for quantum resistance. Roles held by a smart contract are marked <em>Contract</em>: whether they are safe depends on the contract's own logic and on who can update it. The table refreshes once a day.</p>
+</section>
+
 <section class="scanner" aria-labelledby="scan-h">
   <div class="scanner-text">
     <h2 id="scan-h">Present your keys, citizen</h2>
@@ -153,14 +195,15 @@
 
 <section id="method" class="card method" aria-labelledby="method-h">
   <h2 id="method-h" class="section-h">METHOD</h2>
-  <p>A small open-source indexer on a home server reads Algorand mainnet through Nodely's free public indexer and algod APIs, stores what it finds in SQLite and publishes the JSON files this page reads. Your browser never calls an Algorand API.</p>
+  <p>A small open-source indexer on a server reads Algorand mainnet through Nodely's free public indexer and algod APIs, stores what it finds in SQLite and publishes the JSON files this page reads. Your browser never calls an Algorand API.</p>
   <ul>
-    <li><strong>Post-quantum transaction</strong>: a top-level transaction carrying a <code>pqsig</code> with a Falcon scheme (<code>f1</code>, Falcon-1024), or a delegated LogicSig signed with one. The authorising address is derived from the signature itself: SHA-512/256("PQA" ‖ scheme ‖ salt ‖ public key), as in go-algorand.</li>
+    <li><strong>Post-quantum transaction</strong>: a top-level transaction carrying a <code>pqsig</code> with a Falcon scheme (<code>f1</code>, Falcon-1024), or a delegated LogicSig signed with one. The authorising address is derived from the signature itself: SHA-512/256("PQA" ‖ scheme ‖ salt ‖ public key), as in go-algorand. Transactions from the <strong>LogicSig era</strong> (from 25 September 2025, before native accounts) are recognised by the Algorand Foundation's Falcon LogicSig template, which runs <code>falcon_verify</code>.</li>
+    <li><strong>Concentration</strong>: a few busy accounts can send most transactions, so the site also shows how many distinct accounts sent them and the share of the ten busiest.</li>
     <li><strong>Native</strong> account: the sender is the Falcon key's own address. <strong>Rekeyed</strong>: an existing account whose authoriser is a Falcon key. Accounts rekeyed to a known Falcon key that has not signed for them yet are counted as rekeyed and dated by the day the indexer found them. Accounts that later rekey to a non-Falcon key are <strong>reverted</strong> and no longer counted.</li>
     <li><strong>ALGO behind Falcon keys</strong>: the balances of those accounts, refreshed daily, as a share of the ledger's total supply.</li>
     <li><strong>ASA roles</strong>: for each admin role, <em>Falcon</em> if the address is a Falcon account or rekeyed to one; <em>Empty</em> if unset; <em>Contract</em> if it is an application account; <em>Ed25519</em> if it is controlled by an ordinary key; <em>Unknown</em> when that cannot be established. Never a guess.</li>
     <li><strong>How a project gets to Ready</strong>: rekey every admin role to a Falcon key, or clear the roles it does not need (an empty manager also makes the other roles permanent). Then it turns green on the next daily refresh.</li>
-    <li>History since 22 August 2026 is filled in slowly with spare free-tier capacity; until it completes, figures are marked partial.</li>
+    <li>History is filled in slowly with spare free-tier capacity: first native Falcon transactions since 22 August 2026 (until then figures are marked partial), then the LogicSig era back to 25 September 2025.</li>
   </ul>
 </section>
 </main>

@@ -29,13 +29,14 @@ function hideTooltip(): void {
   tooltip().hidden = true;
 }
 
-function tooltipHtml(title: string, series: Series[], values: Record<string, number>, total?: number): string {
+function tooltipHtml(title: string, series: Series[], values: Record<string, number>, total?: number, extra: string[] = []): string {
   const rows = [...series]
     .reverse() // same order as the stack, top first
     .map((s) => `<div class="row"><span><i style="background:${s.color}"></i>${esc(s.label)}</span><span class="mono">${fmtInt(values[s.key] ?? 0)}</span></div>`)
     .join('');
   const tot = total === undefined ? '' : `<div class="row"><span>Total</span><span class="mono">${fmtInt(total)}</span></div>`;
-  return `<b>${esc(title)}</b>${rows}${tot}`;
+  const more = extra.map((e) => `<div class="row muted"><span>${esc(e)}</span></div>`).join('');
+  return `<b>${esc(title)}</b>${rows}${tot}${more}`;
 }
 
 /** Axis maximum that splits into `parts` round steps (1, 2, 2.5, 5 × 10^n), integers only. */
@@ -168,7 +169,9 @@ export function stackedArea(el: HTMLElement, points: AreaPoint[], series: Series
 
 export interface BarDatum {
   label: string; // tooltip title
-  [key: string]: number | string | boolean;
+  /** Extra tooltip lines (text, no colour). */
+  extra?: string[];
+  [key: string]: number | string | boolean | string[] | undefined;
 }
 
 export function stackedBars(el: HTMLElement, data: BarDatum[], series: Series[], axisLabels: [string, string]): void {
@@ -227,7 +230,7 @@ export function stackedBars(el: HTMLElement, data: BarDatum[], series: Series[],
     const i = Number(hit.dataset.i);
     const d = data[i]!;
     const vals = Object.fromEntries(series.map((s) => [s.key, Number(d[s.key] ?? 0)]));
-    const html = tooltipHtml(d.label, series, vals, totals[i]);
+    const html = tooltipHtml(d.label, series, vals, totals[i], d.extra);
     hit.addEventListener('pointermove', (ev) => showTooltip(html, ev.clientX, ev.clientY));
     hit.addEventListener('pointerdown', (ev) => showTooltip(html, ev.clientX, ev.clientY));
     hit.addEventListener('pointerleave', hideTooltip);

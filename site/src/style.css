@@ -115,6 +115,10 @@ h1 { margin: 0; font-family: Cinzel, serif; font-size: 56px; font-weight: 700; l
 .tile-delta { font-size: 15px; color: var(--ink-2); min-height: 1.45em; }
 .tile-delta.up { color: var(--good); }
 .tile-delta.bad { color: var(--bad); }
+.tile-note { font-size: 14px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 6px; margin-top: 2px; }
+.tile-note:empty { display: none; }
+
+.stale { margin: 0; background: var(--warn-bg); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 6px; padding: 12px 16px; font-size: 16px; }
 
 /* index */
 .index-card { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
@@ -192,6 +196,14 @@ h1 { margin: 0; font-family: Cinzel, serif; font-size: 56px; font-weight: 700; l
 .scanner-form { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 420px; }
 .scanner input { flex: 1 1 240px; min-height: 46px; background: #F5F0E6; border: 1px solid #A67C1E; border-radius: 4px; color: #211C17; padding: 0 14px; font-size: 15px; font-family: 'JetBrains Mono', monospace; opacity: .75; }
 .scanner button { min-height: 46px; background: #F3E6C8; color: #5E1212; border: 1px solid #A67C1E; border-radius: 4px; padding: 0 22px; font-family: Cinzel, serif; font-weight: 700; font-size: 15px; letter-spacing: .06em; opacity: .75; cursor: not-allowed; }
+
+.ready p { max-width: 80ch; margin: 0; }
+.ready { display: flex; flex-direction: column; gap: 14px; }
+.ready-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+.ready-grid > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ready h3 { margin: 0; font-family: Cinzel, serif; font-size: 17px; font-weight: 600; }
+.ready pre { margin: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+.ready pre code { font-size: 13px; }
 
 .method p, .method li { max-width: 80ch; }
 .method ul { padding-left: 20px; margin: 0; display: flex; flex-direction: column; gap: 8px; }

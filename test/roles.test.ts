@@ -22,7 +22,7 @@ describe('role status', () => {
     expect(roleStatus('A', base({ sigType: 'lsig' })).status).toBe('contract');
     expect(roleStatus('A', base({ offCurve: true })).status).toBe('unknown');
     expect(roleStatus('A', base({})).status).toBe('unknown');
-    expect(roleStatus('A', base({ exists: false })).detail).toMatch(/never sent/);
+    expect(roleStatus('A', base({ exists: false })).detail).toMatch(/never signed/);
   });
 });
 

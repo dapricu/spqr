@@ -50,10 +50,12 @@ function ownKey(f: AddressFacts): RoleVerdict {
     case 'pqsig':
       return { status: 'unknown', detail: 'post-quantum key of an unrecognised scheme' };
   }
-  if (!f.exists) return { status: 'unknown', detail: 'has never sent a transaction itself' };
+  // Off the curve rules out a single Ed25519 key, but not a multisig (also a
+  // hash-derived address) or a contract: without a signature, say so.
+  if (!f.exists) return { status: 'unknown', detail: 'has never signed anything on-chain: its key type cannot be read' };
   return f.offCurve
-    ? { status: 'unknown', detail: 'not an Ed25519 key (no signatures seen; likely a contract)' }
-    : { status: 'unknown', detail: 'has never signed; controlling key not established' };
+    ? { status: 'unknown', detail: 'has never signed; not a single Ed25519 key, but could be a multisig, a contract or an unused key' }
+    : { status: 'unknown', detail: 'has never signed; its key type cannot be read' };
 }
 
 export function roleStatus(address: string | null | undefined, facts: AddressFacts | undefined): RoleVerdict {

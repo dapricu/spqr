@@ -1,5 +1,6 @@
 # systemd unit for the Algorand Quantum Readiness indexer.
-# Install: see README.md › "Run on your server".
+# Install: see README.md › "Run on your VPS". It runs as its own user with no
+# open port, so it can share the machine with other services.
 #   sudo cp deploy/aqr.service /etc/systemd/system/aqr.service
 #   sudo systemctl daemon-reload && sudo systemctl enable --now aqr
 #   journalctl -u aqr -f

@@ -2,11 +2,41 @@
   "updated": "2026-12-12",
   "note": "Hand-maintained. status: done, planned, research.",
   "items": [
-    { "label": "MMXXII", "date": "2022", "status": "done", "text": "State Proofs signed with Falcon" },
-    { "label": "XI·MMXXV", "date": "2025-11", "status": "done", "text": "First Falcon transaction (LogicSig)" },
-    { "label": "VIII·MMXXVI", "date": "2026-08-22", "status": "done", "text": "Native Falcon-1024 accounts (go-algorand v5.0.0, round 64,318,659)" },
-    { "label": "X·MMXXVI", "date": "2026-10", "status": "done", "text": "Rekey existing accounts to Falcon" },
-    { "label": "Planned", "date": "", "status": "planned", "text": "Falcon-512, ML-DSA, hybrid accounts, PQ multisig" },
-    { "label": "MMXXVII", "date": "2027", "status": "research", "text": "Post-quantum consensus (VRF research)" }
+    {
+      "label": "MMXXII",
+      "date": "2022",
+      "status": "done",
+      "text": "State Proofs signed with Falcon"
+    },
+    {
+      "label": "IX·MMXXV",
+      "date": "2025-09-25",
+      "status": "done",
+      "text": "First Falcon transaction (LogicSig, round 54,015,837)"
+    },
+    {
+      "label": "VIII·MMXXVI",
+      "date": "2026-08-22",
+      "status": "done",
+      "text": "Native Falcon-1024 accounts (go-algorand v5.0.0, round 64,318,659)"
+    },
+    {
+      "label": "X·MMXXVI",
+      "date": "2026-10",
+      "status": "done",
+      "text": "Rekey existing accounts to Falcon"
+    },
+    {
+      "label": "Planned",
+      "date": "",
+      "status": "planned",
+      "text": "Falcon-512, ML-DSA, hybrid accounts, PQ multisig"
+    },
+    {
+      "label": "MMXXVII",
+      "date": "2027",
+      "status": "research",
+      "text": "Post-quantum consensus (VRF research)"
+    }
   ]
 }
