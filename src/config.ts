@@ -1,0 +1,80 @@
+/**
+ * Service configuration, from environment variables (see deploy/aqr.env.example).
+ * Nothing secret lives in the repository: the deploy key is a path on the server.
+ */
+import { resolve } from 'node:path';
+
+/** First mainnet round of consensus v42 (go-algorand v5.0.0, native Falcon-1024), 2026-08-22 17:43 UTC. */
+export const FALCON_ACTIVATION_ROUND = 64_318_659;
+export const FALCON_ACTIVATION_DAY = '2026-08-22';
+
+function env(name: string, fallback: string): string {
+  const v = process.env[name];
+  return v === undefined || v === '' ? fallback : v;
+}
+
+function num(name: string, fallback: number): number {
+  const v = Number(env(name, String(fallback)));
+  if (!Number.isFinite(v)) throw new Error(`${name} must be a number`);
+  return v;
+}
+
+export interface Config {
+  dbPath: string;
+  outDir: string;
+  siteDist: string;
+  configDir: string;
+  algodUrl: string;
+  indexerUrl: string;
+  /** Global request rate across all jobs. */
+  requestsPerSecond: number;
+  /** Nodely free tier, per UTC day. */
+  requestsPerDay: number;
+  bytesPerDay: number;
+  /** Never plan to use more than this share of a daily limit (spec: 10% margin). */
+  safetyShare: number;
+  startRound: number;
+  followerPollSeconds: number;
+  /** Backfill the LogicSig stream (delegated LogicSigs signed by a Falcon key)? */
+  scanLogicSigs: boolean;
+  exportEveryMinutes: number;
+  publish: {
+    enabled: boolean;
+    /** e.g. git@github.com:owner/algorand-quantum-readiness.git */
+    remote: string;
+    branch: string;
+    /** Path to the SSH deploy key on the server (never in the repo). */
+    deployKey: string;
+    worktree: string;
+    /** Custom domain for GitHub Pages, written to CNAME when set. */
+    cname: string;
+  };
+}
+
+export function loadConfig(): Config {
+  const root = resolve(env('AQR_HOME', process.cwd()));
+  return {
+    dbPath: resolve(root, env('AQR_DB', 'var/aqr.sqlite')),
+    outDir: resolve(root, env('AQR_OUT', 'public/data')),
+    siteDist: resolve(root, env('AQR_SITE_DIST', 'site/dist')),
+    configDir: resolve(root, env('AQR_CONFIG_DIR', 'config')),
+    algodUrl: env('ALGOD_URL', 'https://mainnet-api.4160.nodely.dev').replace(/\/$/, ''),
+    indexerUrl: env('INDEXER_URL', 'https://mainnet-idx.4160.nodely.dev').replace(/\/$/, ''),
+    requestsPerSecond: num('AQR_RPS', 4),
+    requestsPerDay: num('AQR_REQUESTS_PER_DAY', 128_000),
+    bytesPerDay: num('AQR_BYTES_PER_DAY', 2_000_000_000),
+    safetyShare: num('AQR_SAFETY_SHARE', 0.9),
+    startRound: num('AQR_START_ROUND', FALCON_ACTIVATION_ROUND),
+    followerPollSeconds: num('AQR_POLL_SECONDS', 60),
+    scanLogicSigs: env('AQR_SCAN_LSIG', '1') !== '0',
+    exportEveryMinutes: num('AQR_EXPORT_MINUTES', 60),
+    publish: {
+      enabled: env('AQR_PUBLISH', '0') === '1',
+      remote: env('AQR_PAGES_REMOTE', ''),
+      branch: env('AQR_PAGES_BRANCH', 'gh-pages'),
+      deployKey: env('AQR_DEPLOY_KEY', ''),
+      worktree: resolve(root, env('AQR_PAGES_WORKTREE', 'var/gh-pages')),
+      cname: env('AQR_CNAME', ''),
+    },
+  };
+}

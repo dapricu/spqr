@@ -1,0 +1,180 @@
+import { createServer, type Server } from 'node:http';
+import { gzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { coveredCount, gaps, mergeRanges } from '../src/ranges.js';
+import { addRange, getAccount, getRanges, ingestPage, openDb } from '../src/db.js';
+import { Budget, RateLimiter } from '../src/net/budget.js';
+import { NodelyClient, QueryTimeoutError } from '../src/net/client.js';
+import type { IndexerTxn } from '../src/detect/index.js';
+
+const fixture = (name: string): IndexerTxn =>
+  JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8')).transaction;
+
+describe('ranges', () => {
+  it('merges adjacent and overlapping ranges', () => {
+    expect(mergeRanges([{ start: 10, end: 20 }, { start: 1, end: 5 }, { start: 6, end: 9 }, { start: 15, end: 30 }])).toEqual([{ start: 1, end: 30 }]);
+    expect(mergeRanges([{ start: 1, end: 2 }, { start: 4, end: 5 }])).toHaveLength(2);
+  });
+
+  it('finds gaps oldest first and counts coverage', () => {
+    const covered = [{ start: 100, end: 199 }, { start: 300, end: 399 }];
+    expect(gaps(covered, 1, 500)).toEqual([{ start: 1, end: 99 }, { start: 200, end: 299 }, { start: 400, end: 500 }]);
+    expect(gaps(covered, 150, 350)).toEqual([{ start: 200, end: 299 }]);
+    expect(gaps(covered, 100, 199)).toEqual([]);
+    expect(coveredCount(covered, 150, 350)).toBe(50 + 51);
+  });
+
+  it('persists merged ranges in SQLite', () => {
+    const db = openDb(':memory:');
+    addRange(db, 'pqsig', 10, 19);
+    addRange(db, 'pqsig', 20, 29);
+    addRange(db, 'pqsig', 40, 49);
+    expect(getRanges(db, 'pqsig')).toEqual([{ start: 10, end: 29 }, { start: 40, end: 49 }]);
+    expect(getRanges(db, 'lsig')).toEqual([]);
+  });
+});
+
+describe('ingestPage', () => {
+  it('stores post-quantum transactions once and derives account kinds', () => {
+    const db = openDb(':memory:');
+    const page = ['mainnet-native', 'mainnet-rekeyed', 'mainnet-ed25519', 'mainnet-lsig'].map(fixture);
+    expect(ingestPage(db, page)).toMatchObject({ seen: 4, newTxns: 2, newAccounts: 2 });
+    expect(ingestPage(db, page)).toMatchObject({ newTxns: 0, newAccounts: 0 }); // idempotent
+    expect(getAccount(db, 'PPF57PQNUKYUGNH7SENJFOJFFD7T2QFFCWDKAZ2TCPCURLS6QU7NRFNN7Y')).toMatchObject({ kind: 'native', firstRound: 64318882 });
+    const rek = fixture('mainnet-rekeyed');
+    expect(getAccount(db, rek.sender)).toMatchObject({ kind: 'rekeyed', authPqAddr: rek['auth-addr'] });
+    const row = db.prepare('SELECT day, kind FROM pq_txns WHERE txid = ?').get(fixture('mainnet-native').id);
+    expect(row).toEqual({ day: '2026-08-22', kind: 'native' });
+    const auths = db.prepare('SELECT COUNT(*) AS n FROM authorizers').get() as { n: number };
+    expect(auths.n).toBe(2);
+  });
+});
+
+describe('budget', () => {
+  const limits = { requestsPerDay: 1000, bytesPerDay: 1_000_000, safetyShare: 0.9 };
+
+  it('stops every job at 90% of a limit and rolls over at 00:00 UTC', () => {
+    let now = Date.parse('2026-12-12T12:00:00Z');
+    const db = openDb(':memory:');
+    const b = new Budget(db, limits, () => now);
+    const ended: string[] = [];
+    b.onRollover = (u) => ended.push(u.day);
+    for (let i = 0; i < 899; i++) b.record('live', 10, 5);
+    expect(b.allows('live')).toBe(true);
+    b.record('live', 10, 5);
+    expect(b.allows('live')).toBe(false); // 900 = 90% of 1000 requests
+    now = Date.parse('2026-12-13T00:00:01Z');
+    expect(b.allows('live')).toBe(true);
+    expect(ended).toEqual(['2026-12-12']);
+    expect(b.current()).toMatchObject({ day: '2026-12-13', requests: 0 });
+  });
+
+  it('keeps a reserve for live work; backfill only spends what is left', () => {
+    const now = Date.parse('2026-12-12T12:00:00Z');
+    const db = openDb(':memory:');
+    const b = new Budget(db, limits, () => now);
+    expect(b.allows('backfill')).toBe(true);
+    // Live used 300 kB in 12 h → projects another 300 kB, plus a 5% floor.
+    b.record('live', 300_000, 100_000);
+    expect(b.allows('live')).toBe(true);
+    expect(b.allows('backfill')).toBe(true); // 300k + 300k + 45k < 900k
+    b.record('backfill', 260_000, 100_000);
+    expect(b.allows('backfill')).toBe(false); // 560k + 345k ≥ 900k
+    expect(b.allows('live')).toBe(true);
+    // Projected total now exceeds the cap even with backfill paused: the follower slows down.
+    expect(b.liveOverProjected()).toBe(true);
+  });
+
+  it('does not slow the follower while the projection fits', () => {
+    const now = Date.parse('2026-12-12T12:00:00Z');
+    const b = new Budget(openDb(':memory:'), limits, () => now);
+    b.record('live', 300_000, 100_000);
+    expect(b.liveOverProjected()).toBe(false);
+  });
+
+  it('records usage in SQLite so a restart keeps counting', () => {
+    const now = Date.parse('2026-12-12T12:00:00Z');
+    const db = openDb(':memory:');
+    new Budget(db, limits, () => now).record('backfill', 1234, 600);
+    const again = new Budget(db, limits, () => now);
+    expect(again.current()).toMatchObject({ requests: 1, bytes: 1234, wire_bytes: 600, backfill_requests: 1 });
+  });
+
+  it('rate limiter spaces requests', async () => {
+    const rl = new RateLimiter(20);
+    const t0 = Date.now();
+    for (let i = 0; i < 5; i++) await rl.acquire();
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(190);
+  });
+});
+
+describe('NodelyClient', () => {
+  let server: Server;
+  let base = '';
+  const hits: Record<string, number> = {};
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      const path = req.url ?? '';
+      hits[path] = (hits[path] ?? 0) + 1;
+      if (path.startsWith('/throttled') && hits[path] === 1) {
+        res.writeHead(429, { 'retry-after': '0' });
+        return res.end('slow down');
+      }
+      if (path.startsWith('/flaky') && hits[path]! < 3) {
+        res.writeHead(503);
+        return res.end('unavailable');
+      }
+      if (path.startsWith('/timeout')) {
+        res.writeHead(500);
+        return res.end('{"message":"ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"}');
+      }
+      if (path.startsWith('/missing')) {
+        res.writeHead(404);
+        return res.end('{"message":"no"}');
+      }
+      const body = gzipSync(JSON.stringify({ ok: true, pad: 'x'.repeat(5000) }));
+      res.writeHead(200, { 'content-encoding': 'gzip', 'content-type': 'application/json' });
+      res.end(body);
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const addr = server.address();
+    base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+  });
+  afterAll(() => server.close());
+
+  function client() {
+    const db = openDb(':memory:');
+    const budget = new Budget(db, { requestsPerDay: 1000, bytesPerDay: 1e9, safetyShare: 0.9 });
+    return new NodelyClient({ algodUrl: base, indexerUrl: base, maxAttempts: 4 }, new RateLimiter(100), budget);
+  }
+
+  it('decompresses gzip and counts wire and body bytes', async () => {
+    const c = client();
+    await expect(c.get('indexer', '/ok', {}, 'live')).resolves.toMatchObject({ ok: true });
+    const u = c.budget.current();
+    expect(u.requests).toBe(1);
+    expect(u.bytes).toBeGreaterThan(5000);
+    expect(u.wire_bytes).toBeLessThan(u.bytes);
+  });
+
+  it('honours HTTP 429 and retries', async () => {
+    const c = client();
+    await expect(c.get('indexer', '/throttled', {}, 'live')).resolves.toMatchObject({ ok: true });
+    expect(c.budget.current()).toMatchObject({ requests: 2, throttled: 1 });
+  });
+
+  it('retries 5xx with backoff', async () => {
+    const c = client();
+    await expect(c.get('algod', '/flaky', {}, 'backfill')).resolves.toMatchObject({ ok: true });
+    expect(c.budget.current()).toMatchObject({ requests: 3, errors: 2, backfill_requests: 3 });
+  }, 15_000);
+
+  it('turns an indexer statement timeout into QueryTimeoutError, and 404 into an error without retry', async () => {
+    const c = client();
+    await expect(c.get('indexer', '/timeout', {}, 'backfill')).rejects.toBeInstanceOf(QueryTimeoutError);
+    await expect(c.get('indexer', '/missing', {}, 'live')).rejects.toThrow(/HTTP 404/);
+    expect(c.budget.current().requests).toBe(2);
+  });
+});

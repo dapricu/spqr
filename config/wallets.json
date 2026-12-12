@@ -1,0 +1,18 @@
+{
+  "updated": "2026-12-12",
+  "note": "Hand-maintained. Values: yes, no, not_yet, planned, not_advised, unverified. Corrections welcome by pull request, with a source.",
+  "tools": [
+    { "name": "Pera Wallet", "create_falcon": "yes", "rekey_to_falcon": "yes", "multisig": "not_yet", "source": "" },
+    { "name": "Lute", "create_falcon": "yes", "rekey_to_falcon": "unverified", "multisig": "unverified", "source": "" },
+    { "name": "Defly", "create_falcon": "unverified", "rekey_to_falcon": "unverified", "multisig": "unverified", "source": "" },
+    {
+      "name": "Biatec Wallet",
+      "create_falcon": "yes",
+      "rekey_to_falcon": "unverified",
+      "multisig": "unverified",
+      "source": "https://allo.info/tx/U6NDFMOVRJSJB4S7ZUAQAK4FYJ36PGVBTJ5NW4JE2DGNEA34Q7IA"
+    },
+    { "name": "Ledger / hardware", "create_falcon": "no", "rekey_to_falcon": "not_advised", "multisig": "no", "source": "" },
+    { "name": "AlgoKit & SDKs", "create_falcon": "yes", "rekey_to_falcon": "yes", "multisig": "planned", "source": "https://github.com/algorand/js-algorand-sdk" }
+  ]
+}

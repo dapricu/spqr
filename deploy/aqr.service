@@ -1,0 +1,41 @@
+# systemd unit for the Algorand Quantum Readiness indexer.
+# Install: see README.md › "Run on your server".
+#   sudo cp deploy/aqr.service /etc/systemd/system/aqr.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now aqr
+#   journalctl -u aqr -f
+
+[Unit]
+Description=Algorand Quantum Readiness indexer (follower, backfiller, refresher, exporter)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aqr
+Group=aqr
+WorkingDirectory=/opt/algorand-quantum-readiness
+EnvironmentFile=/etc/aqr.env
+ExecStart=/usr/bin/node /opt/algorand-quantum-readiness/dist/src/main.js run
+# State lives in SQLite with checkpoints: a restart resumes where it stopped.
+Restart=always
+RestartSec=30
+# SIGTERM lets the jobs finish their current page and close the database.
+KillSignal=SIGTERM
+TimeoutStopSec=90
+Nice=10
+
+# Hardening: the service only needs its own folder (database, exported JSON,
+# gh-pages worktree) and the read-only deploy key.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/algorand-quantum-readiness/var /opt/algorand-quantum-readiness/public
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

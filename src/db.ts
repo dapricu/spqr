@@ -1,0 +1,284 @@
+/**
+ * SQLite storage (better-sqlite3, WAL). Every write that must be atomic with a
+ * checkpoint goes through db.transaction(), so a crash or power cut on the
+ * home server never leaves counts and checkpoints out of step.
+ */
+import Database from 'better-sqlite3';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { mergeRanges, type Range } from './ranges.js';
+import { utcDay } from './log.js';
+import {
+  applyObservation,
+  classifyTxn,
+  DetectionError,
+  type AccountKind,
+  type AccountState,
+  type IndexerTxn,
+  type PqObservation,
+} from './detect/index.js';
+import { log } from './log.js';
+
+export type Stream = 'pqsig' | 'lsig';
+export type DB = Database.Database;
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+-- One row per post-quantum transaction (idempotent: re-reading a page is harmless).
+CREATE TABLE IF NOT EXISTS pq_txns (
+  txid TEXT PRIMARY KEY,
+  round INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  sender TEXT NOT NULL,
+  authorizer TEXT NOT NULL,
+  scheme TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('native','rekeyed','delegated'))
+);
+CREATE INDEX IF NOT EXISTS pq_txns_day ON pq_txns(day);
+
+-- Addresses of post-quantum keys seen signing (the "Falcon authorisers").
+CREATE TABLE IF NOT EXISTS authorizers (
+  address TEXT PRIMARY KEY,
+  scheme TEXT NOT NULL,
+  first_round INTEGER NOT NULL,
+  discovered_at INTEGER            -- last auth-addr scan (unix ms), NULL = never
+);
+
+CREATE TABLE IF NOT EXISTS accounts (
+  address TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('native','rekeyed','rekeyed_pending','reverted')),
+  auth_pq_addr TEXT,
+  first_round INTEGER NOT NULL,
+  first_day TEXT,
+  last_pq_round INTEGER,
+  state_round INTEGER NOT NULL,
+  microalgos INTEGER,
+  balance_updated_at INTEGER,      -- unix ms
+  balance_round INTEGER
+);
+CREATE INDEX IF NOT EXISTS accounts_kind ON accounts(kind);
+
+-- Round ranges already scanned, per stream (inclusive, merged).
+CREATE TABLE IF NOT EXISTS processed_ranges (
+  stream TEXT NOT NULL,
+  start INTEGER NOT NULL,
+  end INTEGER NOT NULL,
+  PRIMARY KEY (stream, start)
+);
+
+-- Round → time, to date rounds without a request (filled from transactions seen).
+CREATE TABLE IF NOT EXISTS round_times (round INTEGER PRIMARY KEY, ts INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS budget (
+  day TEXT PRIMARY KEY,
+  requests INTEGER NOT NULL DEFAULT 0,
+  bytes INTEGER NOT NULL DEFAULT 0,          -- decompressed body bytes (counted against the limit)
+  wire_bytes INTEGER NOT NULL DEFAULT 0,     -- bytes on the wire (gzip)
+  live_requests INTEGER NOT NULL DEFAULT 0,
+  live_bytes INTEGER NOT NULL DEFAULT 0,
+  backfill_requests INTEGER NOT NULL DEFAULT 0,
+  backfill_bytes INTEGER NOT NULL DEFAULT 0,
+  errors INTEGER NOT NULL DEFAULT 0,
+  throttled INTEGER NOT NULL DEFAULT 0       -- HTTP 429 responses
+);
+
+-- Rounds scanned per stream and job, per day (for logs and the backfill ETA).
+CREATE TABLE IF NOT EXISTS scan_log (
+  ts INTEGER NOT NULL,
+  stream TEXT NOT NULL,
+  job TEXT NOT NULL,
+  rounds INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS scan_log_ts ON scan_log(ts);
+
+-- One row per UTC day, written by the exporter: lets the site show week-over-week
+-- changes for figures that have no history of their own (balances).
+CREATE TABLE IF NOT EXISTS daily_snapshot (
+  day TEXT PRIMARY KEY,
+  protected_microalgos INTEGER,
+  native INTEGER,
+  rekeyed INTEGER,
+  rekeyed_pending INTEGER,
+  reverted INTEGER,
+  data_round INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS assets (
+  asset_id INTEGER PRIMARY KEY,
+  label TEXT,
+  category TEXT,
+  name TEXT,
+  unit TEXT,
+  decimals INTEGER,
+  role_manager TEXT,
+  role_reserve TEXT,
+  role_freeze TEXT,
+  role_clawback TEXT,
+  holders INTEGER,
+  holders_capped INTEGER NOT NULL DEFAULT 0,
+  holders_updated_at INTEGER,
+  updated_at INTEGER,
+  data_round INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS role_status (
+  asset_id INTEGER NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('manager','reserve','freeze','clawback')),
+  address TEXT,
+  status TEXT NOT NULL CHECK (status IN ('falcon','ed25519','contract','empty','unknown')),
+  detail TEXT,
+  PRIMARY KEY (asset_id, role)
+);
+`;
+
+export function openDb(path: string): DB {
+  mkdirSync(dirname(path), { recursive: true });
+  const db = new Database(path);
+  db.pragma('journal_mode = WAL');
+  db.pragma('synchronous = NORMAL');
+  db.pragma('busy_timeout = 5000');
+  db.exec(SCHEMA);
+  return db;
+}
+
+export function getMeta(db: DB, key: string): string | undefined {
+  return (db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined)?.value;
+}
+
+export function setMeta(db: DB, key: string, value: string | number): void {
+  db.prepare('INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
+}
+
+// --- processed ranges -------------------------------------------------------
+
+export function getRanges(db: DB, stream: Stream): Range[] {
+  return db.prepare('SELECT start, end FROM processed_ranges WHERE stream = ? ORDER BY start').all(stream) as Range[];
+}
+
+/** Add [start, end] to the stream's processed ranges, merging neighbours. */
+export function addRange(db: DB, stream: Stream, start: number, end: number): void {
+  const merged = mergeRanges([...getRanges(db, stream), { start, end }]);
+  db.prepare('DELETE FROM processed_ranges WHERE stream = ?').run(stream);
+  const ins = db.prepare('INSERT INTO processed_ranges(stream, start, end) VALUES (?, ?, ?)');
+  for (const r of merged) ins.run(stream, r.start, r.end);
+}
+
+export function logScan(db: DB, stream: Stream, job: string, rounds: number): void {
+  db.prepare('INSERT INTO scan_log(ts, stream, job, rounds) VALUES (?, ?, ?, ?)').run(Date.now(), stream, job, rounds);
+}
+
+// --- accounts ---------------------------------------------------------------
+
+interface AccountRow {
+  address: string;
+  kind: AccountKind;
+  auth_pq_addr: string | null;
+  first_round: number;
+  last_pq_round: number | null;
+  state_round: number;
+}
+
+export function getAccount(db: DB, address: string): AccountState | undefined {
+  const r = db.prepare('SELECT address, kind, auth_pq_addr, first_round, last_pq_round, state_round FROM accounts WHERE address = ?').get(address) as
+    | AccountRow
+    | undefined;
+  return r && {
+    address: r.address,
+    kind: r.kind,
+    authPqAddr: r.auth_pq_addr,
+    firstRound: r.first_round,
+    lastPqRound: r.last_pq_round,
+    stateRound: r.state_round,
+  };
+}
+
+export function saveAccount(db: DB, s: AccountState): void {
+  db.prepare(
+    `INSERT INTO accounts(address, kind, auth_pq_addr, first_round, first_day, last_pq_round, state_round)
+     VALUES (@address, @kind, @authPqAddr, @firstRound, @firstDay, @lastPqRound, @stateRound)
+     ON CONFLICT(address) DO UPDATE SET kind = excluded.kind, auth_pq_addr = excluded.auth_pq_addr,
+       first_round = excluded.first_round, first_day = COALESCE(excluded.first_day, accounts.first_day),
+       last_pq_round = excluded.last_pq_round, state_round = excluded.state_round`,
+  ).run({ ...s, firstDay: dayOfRound(db, s.firstRound) });
+}
+
+export function falconLookup(db: DB): (addr: string) => boolean {
+  const stmt = db.prepare("SELECT 1 FROM authorizers WHERE address = ? AND scheme IN ('f1','f5')");
+  return (addr) => stmt.get(addr) !== undefined;
+}
+
+// --- rounds → days ----------------------------------------------------------
+
+export function recordRoundTime(db: DB, round: number, ts: number): void {
+  db.prepare('INSERT OR IGNORE INTO round_times(round, ts) VALUES (?, ?)').run(round, ts);
+}
+
+/** Estimate the UTC day of a round from the nearest known round time (~2.8 s rounds). */
+export function dayOfRound(db: DB, round: number): string | null {
+  const exact = db.prepare('SELECT ts FROM round_times WHERE round = ?').get(round) as { ts: number } | undefined;
+  if (exact) return utcDay(exact.ts * 1000);
+  const before = db.prepare('SELECT round, ts FROM round_times WHERE round < ? ORDER BY round DESC LIMIT 1').get(round) as
+    | { round: number; ts: number }
+    | undefined;
+  const after = db.prepare('SELECT round, ts FROM round_times WHERE round > ? ORDER BY round ASC LIMIT 1').get(round) as
+    | { round: number; ts: number }
+    | undefined;
+  if (before && after) {
+    const ts = before.ts + ((after.ts - before.ts) * (round - before.round)) / (after.round - before.round);
+    return utcDay(ts * 1000);
+  }
+  const ref = before ?? after;
+  if (!ref) return null;
+  return utcDay((ref.ts + (round - ref.round) * 2.8) * 1000);
+}
+
+// --- ingest -----------------------------------------------------------------
+
+export interface IngestResult {
+  seen: number;
+  newTxns: number;
+  newAccounts: number;
+}
+
+/**
+ * Store one indexer page: classify each transaction, insert new post-quantum
+ * ones and update the sender's account state. One SQLite transaction per page.
+ */
+export function ingestPage(db: DB, txns: IndexerTxn[]): IngestResult {
+  const isFalcon = falconLookup(db);
+  const insTxn = db.prepare(
+    'INSERT OR IGNORE INTO pq_txns(txid, round, day, sender, authorizer, scheme, kind) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  );
+  const insAuth = db.prepare(
+    'INSERT INTO authorizers(address, scheme, first_round) VALUES (?, ?, ?) ON CONFLICT(address) DO UPDATE SET first_round = MIN(first_round, excluded.first_round)',
+  );
+  const res: IngestResult = { seen: txns.length, newTxns: 0, newAccounts: 0 };
+  db.transaction(() => {
+    for (const t of txns) {
+      if (t['round-time']) recordRoundTime(db, t['confirmed-round'], t['round-time']);
+      let obs: PqObservation | null;
+      try {
+        obs = classifyTxn(t);
+      } catch (e) {
+        if (e instanceof DetectionError) {
+          log.warn('skipping inconsistent transaction', { txid: t.id, error: e.message });
+          continue;
+        }
+        throw e;
+      }
+      if (!obs) continue;
+      const day = obs.time ? utcDay(obs.time * 1000) : (dayOfRound(db, obs.round) ?? 'unknown');
+      if (insTxn.run(obs.txid, obs.round, day, obs.sender, obs.authorizer, obs.scheme, obs.kind).changes === 0) continue;
+      res.newTxns++;
+      insAuth.run(obs.authorizer, obs.scheme, obs.round);
+      const prev = getAccount(db, obs.sender);
+      const next = applyObservation(prev, obs, isFalcon);
+      if (next) {
+        if (!prev) res.newAccounts++;
+        saveAccount(db, next);
+      }
+    }
+  })();
+  return res;
+}
