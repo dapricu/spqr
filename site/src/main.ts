@@ -1,5 +1,5 @@
 import './style.css';
-import { dataTable, legend, stackedArea, stackedBars, type Series } from './charts';
+import { dataTable, legend, lineChart, stackedArea, stackedBars, type Series } from './charts';
 import { algos, esc, fmtAgo, fmtCompact, fmtDay, fmtEta, fmtInt, fmtPct } from './format';
 
 interface Envelope {
@@ -31,6 +31,7 @@ interface Summary extends Envelope {
     week_delta_microalgos: number | null;
     balances_known: number;
     balances_total: number;
+    concentration?: { accounts_with_balance: number; top_account_share_pct: number | null; top10_share_pct: number | null };
   };
   pq_txns: {
     total: number;
@@ -50,6 +51,8 @@ interface Summary extends Envelope {
 
 interface Timeseries extends Envelope {
   days: { day: string; native: number; rekeyed: number; logicsig: number; new_native: number; new_rekeyed: number; new_logicsig: number }[];
+  new_accounts_weekly?: { week_start: string; native: number; rekeyed: number; logicsig: number }[];
+  index_history?: { day: string; share_pct: number; protected_microalgos: number }[];
   first_rekeyed_day: string | null;
   v5_day: string;
 }
@@ -59,6 +62,8 @@ interface Weekly extends Envelope {
 }
 
 type RoleStatus = 'falcon' | 'ed25519' | 'contract' | 'empty' | 'unknown';
+type AssetStatus = 'ready' | 'partial' | 'exposed' | 'check_contract' | 'unknown';
+const ROLES = ['manager', 'clawback', 'freeze', 'reserve'] as const;
 interface AssetRow {
   id: number;
   label: string;
@@ -67,18 +72,22 @@ interface AssetRow {
   category: string;
   holders: number | null;
   holders_capped: boolean;
-  status: 'ready' | 'partial' | 'exposed' | 'check_contract' | 'unknown';
-  roles: Record<'manager' | 'clawback' | 'freeze' | 'reserve', { status: RoleStatus; address: string | null; detail: string | null }>;
+  status: AssetStatus;
+  status_since?: string | null;
+  status_since_is_first_check?: boolean | null;
+  history?: { day: string; status: AssetStatus; initial: boolean }[];
+  roles: Record<(typeof ROLES)[number], { status: RoleStatus; address: string | null; detail: string | null }>;
 }
 interface Assets extends Envelope {
   assets: AssetRow[];
+  recent_changes?: { asset_id: number; label: string; day: string; from: AssetStatus | null; to: AssetStatus }[];
   updated_at: string | null;
 }
 
 interface Wallets {
   updated: string;
   note: string;
-  tools: { name: string; create_falcon: string; rekey_to_falcon: string; multisig: string; source?: string }[];
+  tools: { name: string; create_falcon: string; rekey_to_falcon: string; multisig: string; source?: string; notes?: string }[];
 }
 interface Roadmap {
   items: { label: string; date: string; status: 'done' | 'planned' | 'research'; text: string }[];
@@ -108,6 +117,44 @@ const SERIES_TXNS: Series[] = [
   { key: 'rekeyed', label: 'Rekeyed', color: 'var(--s-rekeyed)' },
   { key: 'logicsig', label: 'LogicSig', color: 'var(--s-delegated)' },
 ];
+
+// ---------------------------------------------------------------- theme
+
+type ThemeChoice = 'auto' | 'light' | 'dark';
+
+function initTheme(): void {
+  const btn = $('theme-toggle') as HTMLButtonElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const read = (): ThemeChoice => {
+    try {
+      const t = localStorage.getItem('aqr-theme');
+      return t === 'light' || t === 'dark' ? t : 'auto';
+    } catch {
+      return 'auto';
+    }
+  };
+  const apply = (choice: ThemeChoice) => {
+    const dark = choice === 'dark' || (choice === 'auto' && media.matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    btn.textContent = `Theme: ${choice}`;
+    btn.setAttribute('aria-label', `Colour theme: ${choice}. Change`);
+  };
+  let choice = read();
+  apply(choice);
+  btn.addEventListener('click', () => {
+    choice = choice === 'auto' ? 'light' : choice === 'light' ? 'dark' : 'auto';
+    try {
+      if (choice === 'auto') localStorage.removeItem('aqr-theme');
+      else localStorage.setItem('aqr-theme', choice);
+    } catch {
+      /* private mode: the choice lasts for this page only */
+    }
+    apply(choice);
+  });
+  media.addEventListener('change', () => choice === 'auto' && apply(choice));
+}
+
+// ---------------------------------------------------------------- header & tiles
 
 function delta(el: HTMLElement, text: string, tone: 'up' | 'bad' | 'none' = 'up'): void {
   el.textContent = text;
@@ -154,6 +201,11 @@ function renderTiles(s: Summary): void {
     const d = algos(s.algo.week_delta_microalgos);
     delta($('t-algo-delta'), `${d >= 0 ? '▲' : '▼'} ${fmtCompact(Math.abs(d))} this week`, d >= 0 ? 'up' : 'bad');
   }
+  const ac = s.algo.concentration;
+  $('t-algo-note').textContent =
+    ac && ac.accounts_with_balance > 0
+      ? `The largest account holds ${fmtPct(ac.top_account_share_pct)}; the 10 largest hold ${fmtPct(ac.top10_share_pct)}.`
+      : '';
 
   const t = s.pq_txns;
   $('t-txns').textContent = fmtCompact(t.total);
@@ -177,18 +229,45 @@ function renderTiles(s: Summary): void {
   $('index-bar').setAttribute('aria-label', `${fmtPct(s.algo.share_of_supply_pct)} of all ALGO is controlled by a Falcon key`);
 }
 
+function renderIndexHistory(t: Timeseries): void {
+  const pts = (t.index_history ?? []).map((h) => ({ day: h.day, value: h.share_pct }));
+  lineChart($('index-history'), pts, { label: 'Share of supply', color: 'var(--s-native)', format: fmtPct, height: 150 });
+}
+
+// ---------------------------------------------------------------- charts
+
 function renderAccountsChart(t: Timeseries, s: Summary | null): void {
-  // Show the LogicSig series only once there is something to show.
-  const series = SERIES_ACCOUNTS.filter((x) => x.key !== 'logicsig' || t.days.some((d) => d.logicsig > 0));
-  legend($('accounts-legend'), series);
-  const markers = [{ day: t.v5_day, label: 'v5.0.0 · native Falcon-1024' }];
-  if (t.first_rekeyed_day && t.first_rekeyed_day !== t.v5_day) markers.push({ day: t.first_rekeyed_day, label: 'First rekey to Falcon' });
-  stackedArea(
-    $('accounts-chart'),
-    t.days.map((d) => ({ day: d.day, native: d.native, rekeyed: d.rekeyed, logicsig: d.logicsig })),
-    series,
-    markers,
-  );
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Accounts chart view"] button')];
+  const weekly = t.new_accounts_weekly ?? [];
+  const show = (view: 'total' | 'weekly') => {
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    const hasLsig = view === 'total' ? t.days.some((d) => d.logicsig > 0) : weekly.some((w) => w.logicsig > 0);
+    const series = SERIES_ACCOUNTS.filter((x) => x.key !== 'logicsig' || hasLsig);
+    legend($('accounts-legend'), series);
+    if (view === 'total') {
+      $('accounts-title').textContent = 'Falcon accounts over time';
+      const markers = [{ day: t.v5_day, label: 'v5.0.0 · native Falcon-1024' }];
+      if (t.first_rekeyed_day && t.first_rekeyed_day !== t.v5_day) markers.push({ day: t.first_rekeyed_day, label: 'First rekey to Falcon' });
+      stackedArea(
+        $('accounts-chart'),
+        t.days.map((d) => ({ day: d.day, native: d.native, rekeyed: d.rekeyed, logicsig: d.logicsig })),
+        series,
+        markers,
+      );
+    } else {
+      $('accounts-title').textContent = 'New Falcon accounts per week';
+      stackedBars(
+        $('accounts-chart'),
+        weekly.map((w) => ({ label: `Week of ${fmtDay(w.week_start)}`, native: w.native, rekeyed: w.rekeyed, logicsig: w.logicsig })),
+        series,
+        [weekly[0] ? fmtDay(weekly[0].week_start) : '', 'this wk'],
+        { width: 720, ariaLabel: 'New Falcon accounts per week' },
+      );
+    }
+  };
+  for (const b of buttons) b.addEventListener('click', () => show(b.dataset.view === 'weekly' ? 'weekly' : 'total'));
+  show('total');
+
   const parts: string[] = [];
   if (t.partial) parts.push(`Partial: history is still being filled in${s?.backfill ? ` (${s.backfill.percent.toFixed(1)}%)` : ''}.`);
   if (s?.logicsig_backfill && !s.logicsig_backfill.complete) {
@@ -213,7 +292,7 @@ function renderWeekly(w: Weekly): void {
     extra: wk.senders > 0 ? [`Senders: ${fmtInt(wk.senders)}`, `Top 10 sent: ${fmtPct(wk.top10_share_pct)}`] : [],
   }));
   stackedBars($('weekly-chart'), data, series, [`${w.weeks.length} wk ago`, 'this wk']);
-  $('weekly-caveat').textContent = `Weeks start on Monday (UTC); the last bar is the current week so far. Hover a bar for how many accounts sent the transactions.${w.partial ? ' Earlier weeks are partial until the history backfill completes.' : ''}`;
+  $('weekly-caveat').textContent = `Weeks start on Monday (UTC); the last bar is the current week so far. Hover or tap a bar for how many accounts sent the transactions.${w.partial ? ' Earlier weeks are partial until the history backfill completes.' : ''}`;
   dataTable(
     $('weekly-table'),
     ['Week of', 'Native', 'Rekeyed', 'LogicSig', 'Total', 'Senders', 'Top 10 share'],
@@ -221,14 +300,19 @@ function renderWeekly(w: Weekly): void {
   );
 }
 
+// ---------------------------------------------------------------- treasury
+
 const ROLE_LABEL: Record<RoleStatus, string> = { falcon: 'Falcon', ed25519: 'Ed25519', contract: 'Contract', empty: 'Empty', unknown: 'Unknown' };
-const STATUS_LABEL: Record<AssetRow['status'], [string, string]> = {
+const STATUS_LABEL: Record<AssetStatus, [string, string]> = {
   ready: ['READY', 'pill-ready'],
   partial: ['PARTIAL', 'pill-partial'],
   exposed: ['EXPOSED', 'pill-exposed'],
   check_contract: ['CHECK CONTRACT', 'pill-contract'],
   unknown: ['UNKNOWN', 'pill-unknown'],
 };
+const STATUS_WORD: Record<AssetStatus, string> = { ready: 'Ready', partial: 'Partial', exposed: 'Exposed', check_contract: 'Check contract', unknown: 'Unknown' };
+
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 function renderAssets(a: Assets): void {
   const tbody = document.querySelector('#assets-table tbody')!;
@@ -239,33 +323,94 @@ function renderAssets(a: Assets): void {
   $('assets-count').textContent = `${a.assets.length} major ASAs`;
   tbody.innerHTML = a.assets
     .map((r) => {
-      const role = (k: keyof AssetRow['roles']) => {
+      const role = (k: (typeof ROLES)[number]) => {
         const x = r.roles[k];
-        const addr = x.address ? `<small title="${esc(x.address)}">${esc(x.address.slice(0, 6))}…${esc(x.address.slice(-4))}</small>` : '';
-        const detail = x.detail ? ` title="${esc(x.detail)}"` : '';
-        return `<td class="role role-${x.status}"${detail}>${ROLE_LABEL[x.status]}${addr}</td>`;
+        return `<td class="role role-${x.status}">${ROLE_LABEL[x.status]}${x.address ? `<small>${esc(short(x.address))}</small>` : ''}</td>`;
       };
       const [label, cls] = STATUS_LABEL[r.status];
       const holders = r.holders === null ? '–' : `${r.holders_capped ? '≥' : ''}${fmtCompact(r.holders)}`;
-      return `<tr>
+      const since = r.status_since ? `<small class="since">${r.status_since_is_first_check ? 'checked since' : 'since'} ${esc(fmtDay(r.status_since))}</small>` : '';
+      const detailRoles = ROLES.map((k) => {
+        const x = r.roles[k];
+        const addr = x.address ? `<a href="https://allo.info/account/${esc(x.address)}" rel="noopener" class="mono">${esc(short(x.address))}</a>` : '';
+        return `<li><span class="role-name">${k}</span> <span class="role-${x.status}">${ROLE_LABEL[x.status]}</span> ${addr}<span class="why">${esc(x.detail ?? '')}</span></li>`;
+      }).join('');
+      const hist = (r.history ?? [])
+        .map((h) => `<li>${esc(fmtDay(h.day))}: ${h.initial ? 'first check,' : 'became'} ${esc(STATUS_WORD[h.status])}</li>`)
+        .join('');
+      return `<tr class="asset-row" data-status="${r.status}">
         <th scope="row"><a href="https://allo.info/asset/${r.id}" rel="noopener">${esc(r.label)}</a><span class="sub">${esc(r.unit ?? '')} · ASA ${r.id}</span></th>
         <td class="num">${holders}</td>${role('manager')}${role('clawback')}${role('freeze')}${role('reserve')}
-        <td><span class="pill ${cls}">${label}</span></td></tr>`;
+        <td><span class="pill ${cls}">${label}</span>${since}
+          <button type="button" class="more" aria-expanded="false" aria-controls="asset-${r.id}">Why<span aria-hidden="true"> ▾</span><span class="visually-hidden"> (${esc(r.label)})</span></button></td></tr>
+      <tr class="asset-detail" id="asset-${r.id}" data-status="${r.status}" hidden><td colspan="7"><div class="detail-box">
+        <ul class="role-list">${detailRoles}</ul>
+        ${hist ? `<p class="small muted">Status history</p><ul class="hist">${hist}</ul>` : ''}
+      </div></td></tr>`;
     })
     .join('');
+
+  tbody.querySelectorAll<HTMLButtonElement>('button.more').forEach((b) =>
+    b.addEventListener('click', () => {
+      const row = document.getElementById(b.getAttribute('aria-controls')!)!;
+      const open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(open));
+      row.hidden = !open;
+    }),
+  );
+
+  // Status filters with counts.
+  const counts = new Map<string, number>();
+  for (const r of a.assets) counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
+  const options: [string, string, number][] = [
+    ['all', 'All', a.assets.length],
+    ...(Object.keys(STATUS_WORD) as AssetStatus[]).filter((s) => counts.get(s)).map((s) => [s, STATUS_WORD[s], counts.get(s)!] as [string, string, number]),
+  ];
+  const filters = $('asset-filters');
+  filters.innerHTML = options
+    .map(([k, l, n]) => `<button type="button" data-filter="${k}" aria-pressed="${k === 'all'}">${esc(l)}<span class="n">${n}</span></button>`)
+    .join('');
+  filters.querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
+    b.addEventListener('click', () => {
+      const f = b.dataset.filter!;
+      filters.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      tbody.querySelectorAll<HTMLTableRowElement>('tr.asset-row').forEach((tr) => {
+        const match = f === 'all' || tr.dataset.status === f;
+        tr.hidden = !match;
+        const detail = tr.nextElementSibling as HTMLTableRowElement | null;
+        const btn = tr.querySelector('button.more');
+        if (detail && (!match || btn?.getAttribute('aria-expanded') !== 'true')) detail.hidden = true;
+      });
+    }),
+  );
+
   $('assets-date').textContent = a.updated_at
-    ? `Roles read on-chain ${fmtAgo(a.updated_at)} (round ${fmtInt(a.data_round)}). Hover a role for the evidence; each asset links to its on-chain record.`
+    ? `Roles read on-chain ${fmtAgo(a.updated_at)} (round ${fmtInt(a.data_round)}). Press "Why" for each role's address and evidence; each asset links to its on-chain record. Data: `
+    : '';
+  if (a.updated_at) $('assets-date').insertAdjacentHTML('beforeend', '<a href="./data/assets.csv" download>CSV</a>.');
+
+  const changes = a.recent_changes ?? [];
+  $('asset-changes').innerHTML = changes.length
+    ? `<h3 class="changes-h">Recent changes</h3><ul class="changes">${changes
+        .map((c) => `<li><span class="mono">${esc(c.day)}</span> ${esc(c.label)}: ${c.from ? `${esc(STATUS_WORD[c.from])} → ` : ''}<strong>${esc(STATUS_WORD[c.to])}</strong></li>`)
+        .join('')}</ul>`
     : '';
 }
+
+// ---------------------------------------------------------------- armoury & fasti
 
 const WALLET_VALUE: Record<string, string> = { yes: 'Yes', no: 'No', not_yet: 'Not yet', planned: 'Planned', not_advised: 'Not advised', unverified: 'Unverified' };
 
 function renderWallets(w: Wallets): void {
   const cell = (v: string) => `<td class="v-${esc(v)}">${esc(WALLET_VALUE[v] ?? v)}</td>`;
   document.querySelector('#wallets-table tbody')!.innerHTML = w.tools
-    .map((t) => `<tr><th scope="row">${t.source ? `<a href="${esc(t.source)}" rel="noopener">${esc(t.name)}</a>` : esc(t.name)}</th>${cell(t.create_falcon)}${cell(t.rekey_to_falcon)}${cell(t.multisig)}</tr>`)
+    .map((t) => {
+      const name = t.source ? `<a href="${esc(t.source)}" rel="noopener">${esc(t.name)}</a>` : esc(t.name);
+      const note = t.notes ? `<span class="sub">${esc(t.notes)}</span>` : '';
+      return `<tr><th scope="row">${name}${note}</th>${cell(t.create_falcon)}${cell(t.rekey_to_falcon)}${cell(t.multisig)}</tr>`;
+    })
     .join('');
-  $('wallets-note').textContent = `Hand-maintained, last reviewed ${fmtDay(w.updated)}. Corrections welcome by pull request.`;
+  $('wallets-note').textContent = `Hand-maintained, last reviewed ${fmtDay(w.updated)}. ${w.note.replace(/^Hand-maintained\.\s*/, '')}`;
 }
 
 function renderRoadmap(r: Roadmap): void {
@@ -275,6 +420,7 @@ function renderRoadmap(r: Roadmap): void {
 }
 
 async function main(): Promise<void> {
+  initTheme();
   const [summary, timeseries, weekly, assets, wallets, roadmap] = await Promise.all([
     load<Summary>('summary.json'),
     load<Timeseries>('timeseries.json'),
@@ -290,7 +436,10 @@ async function main(): Promise<void> {
   } else {
     $('data-round').textContent = 'Data unavailable right now';
   }
-  if (timeseries) renderAccountsChart(timeseries, summary);
+  if (timeseries) {
+    renderIndexHistory(timeseries);
+    renderAccountsChart(timeseries, summary);
+  }
   if (weekly) renderWeekly(weekly);
   if (assets) renderAssets(assets);
   if (wallets) renderWallets(wallets);

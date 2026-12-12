@@ -6,7 +6,26 @@
 <title>SPQR · Algorand Quantum Readiness</title>
 <meta name="description" content="How much of Algorand mainnet is controlled by post-quantum (Falcon) keys: accounts, ALGO, transactions and the admin keys of major ASAs.">
 <meta name="color-scheme" content="light dark">
+<!-- Link previews: __SITE_URL__ is replaced with AQR_SITE_URL when the site is published. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="SPQR · Algorand Quantum Readiness">
+<meta property="og:description" content="How much of Algorand is controlled by post-quantum Falcon keys, updated hourly from mainnet.">
+<meta property="og:url" content="__SITE_URL__">
+<meta property="og:image" content="__SITE_URL__data/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SPQR: share of ALGO controlled by Falcon keys, Falcon accounts, post-quantum transactions and ready ASAs.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23B0362E'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='serif' font-size='11' font-weight='700' fill='%23F5F0E6'%3ESPQR%3C/text%3E%3C/svg%3E">
+<script>
+  // Theme before first paint: the visitor's choice, else the system setting.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('aqr-theme'); } catch (e) {}
+    var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  })();
+</script>
 <script type="module" src="./src/main.ts"></script>
 </head>
 <body>
@@ -34,6 +53,7 @@
     <span id="partial-badge" class="badge badge-warn" hidden></span>
     <span class="mono" id="data-round">Loading…</span>
     <span>Algorand mainnet · data via <a href="https://nodely.io" rel="noopener">Nodely</a></span>
+    <button type="button" class="theme-toggle" id="theme-toggle">Theme: auto</button>
   </div>
 </header>
 
@@ -54,6 +74,7 @@
       <span class="tile-value" id="t-algo">–</span>
       <span class="tile-sub" id="t-algo-sub"></span>
       <span class="tile-delta" id="t-algo-delta"></span>
+      <span class="tile-note" id="t-algo-note"></span>
     </article>
     <article class="tile">
       <span class="tile-label">Post-quantum transactions</span>
@@ -84,6 +105,10 @@
       </div>
       <div class="index-ticks" aria-hidden="true"><span>0</span><span>XXV</span><span>L</span><span>LXXV</span><span>C</span></div>
     </div>
+    <figure class="index-history">
+      <figcaption class="small muted">The index over time</figcaption>
+      <div class="chart" id="index-history"></div>
+    </figure>
   </div>
 </section>
 
@@ -92,9 +117,13 @@
   <div class="chron">
     <figure class="card chart-card wide">
       <div class="chart-head">
-        <h3>Falcon accounts over time</h3>
-        <div class="legend" id="accounts-legend"></div>
+        <h3 id="accounts-title">Falcon accounts over time</h3>
+        <div class="seg" role="group" aria-label="Accounts chart view">
+          <button type="button" data-view="total" aria-pressed="true">Total</button>
+          <button type="button" data-view="weekly" aria-pressed="false">New per week</button>
+        </div>
       </div>
+      <div class="legend" id="accounts-legend"></div>
       <div class="chart" id="accounts-chart"></div>
       <figcaption class="caveat" id="accounts-caveat"></figcaption>
       <details class="table-view"><summary>Show as table</summary><div id="accounts-table"></div></details>
@@ -116,6 +145,7 @@
     <h2 id="treasury-h" class="section-h">IV · THE TREASURY: WHO HOLDS THE KEYS</h2>
     <span class="muted"><span id="assets-count">Major ASAs</span> · each admin role checked on-chain · <a href="#method">method</a> · <a href="#ready">how to get Ready</a></span>
   </div>
+  <div class="seg" id="asset-filters" role="group" aria-label="Filter assets by status"></div>
   <div class="scroll">
     <table class="t" id="assets-table">
       <thead><tr><th scope="col">ASSET</th><th scope="col">HOLDERS</th><th scope="col">MANAGER</th><th scope="col">CLAWBACK</th><th scope="col">FREEZE</th><th scope="col">RESERVE</th><th scope="col">STATUS</th></tr></thead>
@@ -123,6 +153,7 @@
     </table>
   </div>
   <p class="muted small" id="assets-date"></p>
+  <div id="asset-changes"></div>
 </section>
 
 <section class="two-col">
@@ -203,6 +234,7 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
     <li><strong>ALGO behind Falcon keys</strong>: the balances of those accounts, refreshed daily, as a share of the ledger's total supply.</li>
     <li><strong>ASA roles</strong>: for each admin role, <em>Falcon</em> if the address is a Falcon account or rekeyed to one; <em>Empty</em> if unset; <em>Contract</em> if it is an application account; <em>Ed25519</em> if it is controlled by an ordinary key; <em>Unknown</em> when that cannot be established. Never a guess.</li>
     <li><strong>How a project gets to Ready</strong>: rekey every admin role to a Falcon key, or clear the roles it does not need (an empty manager also makes the other roles permanent). Then it turns green on the next daily refresh.</li>
+    <li><strong>Download the data</strong> (updated hourly, free to reuse with attribution): CSV <a href="./data/accounts_daily.csv" download>accounts &amp; transactions per day</a>, <a href="./data/weekly_txns.csv" download>transactions per week</a>, <a href="./data/spqr_index.csv" download>SPQR index</a>, <a href="./data/assets.csv" download>ASA roles</a>; or the JSON files the page reads: <a href="./data/summary.json">summary</a>, <a href="./data/timeseries.json">timeseries</a>, <a href="./data/assets.json">assets</a>.</li>
     <li>History is filled in slowly with spare free-tier capacity: first native Falcon transactions since 22 August 2026 (until then figures are marked partial), then the LogicSig era back to 25 September 2025.</li>
   </ul>
 </section>

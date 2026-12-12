@@ -8,7 +8,7 @@
  * history lives in the server's SQLite database.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Config } from '../config.js';
 import { log } from '../log.js';
@@ -45,6 +45,9 @@ export function publish(cfg: Config, dataRound: number): void {
   cpSync(cfg.siteDist, wt, { recursive: true });
   rmSync(join(wt, 'data'), { recursive: true, force: true });
   cpSync(cfg.outDir, join(wt, 'data'), { recursive: true });
+  // Absolute URLs for link previews (crawlers ignore relative og:image).
+  const indexPath = join(wt, 'index.html');
+  writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replaceAll('__SITE_URL__', p.siteUrl));
   writeFileSync(join(wt, '.nojekyll'), '');
   if (p.cname) writeFileSync(join(wt, 'CNAME'), p.cname + '\n');
 

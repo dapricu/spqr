@@ -59,14 +59,14 @@ describe('exports', () => {
     expect(w[0]!.week_start).toBe('2026-09-21');
   });
 
-  it('writes every data file with generated_at and data_round', () => {
+  it('writes every data file with generated_at and data_round', async () => {
     const db = seeded();
     setMeta(db, 'follower_cursor_pqsig', 67_817_000);
     setMeta(db, 'follower_start_pqsig', 67_816_000);
     setMeta(db, 'supply_total_microalgos', 10_000_000_000_000_000);
     const out = mkdtempSync(join(tmpdir(), 'aqr-'));
     const cfg = { ...loadConfig(), outDir: out };
-    exportAll(db, cfg, ['pqsig'], Date.parse('2026-12-12T12:00:00Z'));
+    await exportAll(db, cfg, ['pqsig'], Date.parse('2026-12-12T12:00:00Z'));
     for (const f of DATA_FILES) {
       const j = JSON.parse(readFileSync(join(out, f), 'utf8'));
       if (f === 'wallets.json' || f === 'roadmap.json') continue; // hand-maintained, copied as-is
@@ -78,4 +78,60 @@ describe('exports', () => {
     expect(s.pq_txns.total).toBe(2);
     expect(s.backfill.percent).toBe(0);
   });
+});
+
+describe('new exports', () => {
+  it('CSV quotes only what needs quoting', async () => {
+    const { toCsv } = await import('../src/export/exporter.js');
+    expect(toCsv(['a', 'b'], [[1, 'x,y'], [null, 'say "hi"']])).toBe('a,b\r\n1,"x,y"\r\n,"say ""hi"""\r\n');
+  });
+
+  it('SPQR index history and ALGO concentration', async () => {
+    const { buildIndexHistory, algoConcentration } = await import('../src/export/exporter.js');
+    const db = openDb(':memory:');
+    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos, supply_microalgos) VALUES (?, ?, ?)').run('2026-12-11', 1_000_000, 100_000_000);
+    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos, supply_microalgos) VALUES (?, ?, ?)').run('2026-12-12', 2_000_000, 100_000_000);
+    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos) VALUES (?, ?)').run('2026-12-10', 5); // no supply: skipped
+    expect(buildIndexHistory(db)).toEqual([
+      { day: '2026-12-11', share_pct: 1, protected_microalgos: 1_000_000 },
+      { day: '2026-12-12', share_pct: 2, protected_microalgos: 2_000_000 },
+    ]);
+    const ins = db.prepare("INSERT INTO accounts(address, kind, first_round, state_round, microalgos) VALUES (?, ?, 1, 1, ?)");
+    ins.run('WHALE', 'native', 800);
+    for (let i = 0; i < 20; i++) ins.run(`A${i}`, 'rekeyed', 10);
+    ins.run('GONE', 'reverted', 100_000); // not protected
+    expect(algoConcentration(db)).toEqual({ accounts_with_balance: 21, top_account_share_pct: 80, top10_share_pct: 89 });
+  });
+
+  it('records ASA status changes and exports since/history/recent changes', async () => {
+    const { recordAssetStatus } = await import('../src/jobs/assets.js');
+    const { assetsExport } = await import('../src/export/assets-export.js');
+    const db = openDb(':memory:');
+    db.prepare("INSERT INTO assets(asset_id, label, category) VALUES (7, 'Seven', 'defi')").run();
+    for (const role of ['manager', 'reserve', 'freeze', 'clawback']) {
+      db.prepare('INSERT INTO role_status(asset_id, role, address, status) VALUES (7, ?, NULL, ?)').run(role, 'empty');
+    }
+    const ed = { manager: 'ed25519', reserve: 'empty', freeze: 'empty', clawback: 'empty' } as const;
+    const ok = { manager: 'empty', reserve: 'empty', freeze: 'empty', clawback: 'empty' } as const;
+    expect(recordAssetStatus(db, 7, 'exposed', ed, 1, '2026-12-01')).toBe(true);
+    expect(recordAssetStatus(db, 7, 'exposed', ed, 2, '2026-12-02')).toBe(false); // unchanged
+    expect(recordAssetStatus(db, 7, 'ready', ok, 3, '2026-12-05')).toBe(true);
+    const out = assetsExport(db);
+    expect(out.assets[0]).toMatchObject({ status: 'ready', status_since: '2026-12-05', status_since_is_first_check: false });
+    expect(out.assets[0]!.history).toEqual([
+      { day: '2026-12-01', status: 'exposed', initial: true },
+      { day: '2026-12-05', status: 'ready', initial: false },
+    ]);
+    expect(out.recent_changes).toEqual([{ asset_id: 7, label: 'Seven', day: '2026-12-05', from: 'exposed', to: 'ready' }]);
+  });
+
+  it('renders the social card as a 1200×630 PNG and escapes text', async () => {
+    const { ogPng, ogSvg } = await import('../src/export/og.js');
+    const f = { sharePct: 0.05, protectedAlgo: 5e6, falconAccounts: 900, pqTxns: 330_000, assetsReady: 1, assetsTracked: 30, dataRound: 1, day: '<12 Dec>', partial: true };
+    expect(ogSvg(f)).toContain('&lt;12 Dec&gt;');
+    const png = await ogPng(f);
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+  }, 20_000);
 });

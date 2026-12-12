@@ -67,8 +67,8 @@ async function runReporter(ctx: JobContext): Promise<void> {
   }
 }
 
-function exportAndMaybePublish(ctx: JobContext, forcePublish = false): void {
-  const { dataRound, dir } = exportAll(ctx.db, ctx.cfg, ctx.streams);
+async function exportAndMaybePublish(ctx: JobContext, forcePublish = false): Promise<void> {
+  const { dataRound, dir } = await exportAll(ctx.db, ctx.cfg, ctx.streams);
   log.info('exported', { dataRound, dir });
   if (ctx.cfg.publish.enabled || forcePublish) publish(ctx.cfg, dataRound);
 }
@@ -77,7 +77,7 @@ async function runExporter(ctx: JobContext): Promise<void> {
   await nap(ctx, 120_000); // let the follower settle after a restart
   while (!ctx.stopping.stopped) {
     try {
-      exportAndMaybePublish(ctx);
+      await exportAndMaybePublish(ctx);
     } catch (e) {
       log.error('export/publish failed', { error: (e as Error).message });
     }
@@ -127,7 +127,7 @@ if (cmd === 'run') await run();
 else if (cmd === 'status') status();
 else if (cmd === 'export' || cmd === 'publish') {
   const ctx = makeContext();
-  exportAndMaybePublish(ctx, cmd === 'publish');
+  await exportAndMaybePublish(ctx, cmd === 'publish');
   ctx.db.close();
 } else {
   console.error('usage: main.js run|status|export|publish');

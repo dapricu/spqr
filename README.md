@@ -166,8 +166,22 @@ Every hour the publisher force-pushes one fresh commit (site and data) to
 GitHub's host key is stored in `var/known_hosts` on first use. After changing
 the site, run `npm run build:site` on the server again.
 
-If the server stops publishing, the site says so: after 3 hours without fresh
-data it shows a notice with the time of the last update.
+Set `AQR_SITE_URL` (e.g. `https://OWNER.github.io/algorand-quantum-readiness/`)
+so links shared on X, Telegram and others show the preview card: `data/og.png`,
+redrawn every hour with the current figures.
+
+### When the server stops publishing
+
+- The site says so itself: after 3 hours without fresh data it shows a notice
+  with the time of the last update.
+- [.github/workflows/freshness.yml](.github/workflows/freshness.yml) checks the
+  published `summary.json` every hour from GitHub's side (so it works while
+  your server is down), opens an issue labelled `stale-data` (GitHub emails
+  you) and closes it once fresh data is back. It uses
+  `https://OWNER.github.io/REPO/` unless you set a repository variable
+  `SITE_URL` (*Settings → Secrets and variables → Actions → Variables*).
+  GitHub pauses scheduled workflows after 60 days without commits to the
+  repository; re-enable it from the Actions tab if that happens.
 
 ## Configuration
 
@@ -179,9 +193,17 @@ data it shows a notice with the time of the last update.
 
 ## Data files (`public/data/`)
 
-`summary.json`, `timeseries.json`, `weekly_txns.json`, `assets.json`, `wallets.json`
-and `roadmap.json`. Every generated file carries `generated_at`, `data_round` and
-`partial`, which stays true until the core history backfill completes.
+JSON read by the site: `summary.json`, `timeseries.json` (with the SPQR index
+history and new accounts per week), `weekly_txns.json`, `assets.json` (with each
+asset's status history), `wallets.json` and `roadmap.json`. Every generated file
+carries `generated_at`, `data_round` and `partial`, which stays true until the
+core history backfill completes.
+
+CSV for reuse, linked from the site: `accounts_daily.csv`, `weekly_txns.csv`,
+`spqr_index.csv`, `assets.csv`. Plus `og.png`, the link-preview card.
+
+The SPQR index history starts on the day the service first runs: past balances
+are not available from the free API, so it grows one point a day.
 
 ## Credits
 

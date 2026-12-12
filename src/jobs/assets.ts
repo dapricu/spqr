@@ -10,7 +10,9 @@ import { join } from 'node:path';
 import { falconLookup, getMeta, setMeta } from '../db.js';
 import { applicationAddress, isOffCurveAddress, ZERO_ADDRESS } from '../detect/index.js';
 import { HttpError } from '../net/client.js';
-import { ROLES, roleStatus, type AddressFacts } from '../roles.js';
+import { assetStatus, ROLES, roleStatus, type AddressFacts, type AssetStatus, type Role, type RoleStatus } from '../roles.js';
+import type { DB } from '../db.js';
+import { utcDay } from '../log.js';
 import { log } from '../log.js';
 import type { JobContext } from './context.js';
 
@@ -186,6 +188,8 @@ export async function refreshAssets(ctx: JobContext, force = false): Promise<voi
         'INSERT INTO role_status(asset_id, role, address, status, detail) VALUES (?, ?, ?, ?, ?) ON CONFLICT(asset_id, role) DO UPDATE SET address=excluded.address, status=excluded.status, detail=excluded.detail',
       );
       for (const v of verdicts) ins.run(entry.id, v.role, v.addr, v.status, v.detail);
+      const roles = Object.fromEntries(verdicts.map((v) => [v.role, v.status])) as Record<Role, RoleStatus>;
+      recordAssetStatus(ctx.db, entry.id, assetStatus(roles), roles, round);
       if (entry.holders !== undefined) {
         ctx.db.prepare('UPDATE assets SET holders = ?, holders_capped = 0, holders_updated_at = ? WHERE asset_id = ?').run(entry.holders, Date.now(), entry.id);
       }
@@ -228,4 +232,28 @@ async function refreshHolders(ctx: JobContext, conf: AssetsConfig): Promise<void
     ctx.db.prepare('UPDATE assets SET holders = ?, holders_capped = ?, holders_updated_at = ? WHERE asset_id = ?').run(count, capped, Date.now(), asset_id);
     log.info('assets: holders counted', { asset: asset_id, holders: count, capped: !!capped, pages });
   }
+}
+
+/** Append to asset_history when the overall status differs from the last one recorded. */
+export function recordAssetStatus(
+  db: DB,
+  assetId: number,
+  status: AssetStatus,
+  roles: Record<Role, RoleStatus>,
+  round: number | null,
+  day: string = utcDay(),
+): boolean {
+  const last = db.prepare('SELECT status FROM asset_history WHERE asset_id = ? ORDER BY day DESC, rowid DESC LIMIT 1').get(assetId) as
+    | { status: string }
+    | undefined;
+  if (last?.status === status) return false;
+  db.prepare('INSERT OR REPLACE INTO asset_history(asset_id, day, round, status, roles, initial) VALUES (?, ?, ?, ?, ?, ?)').run(
+    assetId,
+    day,
+    round,
+    status,
+    JSON.stringify(roles),
+    last ? 0 : 1,
+  );
+  return true;
 }

@@ -1,0 +1,64 @@
+# Opens an issue (GitHub emails you) when the published data is more than
+# 3 hours old, which means the indexer on the server has stopped publishing,
+# and closes it again once fresh data arrives. Runs on GitHub, not on the
+# server, so it still works when the server is down.
+#
+# Site address: the repository variable SITE_URL if set (Settings → Secrets and
+# variables → Actions → Variables), else https://OWNER.github.io/REPO/.
+name: Data freshness
+
+on:
+  schedule:
+    - cron: '17 * * * *' # hourly
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: freshness
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      MAX_AGE_HOURS: '3'
+      LABEL: stale-data
+    steps:
+      - name: Check generated_at of summary.json
+        run: |
+          set -euo pipefail
+          url="${SITE_URL:-https://${REPO%%/*}.github.io/${REPO#*/}/}"
+          url="${url%/}/data/summary.json"
+          echo "Checking $url"
+          body=$(curl -fsSL --max-time 30 "$url?ts=$(date +%s)" || true)
+          generated=$(printf '%s' "$body" | jq -r '.generated_at // empty' 2>/dev/null || true)
+          now=$(date -u +%s)
+          if [ -n "$generated" ]; then
+            age_h=$(( (now - $(date -u -d "$generated" +%s)) / 3600 ))
+            echo "generated_at=$generated age=${age_h}h"
+          else
+            age_h=-1
+            echo "summary.json could not be read"
+          fi
+
+          gh label create "$LABEL" --repo "$REPO" --color B0362E --description "Published data is out of date" 2>/dev/null || true
+          open=$(gh issue list --repo "$REPO" --label "$LABEL" --state open --json number --jq '.[0].number // empty')
+
+          if [ "$age_h" -lt 0 ] || [ "$age_h" -ge "$MAX_AGE_HOURS" ]; then
+            if [ -z "$open" ]; then
+              if [ "$age_h" -lt 0 ]; then why="could not be read"; else why="is ${age_h} hours old (last update $generated)"; fi
+              gh issue create --repo "$REPO" --label "$LABEL" \
+                --title "Published data is stale" \
+                --body "The site's summary.json $why. The indexer on the server has probably stopped: check \`journalctl -u aqr\` on the server. This issue closes itself when fresh data is published."
+            else
+              echo "Issue #$open already open"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --repo "$REPO" --comment "Fresh data again (generated $generated). Closing."
+          fi

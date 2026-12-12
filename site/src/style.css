@@ -1,13 +1,15 @@
-@import '@fontsource/cinzel/500.css';
-@import '@fontsource/cinzel/600.css';
-@import '@fontsource/cinzel/700.css';
-@import '@fontsource/eb-garamond/400.css';
-@import '@fontsource/eb-garamond/400-italic.css';
-@import '@fontsource/eb-garamond/600.css';
-@import '@fontsource/jetbrains-mono/400.css';
+/* Latin subsets only: the page is in English, so the Cyrillic, Greek and
+   Vietnamese files would never be used. */
+@import '@fontsource/cinzel/latin-600.css';
+@import '@fontsource/cinzel/latin-700.css';
+@import '@fontsource/eb-garamond/latin-400.css';
+@import '@fontsource/eb-garamond/latin-400-italic.css';
+@import '@fontsource/eb-garamond/latin-600.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
 
-/* Light: the mockup's parchment. Dark: chosen steps, validated separately. */
+/* Light: the mockup's parchment (default). */
 :root {
+  color-scheme: light;
   --bg: #F5F0E6;
   --surface: #FBF8F1;
   --surface-2: #EFE7D7;
@@ -36,34 +38,35 @@
   --scanner-sub: #F3E6C8;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #17130F;
-    --surface: #221D18;
-    --surface-2: #2C261F;
-    --border: #463D31;
-    --rule: #383026;
-    --ink: #EFE8DA;
-    --ink-2: #B9AE9B;
-    --head: #D9CFBC;
-    --crimson: #E07A6E;
-    --gold: #D4A949;
-    --pole: #B9A27A;
-    --link: #F0948A;
-    --link-hover: #FFB8AF;
-    /* validated: dark, surface #221D18 */
-    --s-native: #C8443B;
-    --s-rekeyed: #C69428;
-    --s-delegated: #5F95EC;
-    --good: #9CD3A4;   --good-bg: #1F3323;
-    --bad: #F3A39B;    --bad-bg: #3D1E1B;
-    --warn: #E8C77E;   --warn-bg: #3A2E14;
-    --info: #A9BCE6;   --info-bg: #1F2737;
-    --mute-bg: #2C261F;
-    --scanner-bg: #4A1512;
-    --scanner-ink: #F5F0E6;
-    --scanner-sub: #E8D2A6;
-  }
+/* Dark: chosen steps, validated separately. Set by the inline script in index.html
+   (follows the system setting unless the visitor picked a theme). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #17130F;
+  --surface: #221D18;
+  --surface-2: #2C261F;
+  --border: #463D31;
+  --rule: #383026;
+  --ink: #EFE8DA;
+  --ink-2: #B9AE9B;
+  --head: #D9CFBC;
+  --crimson: #E07A6E;
+  --gold: #D4A949;
+  --pole: #B9A27A;
+  --link: #F0948A;
+  --link-hover: #FFB8AF;
+  /* validated: dark, surface #221D18 */
+  --s-native: #C8443B;
+  --s-rekeyed: #C69428;
+  --s-delegated: #5F95EC;
+  --good: #9CD3A4;   --good-bg: #1F3323;
+  --bad: #F3A39B;    --bad-bg: #3D1E1B;
+  --warn: #E8C77E;   --warn-bg: #3A2E14;
+  --info: #A9BCE6;   --info-bg: #1F2737;
+  --mute-bg: #2C261F;
+  --scanner-bg: #4A1512;
+  --scanner-ink: #F5F0E6;
+  --scanner-sub: #E8D2A6;
 }
 
 * { box-sizing: border-box; }
@@ -99,6 +102,14 @@ h1 { margin: 0; font-family: Cinzel, serif; font-size: 56px; font-weight: 700; l
 .subtitle { margin: 8px 0 0; font-family: Cinzel, serif; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; }
 .tagline { margin: 4px 0 0; color: var(--ink-2); }
 .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 15px; color: var(--ink-2); }
+.theme-toggle { font: inherit; font-size: 14px; color: var(--ink-2); background: transparent; border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; min-height: 32px; cursor: pointer; }
+.theme-toggle:hover { color: var(--ink); border-color: var(--ink-2); }
+
+/* segmented control (chart views, table filters) */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.seg button { font: inherit; font-size: 14px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 4px 12px; min-height: 32px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); border-color: var(--ink-2); font-weight: 600; }
+.seg button .n { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-2); margin-left: 4px; }
 .badge { border-radius: 4px; padding: 3px 10px; font-family: Cinzel, serif; font-weight: 600; font-size: 12px; letter-spacing: .06em; border: 1px solid transparent; }
 .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
 
@@ -127,6 +138,8 @@ h1 { margin: 0; font-family: Cinzel, serif; font-size: 56px; font-weight: 700; l
 .index-bar { height: 18px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
 .index-fill { height: 100%; width: 0; min-width: 6px; background: var(--s-native); border-radius: 0 4px 4px 0; transition: width .6s ease; }
 .index-ticks { display: flex; justify-content: space-between; font-family: Cinzel, serif; font-size: 13px; color: var(--ink-2); }
+.index-history { flex: 1 1 100%; margin: 0; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.chart .hover-dot { pointer-events: none; }
 
 /* charts */
 .chron { display: flex; flex-wrap: wrap; gap: 16px; }
@@ -166,6 +179,25 @@ h1 { margin: 0; font-family: Cinzel, serif; font-size: 56px; font-weight: 700; l
 .t .num { font-family: 'JetBrains Mono', monospace; font-size: 14px; }
 .t .sub { display: block; color: var(--ink-2); font-size: 13px; font-weight: 400; }
 #wallets-table { min-width: 460px; }
+#asset-filters { margin-bottom: 2px; }
+.since { display: block; font-size: 12px; color: var(--ink-2); margin-top: 4px; white-space: nowrap; }
+.more { font: inherit; font-size: 13px; color: var(--link); background: none; border: none; padding: 6px 0 0; min-height: 32px; cursor: pointer; display: block; }
+.more:hover { color: var(--link-hover); text-decoration: underline; }
+.more[aria-expanded="true"] span[aria-hidden] { display: inline-block; transform: rotate(180deg); }
+.asset-detail td { background: var(--surface-2); }
+.role-list, .hist, .changes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.role-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.role-list .role-name { font-family: Cinzel, serif; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; min-width: 80px; color: var(--head); }
+.role-list .why { flex-basis: 100%; color: var(--ink-2); font-size: 14px; padding-left: 90px; }
+.asset-detail .hist { margin-top: 4px; font-size: 14px; }
+.asset-detail p { margin: 10px 0 0; }
+.changes-h { margin: 8px 0 6px; font-family: Cinzel, serif; font-size: 15px; font-weight: 600; }
+/* The table scrolls sideways on phones; keep the explanation in view and wrap long addresses. */
+.detail-box { position: sticky; left: 14px; max-width: min(100%, calc(100vw - 76px)); overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .role-list .why { padding-left: 0; }
+  .seg button, .more, .theme-toggle { min-height: 40px; }
+}
 .role-falcon { color: var(--good); }
 .role-ed25519 { color: var(--bad); }
 .role-contract, .role-empty, .role-unknown { color: var(--ink-2); }

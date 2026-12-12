@@ -56,6 +56,8 @@ export interface Config {
     worktree: string;
     /** Custom domain for GitHub Pages, written to CNAME when set. */
     cname: string;
+    /** Public URL of the site (ends with /), for absolute link-preview URLs. */
+    siteUrl: string;
   };
 }
 
@@ -85,6 +87,7 @@ export function loadConfig(): Config {
       deployKey: env('AQR_DEPLOY_KEY', ''),
       worktree: resolve(root, env('AQR_PAGES_WORKTREE', 'var/gh-pages')),
       cname: env('AQR_CNAME', ''),
+      siteUrl: env('AQR_SITE_URL', '').replace(/\/?$/, '/').replace(/^\/$/, ''),
     },
   };
 }

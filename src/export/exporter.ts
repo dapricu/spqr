@@ -7,12 +7,14 @@ import { copyFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { AVM12_ACTIVATION_DAY, FALCON_ACTIVATION_DAY, FALCON_ACTIVATION_ROUND, type Config } from '../config.js';
 import { getMeta, type DB, type Stream } from '../db.js';
-import { utcDay } from '../log.js';
+import { log, utcDay } from '../log.js';
+import { ogPng } from './og.js';
 import { backfillProgress, type StreamProgress } from '../progress.js';
 import { assetsExport } from './assets-export.js';
 import { loadAssetsConfig } from '../jobs/assets.js';
 
 export const DATA_FILES = ['summary.json', 'timeseries.json', 'weekly_txns.json', 'assets.json', 'wallets.json', 'roadmap.json'] as const;
+export const CSV_FILES = ['accounts_daily.csv', 'weekly_txns.csv', 'spqr_index.csv', 'assets.csv'] as const;
 
 interface Envelope {
   generated_at: string;
@@ -24,6 +26,22 @@ function writeJson(dir: string, name: string, data: unknown): void {
   const tmp = join(dir, `.${name}.tmp`);
   writeFileSync(tmp, JSON.stringify(data, null, 1) + '\n');
   renameSync(tmp, join(dir, name)); // atomic: the publisher never copies a half-written file
+}
+
+/** RFC 4180 CSV: quote fields that need it, null as empty. */
+export function toCsv(head: string[], rows: unknown[][]): string {
+  const cell = (v: unknown) => {
+    if (v === null || v === undefined) return '';
+    const s = String(v);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}
+
+function writeCsv(dir: string, name: string, head: string[], rows: unknown[][]): void {
+  const tmp = join(dir, `.${name}.tmp`);
+  writeFileSync(tmp, toCsv(head, rows));
+  renameSync(tmp, join(dir, name));
 }
 
 const DAY_MS = 86_400_000;
@@ -121,8 +139,19 @@ export function buildTimeseries(db: DB, today: string) {
       pq_txns: txByDay.get(day) ?? emptySplit(),
     };
   });
+  // New accounts per week (Monday-based), for the "new per week" view.
+  const weekMap = new Map<string, { week_start: string; native: number; rekeyed: number; logicsig: number }>();
+  for (const d of days) {
+    const w = weekStart(d.day);
+    const e = weekMap.get(w) ?? { week_start: w, native: 0, rekeyed: 0, logicsig: 0 };
+    e.native += d.new_native;
+    e.rekeyed += d.new_rekeyed;
+    e.logicsig += d.new_logicsig;
+    weekMap.set(w, e);
+  }
   return {
     days,
+    new_accounts_weekly: [...weekMap.values()],
     first_rekeyed_day: days.find((d) => d.rekeyed > 0)?.day ?? null,
     v5_day: FALCON_ACTIVATION_DAY,
   };
@@ -155,6 +184,29 @@ function protectedMicroalgos(db: DB): { sum: number; withBalance: number; total:
   return { sum: r.s, withBalance: r.b, total: r.n };
 }
 
+/** How concentrated the protected ALGO is: a few large accounts can dominate the index. */
+export function algoConcentration(db: DB): { accounts_with_balance: number; top_account_share_pct: number | null; top10_share_pct: number | null } {
+  const rows = db
+    .prepare("SELECT microalgos AS m FROM accounts WHERE kind IN ('native','rekeyed','rekeyed_pending','logicsig') AND microalgos > 0 ORDER BY microalgos DESC")
+    .all() as { m: number }[];
+  const total = rows.reduce((s, r) => s + r.m, 0);
+  if (total === 0) return { accounts_with_balance: 0, top_account_share_pct: null, top10_share_pct: null };
+  const round1 = (x: number) => Math.round(x * 10) / 10;
+  return {
+    accounts_with_balance: rows.length,
+    top_account_share_pct: round1((100 * rows[0]!.m) / total),
+    top10_share_pct: round1((100 * rows.slice(0, 10).reduce((s, r) => s + r.m, 0)) / total),
+  };
+}
+
+/** The SPQR index (share of supply behind Falcon keys) per day, from the daily snapshots. */
+export function buildIndexHistory(db: DB): { day: string; share_pct: number; protected_microalgos: number }[] {
+  const rows = db
+    .prepare('SELECT day, protected_microalgos AS p, supply_microalgos AS s FROM daily_snapshot WHERE supply_microalgos > 0 AND protected_microalgos IS NOT NULL ORDER BY day')
+    .all() as { day: string; p: number; s: number }[];
+  return rows.map((r) => ({ day: r.day, share_pct: (100 * r.p) / r.s, protected_microalgos: r.p }));
+}
+
 function progressJson(p: StreamProgress | undefined) {
   if (!p) return null;
   return {
@@ -173,11 +225,12 @@ export function buildSummary(db: DB, core: StreamProgress | undefined, lsig: Str
   const supply = Number(getMeta(db, 'supply_total_microalgos') ?? 0);
 
   db.prepare(
-    `INSERT INTO daily_snapshot(day, protected_microalgos, native, rekeyed, rekeyed_pending, reverted, logicsig, data_round)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(day) DO UPDATE SET protected_microalgos = excluded.protected_microalgos,
+    `INSERT INTO daily_snapshot(day, protected_microalgos, native, rekeyed, rekeyed_pending, reverted, logicsig, supply_microalgos, data_round)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(day) DO UPDATE SET protected_microalgos = excluded.protected_microalgos,
      native = excluded.native, rekeyed = excluded.rekeyed, rekeyed_pending = excluded.rekeyed_pending,
-     reverted = excluded.reverted, logicsig = excluded.logicsig, data_round = excluded.data_round`,
-  ).run(today, algo.sum, kinds.native, kinds.rekeyed, kinds.rekeyed_pending, kinds.reverted, kinds.logicsig, dataRound);
+     reverted = excluded.reverted, logicsig = excluded.logicsig, supply_microalgos = excluded.supply_microalgos,
+     data_round = excluded.data_round`,
+  ).run(today, algo.sum, kinds.native, kinds.rekeyed, kinds.rekeyed_pending, kinds.reverted, kinds.logicsig, supply || null, dataRound);
   const weekAgo = db.prepare('SELECT * FROM daily_snapshot WHERE day <= ? ORDER BY day DESC LIMIT 1').get(utcDay(now - 7 * DAY_MS)) as
     | { protected_microalgos: number }
     | undefined;
@@ -210,6 +263,7 @@ export function buildSummary(db: DB, core: StreamProgress | undefined, lsig: Str
       balances_known: algo.withBalance,
       balances_total: algo.total,
       supply_round: Number(getMeta(db, 'supply_round') ?? 0),
+      concentration: algoConcentration(db),
     },
     pq_txns: {
       total: tx.native + tx.rekeyed + tx.logicsig,
@@ -225,7 +279,7 @@ export function buildSummary(db: DB, core: StreamProgress | undefined, lsig: Str
   };
 }
 
-export function exportAll(db: DB, cfg: Config, streams: Stream[], now = Date.now()): { dataRound: number; dir: string } {
+export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Date.now()): Promise<{ dataRound: number; dir: string }> {
   mkdirSync(cfg.outDir, { recursive: true });
   const progress = backfillProgress(db, streams, cfg);
   const core = progress.streams.find((s) => s.stream === 'pqsig');
@@ -236,10 +290,44 @@ export function exportAll(db: DB, cfg: Config, streams: Stream[], now = Date.now
 
   const assets = assetsExport(db, loadAssetsConfig(cfg.configDir).assets.map((a) => a.id));
   const summary = buildSummary(db, core, lsig, dataRound, now);
+  const timeseries = buildTimeseries(db, today);
+  const weeks = buildWeekly(db, today);
+  const indexHistory = buildIndexHistory(db);
   writeJson(cfg.outDir, 'summary.json', { ...env, ...summary, assets: assets.totals });
-  writeJson(cfg.outDir, 'timeseries.json', { ...env, ...buildTimeseries(db, today) });
-  writeJson(cfg.outDir, 'weekly_txns.json', { ...env, weeks: buildWeekly(db, today) });
+  writeJson(cfg.outDir, 'timeseries.json', { ...env, ...timeseries, index_history: indexHistory });
+  writeJson(cfg.outDir, 'weekly_txns.json', { ...env, weeks });
   writeJson(cfg.outDir, 'assets.json', { ...env, ...assets });
+
+  // The same data as CSV, for people who want to analyse it themselves.
+  writeCsv(cfg.outDir, 'accounts_daily.csv', ['day', 'native', 'rekeyed', 'logicsig', 'new_native', 'new_rekeyed', 'new_logicsig', 'txns_native', 'txns_rekeyed', 'txns_logicsig'],
+    timeseries.days.map((d) => [d.day, d.native, d.rekeyed, d.logicsig, d.new_native, d.new_rekeyed, d.new_logicsig, d.pq_txns.native, d.pq_txns.rekeyed, d.pq_txns.logicsig]));
+  writeCsv(cfg.outDir, 'weekly_txns.csv', ['week_start', 'native', 'rekeyed', 'logicsig', 'total', 'senders', 'top10_share_pct', 'complete'],
+    weeks.map((w) => [w.week_start, w.native, w.rekeyed, w.logicsig, w.total, w.senders, w.top10_share_pct, w.complete]));
+  writeCsv(cfg.outDir, 'spqr_index.csv', ['day', 'share_of_supply_pct', 'protected_microalgos'],
+    indexHistory.map((h) => [h.day, h.share_pct, h.protected_microalgos]));
+  writeCsv(cfg.outDir, 'assets.csv', ['asset_id', 'label', 'unit', 'category', 'holders', 'holders_capped', 'status', 'status_since', 'manager', 'manager_address', 'reserve', 'reserve_address', 'freeze', 'freeze_address', 'clawback', 'clawback_address'],
+    assets.assets.map((a) => [a.id, a.label, a.unit, a.category, a.holders, a.holders_capped, a.status, a.status_since,
+      a.roles.manager.status, a.roles.manager.address, a.roles.reserve.status, a.roles.reserve.address,
+      a.roles.freeze.status, a.roles.freeze.address, a.roles.clawback.status, a.roles.clawback.address]));
+  // Social preview card with today's figures (a failure here must not stop the export).
+  try {
+    const png = await ogPng({
+      sharePct: summary.algo.share_of_supply_pct,
+      protectedAlgo: summary.algo.protected_microalgos / 1e6,
+      falconAccounts: summary.accounts.falcon_total,
+      pqTxns: summary.pq_txns.total,
+      assetsReady: assets.totals.ready,
+      assetsTracked: assets.totals.tracked,
+      dataRound,
+      day: new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
+      partial: env.partial,
+    });
+    const tmp = join(cfg.outDir, '.og.png.tmp');
+    writeFileSync(tmp, png);
+    renameSync(tmp, join(cfg.outDir, 'og.png'));
+  } catch (e) {
+    log.warn('social card not rendered', { error: (e as Error).message });
+  }
   for (const name of ['wallets.json', 'roadmap.json']) {
     const src = join(cfg.configDir, name);
     if (existsSync(src)) copyFileSync(src, join(cfg.outDir, name));

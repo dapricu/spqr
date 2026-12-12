@@ -19,13 +19,15 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p site/tsconfig.json --noEmit"
   },
   "dependencies": {
-    "better-sqlite3": "^12.4.1"
+    "@resvg/resvg-js": "^2.6.2",
+    "better-sqlite3": "^12.4.1",
+    "wawoff2": "^2.0.1",
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1"
   },
   "devDependencies": {
     "@algorandfoundation/falcon-wasm": "1.0.1",
-    "@fontsource/cinzel": "^5.3.1",
-    "@fontsource/eb-garamond": "^5.3.1",
-    "@fontsource/jetbrains-mono": "^5.3.1",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^24.0.0",
     "algosdk": "3.9.0",

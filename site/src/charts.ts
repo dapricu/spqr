@@ -174,8 +174,14 @@ export interface BarDatum {
   [key: string]: number | string | boolean | string[] | undefined;
 }
 
-export function stackedBars(el: HTMLElement, data: BarDatum[], series: Series[], axisLabels: [string, string]): void {
-  const W = 340;
+export function stackedBars(
+  el: HTMLElement,
+  data: BarDatum[],
+  series: Series[],
+  axisLabels: [string, string],
+  opts: { width?: number; ariaLabel?: string } = {},
+): void {
+  const W = opts.width ?? 340;
   const H = 260;
   const m = { l: 40, r: 6, t: 22, b: 26 };
   const iw = W - m.l - m.r;
@@ -217,7 +223,7 @@ export function stackedBars(el: HTMLElement, data: BarDatum[], series: Series[],
   const lastX = m.l + lastI * slot + slot / 2;
   const lastLabel = totals.length ? `<text x="${lastX}" y="${y(totals[lastI]!) - 6}" text-anchor="middle">${fmtCompact(totals[lastI]!)}</text>` : '';
 
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Post-quantum transactions per week, last ${data.length} weeks">
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.ariaLabel ?? `Post-quantum transactions per week, last ${data.length} weeks`)}">
     <g class="grid">${grid}</g>
     ${bars}
     <g class="axis">${yLabels}${lastLabel}
@@ -246,4 +252,86 @@ export function dataTable(el: HTMLElement, head: string[], rows: (string | numbe
   el.innerHTML = `<div class="scroll"><table class="t"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows
     .map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${esc(String(c))}</th>` : `<td class="num">${typeof c === 'number' ? fmtInt(c) : esc(c)}</td>`)).join('')}</tr>`)
     .join('')}</tbody></table></div>`;
+}
+
+export interface LinePoint {
+  day: string;
+  value: number;
+}
+
+/**
+ * One series over time: a 2px line with a light area under it, a crosshair and
+ * tooltip, keyboard arrows. With fewer than two points it says when the history
+ * starts instead of drawing a lone dot.
+ */
+export function lineChart(el: HTMLElement, points: LinePoint[], opts: { label: string; color: string; format: (v: number) => string; height?: number }): void {
+  const W = 720;
+  const H = opts.height ?? 160;
+  const m = { l: 52, r: 12, t: 12, b: 24 };
+  const iw = W - m.l - m.r;
+  const ih = H - m.t - m.b;
+  if (points.length < 2) {
+    const first = points[0];
+    const msg = first ? `History starts ${fmtDay(first.day)} (${opts.format(first.value)}); the line grows one point a day.` : 'No history yet.';
+    el.innerHTML = `<p class="caveat">${esc(msg)}</p>`;
+    return;
+  }
+  const max = Math.max(...points.map((p) => p.value));
+  const min = Math.min(...points.map((p) => p.value));
+  // Start the axis at zero unless the values are far from it, so small changes stay visible but honest.
+  const lo = min > max * 0.5 ? min * 0.9 : 0;
+  const hi = max === lo ? lo + 1 : max + (max - lo) * 0.1;
+  const x = (i: number) => m.l + (iw * i) / (points.length - 1);
+  const y = (v: number) => m.t + ih - (ih * (v - lo)) / (hi - lo);
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  const area = `${path} L${x(points.length - 1).toFixed(1)},${m.t + ih} L${m.l},${m.t + ih} Z`;
+  const ticks = [lo, (lo + hi) / 2, hi];
+  const last = points.length - 1;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(`${opts.label} from ${fmtDay(points[0]!.day)} (${opts.format(points[0]!.value)}) to ${fmtDay(points[last]!.day)} (${opts.format(points[last]!.value)})`)}">
+    <g class="grid">${ticks.map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>`).join('')}</g>
+    <path d="${area}" fill="${opts.color}" fill-opacity="0.12"/>
+    <path d="${path}" fill="none" stroke="${opts.color}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${x(last)}" cy="${y(points[last]!.value)}" r="4" fill="${opts.color}" stroke="var(--surface)" stroke-width="2"/>
+    <g class="axis">
+      ${ticks.map((v) => `<text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${esc(opts.format(v))}</text>`).join('')}
+      <text x="${m.l}" y="${H - 6}">${esc(fmtShortDay(points[0]!.day, true))}</text>
+      <text x="${W - m.r}" y="${H - 6}" text-anchor="end">${esc(fmtShortDay(points[last]!.day, true))}</text>
+    </g>
+    <line class="crosshair" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" visibility="hidden"/>
+    <circle class="hover-dot" r="4" fill="${opts.color}" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>
+  </svg>`;
+  const svg = el.querySelector('svg')!;
+  const cross = svg.querySelector<SVGLineElement>('.crosshair')!;
+  const dot = svg.querySelector<SVGCircleElement>('.hover-dot')!;
+  let cur = last;
+  const show = (i: number, cx: number, cy: number) => {
+    cur = Math.max(0, Math.min(last, i));
+    const p = points[cur]!;
+    for (const [k, v] of [['x1', x(cur)], ['x2', x(cur)]] as const) cross.setAttribute(k, String(v));
+    cross.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', String(x(cur)));
+    dot.setAttribute('cy', String(y(p.value)));
+    dot.setAttribute('visibility', 'visible');
+    showTooltip(`<b>${esc(fmtDay(p.day))}</b><div class="row"><span>${esc(opts.label)}</span><span class="mono">${esc(opts.format(p.value))}</span></div>`, cx, cy);
+  };
+  const hide = () => {
+    cross.setAttribute('visibility', 'hidden');
+    dot.setAttribute('visibility', 'hidden');
+    hideTooltip();
+  };
+  const fromPointer = (ev: PointerEvent) => {
+    const r = svg.getBoundingClientRect();
+    show(Math.round(((((ev.clientX - r.left) / r.width) * W - m.l) / iw) * last), ev.clientX, ev.clientY);
+  };
+  svg.addEventListener('pointermove', fromPointer);
+  svg.addEventListener('pointerdown', fromPointer);
+  svg.addEventListener('pointerleave', hide);
+  svg.addEventListener('blur', hide);
+  svg.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    ev.preventDefault();
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(last, cur + (ev.key === 'ArrowRight' ? 1 : -1)));
+    show(i, r.left + (x(i) / W) * r.width, r.top + r.height / 3);
+  });
 }

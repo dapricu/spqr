@@ -27,6 +27,12 @@ export function assetsExport(db: DB, order: number[] = []) {
     status: RoleStatus;
     detail: string | null;
   }[];
+  const histRows = db.prepare('SELECT asset_id, day, status, initial FROM asset_history ORDER BY asset_id, day, rowid').all() as {
+    asset_id: number;
+    day: string;
+    status: string;
+    initial: number;
+  }[];
   const assets = rows.map((a) => {
     const roles = Object.fromEntries(
       ROLES.map((r) => {
@@ -35,6 +41,8 @@ export function assetsExport(db: DB, order: number[] = []) {
       }),
     ) as Record<Role, { status: RoleStatus; address: string | null; detail: string | null }>;
     const status = assetStatus(Object.fromEntries(ROLES.map((r) => [r, roles[r].status])) as Record<Role, RoleStatus>);
+    const history = histRows.filter((h) => h.asset_id === a.asset_id);
+    const current = history.filter((h) => h.status === status).at(-1);
     return {
       id: a.asset_id,
       label: a.label,
@@ -45,11 +53,26 @@ export function assetsExport(db: DB, order: number[] = []) {
       holders_capped: !!a.holders_capped,
       roles,
       status,
+      /** Day the current status was first recorded; null before the first daily check. */
+      status_since: current ? current.day : null,
+      /** Whether status_since is the day monitoring began rather than a real change. */
+      status_since_is_first_check: current ? !!current.initial : null,
+      history: history.slice(-10).map((h) => ({ day: h.day, status: h.status, initial: !!h.initial })),
     };
   });
   const updated = rows.reduce((m, a) => Math.max(m, a.updated_at ?? 0), 0);
+  const label = new Map(rows.map((r) => [r.asset_id, r.label]));
+  const recent = histRows
+    .filter((h) => !h.initial && label.has(h.asset_id))
+    .sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : 0))
+    .slice(0, 10)
+    .map((h) => {
+      const prev = histRows.filter((p) => p.asset_id === h.asset_id && p.day < h.day).at(-1);
+      return { asset_id: h.asset_id, label: label.get(h.asset_id)!, day: h.day, from: prev?.status ?? null, to: h.status };
+    });
   return {
     assets,
+    recent_changes: recent,
     updated_at: updated ? new Date(updated).toISOString() : null,
     totals: {
       tracked: assets.length,

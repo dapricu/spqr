@@ -1,18 +1,62 @@
 {
   "updated": "2026-12-12",
-  "note": "Hand-maintained. Values: yes, no, not_yet, planned, not_advised, unverified. Corrections welcome by pull request, with a source.",
+  "note": "Hand-maintained. Values: yes, no, not_yet, planned, not_advised, unverified. Multisig: the protocol has no post-quantum multisig yet (multisig accounts are Ed25519 only), so no tool can offer it. Corrections welcome by pull request, with a source.",
   "tools": [
-    { "name": "Pera Wallet", "create_falcon": "yes", "rekey_to_falcon": "yes", "multisig": "not_yet", "source": "" },
-    { "name": "Lute", "create_falcon": "yes", "rekey_to_falcon": "unverified", "multisig": "unverified", "source": "" },
-    { "name": "Defly", "create_falcon": "unverified", "rekey_to_falcon": "unverified", "multisig": "unverified", "source": "" },
+    {
+      "name": "Pera Wallet",
+      "create_falcon": "yes",
+      "rekey_to_falcon": "yes",
+      "multisig": "not_yet",
+      "source": "https://algorand.co/blog/pera-is-now-multichain-your-evm-assets-algorand-assets-and-post-quantum-security-in-one-wallet",
+      "notes": "Quantum Accounts since 26 Aug 2026: create, or rekey an existing account"
+    },
+    {
+      "name": "Lute",
+      "create_falcon": "yes",
+      "rekey_to_falcon": "unverified",
+      "multisig": "not_yet",
+      "source": "",
+      "notes": "Native post-quantum accounts reported for version 1.26.0 (one source)"
+    },
     {
       "name": "Biatec Wallet",
       "create_falcon": "yes",
       "rekey_to_falcon": "unverified",
-      "multisig": "unverified",
-      "source": "https://allo.info/tx/U6NDFMOVRJSJB4S7ZUAQAK4FYJ36PGVBTJ5NW4JE2DGNEA34Q7IA"
+      "multisig": "not_yet",
+      "source": "https://allo.info/tx/U6NDFMOVRJSJB4S7ZUAQAK4FYJ36PGVBTJ5NW4JE2DGNEA34Q7IA",
+      "notes": "Announced on-chain in the first native Falcon transaction (22 Aug 2026)"
     },
-    { "name": "Ledger / hardware", "create_falcon": "no", "rekey_to_falcon": "not_advised", "multisig": "no", "source": "" },
-    { "name": "AlgoKit & SDKs", "create_falcon": "yes", "rekey_to_falcon": "yes", "multisig": "planned", "source": "https://github.com/algorand/js-algorand-sdk" }
+    {
+      "name": "Haydot",
+      "create_falcon": "yes",
+      "rekey_to_falcon": "unverified",
+      "multisig": "not_yet",
+      "source": "https://www.tokenpost.com/news/technology/55118",
+      "notes": "Falcon-1024 account creation"
+    },
+    {
+      "name": "Defly",
+      "create_falcon": "unverified",
+      "rekey_to_falcon": "unverified",
+      "multisig": "not_yet",
+      "source": "",
+      "notes": "No public statement found"
+    },
+    {
+      "name": "Ledger / hardware",
+      "create_falcon": "no",
+      "rekey_to_falcon": "not_advised",
+      "multisig": "not_yet",
+      "source": "https://github.com/LedgerHQ/app-algorand/releases",
+      "notes": "Latest Algorand app (v2.6.0, Dec 2025) predates native Falcon; a rekey would move control off the device"
+    },
+    {
+      "name": "AlgoKit & SDKs",
+      "create_falcon": "yes",
+      "rekey_to_falcon": "yes",
+      "multisig": "not_yet",
+      "source": "https://dev.algorand.co/concepts/accounts/post-quantum/",
+      "notes": "algosdk 3.9 (JS) and the algokey CLI support Falcon-1024 keys"
+    }
   ]
 }

@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS daily_snapshot (
   rekeyed_pending INTEGER,
   reverted INTEGER,
   logicsig INTEGER,
+  supply_microalgos INTEGER,         -- ledger total, for the SPQR index history
   data_round INTEGER
 );
 
@@ -126,6 +127,18 @@ CREATE TABLE IF NOT EXISTS assets (
   holders_updated_at INTEGER,
   updated_at INTEGER,
   data_round INTEGER
+);
+
+-- One row each time a curated asset's overall status changes (the first check
+-- is recorded with initial = 1), so the site can say "Ready since …".
+CREATE TABLE IF NOT EXISTS asset_history (
+  asset_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  round INTEGER,
+  status TEXT NOT NULL,
+  roles TEXT NOT NULL,               -- JSON {manager, reserve, freeze, clawback} statuses
+  initial INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (asset_id, day, status)
 );
 
 CREATE TABLE IF NOT EXISTS role_status (
@@ -154,6 +167,7 @@ function migrate(db: DB): void {
   const cols = (t: string) => (db.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((c) => c.name);
   if (!cols('scan_log').includes('bytes')) db.exec('ALTER TABLE scan_log ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0');
   if (!cols('daily_snapshot').includes('logicsig')) db.exec('ALTER TABLE daily_snapshot ADD COLUMN logicsig INTEGER');
+  if (!cols('daily_snapshot').includes('supply_microalgos')) db.exec('ALTER TABLE daily_snapshot ADD COLUMN supply_microalgos INTEGER');
   const accountsSql = (db.prepare("SELECT sql FROM sqlite_master WHERE name = 'accounts'").get() as { sql: string }).sql;
   if (!accountsSql.includes("'logicsig'")) {
     db.transaction(() => {
