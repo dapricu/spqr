@@ -33,7 +33,7 @@ function counts(ctx: JobContext) {
   const kinds = Object.fromEntries(
     (ctx.db.prepare('SELECT kind, COUNT(*) AS n FROM accounts GROUP BY kind').all() as { kind: string; n: number }[]).map((r) => [r.kind, r.n]),
   );
-  const txns = (ctx.db.prepare('SELECT COUNT(*) AS n FROM pq_txns').get() as { n: number }).n;
+  const txns = (ctx.db.prepare('SELECT COALESCE(SUM(txns),0) AS n FROM txn_counts').get() as { n: number }).n;
   return { ...kinds, pqTxns: txns };
 }
 
@@ -43,7 +43,7 @@ function logDay(ctx: JobContext, u: Usage, label: string): void {
   const rounds = ctx.db
     .prepare('SELECT job, stream, SUM(rounds) AS r FROM scan_log WHERE ts >= ? AND ts < ? GROUP BY job, stream')
     .all(start, start + 86_400_000) as { job: string; stream: string; r: number }[];
-  const p = backfillProgress(ctx.db, ctx.streams, ctx.cfg.startRound, ctx.cfg.bytesPerDay * ctx.cfg.safetyShare);
+  const p = backfillProgress(ctx.db, ctx.streams, ctx.cfg);
   log.info(label, {
     day: u.day,
     requests: u.requests,
@@ -106,7 +106,7 @@ function status(): void {
   const ctx = makeContext();
   const b = ctx.client.budget;
   const u = b.current();
-  const p = backfillProgress(ctx.db, ctx.streams, ctx.cfg.startRound, ctx.cfg.bytesPerDay * ctx.cfg.safetyShare);
+  const p = backfillProgress(ctx.db, ctx.streams, ctx.cfg);
   console.log(
     JSON.stringify(
       {

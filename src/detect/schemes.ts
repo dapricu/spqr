@@ -25,6 +25,8 @@ const SCHEMES: Record<string, SchemeInfo> = {
   k1: { id: 'k1', label: 'ECDSA secp256k1', family: 'classical', postQuantum: false },
   r1: { id: 'r1', label: 'ECDSA secp256r1', family: 'classical', postQuantum: false },
   ls: { id: 'ls', label: 'LogicSig program', family: 'logicsig', postQuantum: false },
+  // Not a wire scheme: our tag for the Falcon-1024 LogicSig template (falcon_verify).
+  'lsig-f1': { id: 'lsig-f1', label: 'Falcon-1024 LogicSig', family: 'falcon', postQuantum: true },
 };
 
 export function schemeInfo(id: string): SchemeInfo {

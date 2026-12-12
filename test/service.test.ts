@@ -41,7 +41,7 @@ describe('backfiller windows', () => {
     const { setMeta } = await import('../src/db.js');
     const { loadConfig } = await import('../src/config.js');
     const db = openDb(':memory:');
-    const ctx = { cfg: { ...loadConfig(), startRound: 1000 }, db, client: null as never, streams: ['pqsig', 'lsig'] as const, stopping: { stopped: false } };
+    const ctx = { cfg: { ...loadConfig(), startRound: 1000, lsigStartRound: 1000 }, db, client: null as never, streams: ['pqsig', 'lsig'] as const, stopping: { stopped: false } };
     const c = ctx as unknown as Parameters<typeof nextWindow>[0];
     expect(nextWindow(c)).toBeNull(); // follower not started yet
     setMeta(db, 'follower_start_pqsig', 100_000);
@@ -56,6 +56,8 @@ describe('backfiller windows', () => {
 });
 
 describe('backfill progress', () => {
+  const cfg = (bytesPerDay: number) => ({ startRound: 1, lsigStartRound: 1, bytesPerDay, safetyShare: 0.9 });
+
   it('ETA is limited by the daily byte budget, not only the scan rate', async () => {
     const { backfillProgress } = await import('../src/progress.js');
     const { setMeta, logScan } = await import('../src/db.js');
@@ -63,28 +65,96 @@ describe('backfill progress', () => {
     setMeta(db, 'follower_start_pqsig', 1_000_001); // target: rounds 1..1,000,000
     addRange(db, 'pqsig', 1, 100_000);
     logScan(db, 'pqsig', 'backfill', 100_000, 200_000_000); // 2 kB per round, just now
-    const fast = backfillProgress(db, ['pqsig'], 1);
+    const fast = backfillProgress(db, ['pqsig'], cfg(1e15));
     expect(fast.percent).toBeCloseTo(10);
     // 900k rounds × 2 kB = 1.8 GB left; at 0.9 GB/day for backfill that is 2 days.
-    const p = backfillProgress(db, ['pqsig'], 1, 900_000_000);
+    const p = backfillProgress(db, ['pqsig'], cfg(1e9));
     expect(p.etaHours).toBeCloseTo(48, 0);
     expect(p.etaHours!).toBeGreaterThan(fast.etaHours!);
   });
+
+  it('streams fill in order: the LogicSig ETA includes the time left on pqsig', async () => {
+    const { backfillProgress } = await import('../src/progress.js');
+    const { setMeta, logScan } = await import('../src/db.js');
+    const db = openDb(':memory:');
+    setMeta(db, 'follower_start_pqsig', 1_000_001);
+    setMeta(db, 'follower_start_lsig', 1_000_001);
+    addRange(db, 'pqsig', 1, 100_000);
+    logScan(db, 'pqsig', 'backfill', 100_000, 200_000_000);
+    const p = backfillProgress(db, ['pqsig', 'lsig'], cfg(1e9));
+    const [pq, ls] = p.streams;
+    expect(pq!.stream).toBe('pqsig');
+    expect(ls!.etaHours!).toBeGreaterThan(pq!.etaHours!);
+    expect(p.complete).toBe(false);
+  });
 });
 
-describe('ingestPage', () => {
-  it('stores post-quantum transactions once and derives account kinds', () => {
+describe('ingestion', () => {
+  it('counts post-quantum transactions per day and derives account kinds', () => {
     const db = openDb(':memory:');
-    const page = ['mainnet-native', 'mainnet-rekeyed', 'mainnet-ed25519', 'mainnet-lsig'].map(fixture);
-    expect(ingestPage(db, page)).toMatchObject({ seen: 4, newTxns: 2, newAccounts: 2 });
-    expect(ingestPage(db, page)).toMatchObject({ newTxns: 0, newAccounts: 0 }); // idempotent
+    const page = ['mainnet-native', 'mainnet-rekeyed', 'mainnet-ed25519', 'mainnet-lsig', 'mainnet-falcon-lsig'].map(fixture);
+    expect(ingestPage(db, page)).toMatchObject({ seen: 5, newTxns: 3, newAccounts: 3 });
     expect(getAccount(db, 'PPF57PQNUKYUGNH7SENJFOJFFD7T2QFFCWDKAZ2TCPCURLS6QU7NRFNN7Y')).toMatchObject({ kind: 'native', firstRound: 64318882 });
     const rek = fixture('mainnet-rekeyed');
     expect(getAccount(db, rek.sender)).toMatchObject({ kind: 'rekeyed', authPqAddr: rek['auth-addr'] });
-    const row = db.prepare('SELECT day, kind FROM pq_txns WHERE txid = ?').get(fixture('mainnet-native').id);
-    expect(row).toEqual({ day: '2026-08-22', kind: 'native' });
-    const auths = db.prepare('SELECT COUNT(*) AS n FROM authorizers').get() as { n: number };
-    expect(auths.n).toBe(2);
+    expect(getAccount(db, fixture('mainnet-falcon-lsig').sender)).toMatchObject({ kind: 'logicsig', firstRound: 54015837 });
+    const rows = db.prepare('SELECT day, kind, txns FROM txn_counts ORDER BY day').all();
+    expect(rows).toContainEqual({ day: '2025-09-25', kind: 'lsig', txns: 1 });
+    expect(rows).toContainEqual({ day: '2026-08-22', kind: 'native', txns: 1 });
+    const auths = db.prepare('SELECT scheme FROM authorizers ORDER BY scheme').all();
+    expect(auths).toEqual([{ scheme: 'f1' }, { scheme: 'f1' }, { scheme: 'lsig-f1' }]);
+  });
+
+  it('a window that fails halfway commits nothing, so it is never counted twice', async () => {
+    const { scanWindow } = await import('../src/jobs/scan.js');
+    const db = openDb(':memory:');
+    let calls = 0;
+    const flaky = {
+      budget: { current: () => ({ bytes: 0 }) },
+      async get() {
+        calls++;
+        if (calls === 1) return { 'current-round': 1, 'next-token': 'x', transactions: [fixture('mainnet-native')] };
+        throw new Error('network down');
+      },
+    };
+    let committed = false;
+    await expect(scanWindow(flaky as never, db, 'pqsig', 64318800, 64318900, 'backfill', 'backfill', () => (committed = true))).rejects.toThrow();
+    expect(committed).toBe(false);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM txn_counts').get()).toEqual({ n: 0 });
+    expect(getRanges(db, 'pqsig')).toEqual([]);
+
+    const ok = {
+      budget: { current: () => ({ bytes: 0 }) },
+      async get() {
+        return { 'current-round': 1, transactions: [fixture('mainnet-native')] };
+      },
+    };
+    await scanWindow(ok as never, db, 'pqsig', 64318800, 64318900, 'backfill', 'backfill', () => (committed = true));
+    expect(committed).toBe(true);
+    expect(db.prepare('SELECT SUM(txns) AS n FROM txn_counts').get()).toEqual({ n: 1 });
+    expect(getRanges(db, 'pqsig')).toEqual([{ start: 64318800, end: 64318900 }]);
+  });
+
+  it('migrates a v0.1 database (one row per transaction) to daily counts', async () => {
+    const Database = (await import('better-sqlite3')).default;
+    const { mkdtempSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const path = join(mkdtempSync(join(tmpdir(), 'aqr-')), 'old.sqlite');
+    const old = new Database(path);
+    old.exec(`CREATE TABLE pq_txns (txid TEXT PRIMARY KEY, round INTEGER, day TEXT, sender TEXT, authorizer TEXT, scheme TEXT, kind TEXT);
+      INSERT INTO pq_txns VALUES ('a',1,'2026-12-01','S','S','f1','native'),('b',2,'2026-12-01','S','S','f1','native'),('c',3,'2026-12-02','T','X','f1','rekeyed');
+      CREATE TABLE accounts (address TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('native','rekeyed','rekeyed_pending','reverted')), auth_pq_addr TEXT, first_round INTEGER NOT NULL, first_day TEXT, last_pq_round INTEGER, state_round INTEGER NOT NULL, microalgos INTEGER, balance_updated_at INTEGER, balance_round INTEGER);
+      INSERT INTO accounts VALUES ('S','native','S',1,'2026-12-01',2,2,NULL,NULL,NULL);`);
+    old.close();
+    const db = openDb(path);
+    expect(db.prepare('SELECT day, sender, kind, txns FROM txn_counts ORDER BY day').all()).toEqual([
+      { day: '2026-12-01', sender: 'S', kind: 'native', txns: 2 },
+      { day: '2026-12-02', sender: 'T', kind: 'rekeyed', txns: 1 },
+    ]);
+    expect(db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'pq_txns'").get()).toBeUndefined();
+    db.prepare("INSERT INTO accounts(address, kind, first_round, state_round) VALUES ('L', 'logicsig', 1, 1)").run(); // new CHECK accepts it
+    expect(getAccount(db, 'S')).toMatchObject({ kind: 'native' });
   });
 });
 

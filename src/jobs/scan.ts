@@ -1,11 +1,14 @@
 /**
  * Scan one round window of one stream through the indexer:
  *   pqsig → GET /v2/transactions?sig-type=pqsig   (top-level salted-key signatures)
- *   lsig  → GET /v2/transactions?sig-type=lsig    (kept only if logicsig.pqsig is set)
- * Pages are ingested one SQLite transaction at a time (idempotent); the window
- * is marked processed only once every page is in.
+ *   lsig  → GET /v2/transactions?sig-type=lsig    (Falcon LogicSig template, or
+ *                                                   a delegated LogicSig signed by a Falcon key)
+ * Every page is fetched and classified first; then ONE SQLite transaction adds
+ * the counts and account states, marks the window processed and runs
+ * `onCommit` (the follower's cursor). A crash before that commit simply means
+ * the window is scanned again, so nothing is ever counted twice.
  */
-import { addRange, ingestPage, logScan, type DB, type Stream } from '../db.js';
+import { addRange, applyWindow, classifyPage, logScan, type ClassifiedPage, type DB, type Stream } from '../db.js';
 import type { IndexerTxn } from '../detect/index.js';
 import type { Category } from '../net/budget.js';
 import type { NodelyClient } from '../net/client.js';
@@ -35,9 +38,11 @@ export async function scanWindow(
   max: number,
   cat: Category,
   job: string,
+  onCommit?: () => void,
 ): Promise<ScanResult> {
   const res: ScanResult = { pages: 0, dataPages: 0, txns: 0, newTxns: 0, newAccounts: 0 };
   const bytesBefore = client.budget.current().bytes;
+  const classified: ClassifiedPage[] = [];
   let next: string | undefined;
   do {
     const page = await client.get<TxnPage>(
@@ -49,16 +54,19 @@ export async function scanWindow(
     res.pages++;
     const all = page.transactions ?? [];
     if (all.length > 0) res.dataPages++;
-    const txns = stream === 'lsig' ? all.filter((t) => t.signature?.logicsig?.pqsig) : all;
-    res.txns += txns.length;
-    const r = ingestPage(db, txns);
-    res.newTxns += r.newTxns;
-    res.newAccounts += r.newAccounts;
+    // Only classified results are kept in memory; LogicSig pages are mostly unrelated programs.
+    const c = classifyPage(all);
+    res.txns += c.obs.length;
+    classified.push(c);
     next = all.length > 0 ? page['next-token'] : undefined;
   } while (next);
   db.transaction(() => {
+    const r = applyWindow(db, classified);
+    res.newTxns = r.newTxns;
+    res.newAccounts = r.newAccounts;
     addRange(db, stream, min, max);
     logScan(db, stream, job, max - min + 1, Math.max(0, client.budget.current().bytes - bytesBefore));
+    onCommit?.();
   })();
   return res;
 }

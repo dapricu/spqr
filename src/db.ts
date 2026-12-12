@@ -1,7 +1,7 @@
 /**
  * SQLite storage (better-sqlite3, WAL). Every write that must be atomic with a
- * checkpoint goes through db.transaction(), so a crash or power cut on the
- * home server never leaves counts and checkpoints out of step.
+ * checkpoint goes through db.transaction(), so a crash or a reboot of the
+ * server never leaves counts and checkpoints out of step.
  */
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
@@ -21,22 +21,24 @@ import {
 import { log } from './log.js';
 
 export type Stream = 'pqsig' | 'lsig';
+
+/** Authoriser schemes that count as Falcon keys (SQL list). */
+export const FALCON_SCHEMES_SQL = "'f1','f5','lsig-f1'";
 export type DB = Database.Database;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
--- One row per post-quantum transaction (idempotent: re-reading a page is harmless).
-CREATE TABLE IF NOT EXISTS pq_txns (
-  txid TEXT PRIMARY KEY,
-  round INTEGER NOT NULL,
+-- Post-quantum transactions counted per UTC day, sender and kind. A round window's
+-- counts are added in the same SQLite transaction that marks it processed, so
+-- each window is counted exactly once, even across crashes.
+CREATE TABLE IF NOT EXISTS txn_counts (
   day TEXT NOT NULL,
   sender TEXT NOT NULL,
-  authorizer TEXT NOT NULL,
-  scheme TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('native','rekeyed','delegated'))
-);
-CREATE INDEX IF NOT EXISTS pq_txns_day ON pq_txns(day);
+  kind TEXT NOT NULL CHECK (kind IN ('native','rekeyed','delegated','lsig')),
+  txns INTEGER NOT NULL,
+  PRIMARY KEY (day, sender, kind)
+) WITHOUT ROWID;
 
 -- Addresses of post-quantum keys seen signing (the "Falcon authorisers").
 CREATE TABLE IF NOT EXISTS authorizers (
@@ -48,7 +50,7 @@ CREATE TABLE IF NOT EXISTS authorizers (
 
 CREATE TABLE IF NOT EXISTS accounts (
   address TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('native','rekeyed','rekeyed_pending','reverted')),
+  kind TEXT NOT NULL CHECK (kind IN ('native','rekeyed','rekeyed_pending','reverted','logicsig')),
   auth_pq_addr TEXT,
   first_round INTEGER NOT NULL,
   first_day TEXT,
@@ -68,7 +70,8 @@ CREATE TABLE IF NOT EXISTS processed_ranges (
   PRIMARY KEY (stream, start)
 );
 
--- Round → time, to date rounds without a request (filled from transactions seen).
+-- Round → time samples, to date rounds without a request (first and last round of
+-- each page seen; other rounds are interpolated).
 CREATE TABLE IF NOT EXISTS round_times (round INTEGER PRIMARY KEY, ts INTEGER NOT NULL);
 
 CREATE TABLE IF NOT EXISTS budget (
@@ -103,6 +106,7 @@ CREATE TABLE IF NOT EXISTS daily_snapshot (
   rekeyed INTEGER,
   rekeyed_pending INTEGER,
   reverted INTEGER,
+  logicsig INTEGER,
   data_round INTEGER
 );
 
@@ -141,10 +145,35 @@ export function openDb(path: string): DB {
   db.pragma('synchronous = NORMAL');
   db.pragma('busy_timeout = 5000');
   db.exec(SCHEMA);
-  // Migrations for databases created by earlier versions.
-  const cols = (db.prepare('PRAGMA table_info(scan_log)').all() as { name: string }[]).map((c) => c.name);
-  if (!cols.includes('bytes')) db.exec('ALTER TABLE scan_log ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0');
+  migrate(db);
   return db;
+}
+
+/** Bring databases created by earlier versions up to the current schema. */
+function migrate(db: DB): void {
+  const cols = (t: string) => (db.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((c) => c.name);
+  if (!cols('scan_log').includes('bytes')) db.exec('ALTER TABLE scan_log ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0');
+  if (!cols('daily_snapshot').includes('logicsig')) db.exec('ALTER TABLE daily_snapshot ADD COLUMN logicsig INTEGER');
+  const accountsSql = (db.prepare("SELECT sql FROM sqlite_master WHERE name = 'accounts'").get() as { sql: string }).sql;
+  if (!accountsSql.includes("'logicsig'")) {
+    db.transaction(() => {
+      db.exec('ALTER TABLE accounts RENAME TO accounts_old');
+      db.exec(SCHEMA); // recreates accounts with the new CHECK
+      db.exec('INSERT INTO accounts SELECT * FROM accounts_old');
+      db.exec('DROP TABLE accounts_old');
+      db.exec('CREATE INDEX IF NOT EXISTS accounts_kind ON accounts(kind)'); // the old index went with the old table
+    })();
+  }
+  // v0.1 stored one row per transaction: fold them into daily counts.
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'pq_txns'").get()) {
+    db.transaction(() => {
+      db.exec('INSERT INTO txn_counts(day, sender, kind, txns) SELECT day, sender, kind, COUNT(*) FROM pq_txns GROUP BY day, sender, kind');
+      db.exec('DROP TABLE pq_txns');
+      // Keep one time sample per 1000 rounds.
+      db.exec('DELETE FROM round_times WHERE round NOT IN (SELECT MIN(round) FROM round_times GROUP BY round / 1000)');
+    })();
+    db.exec('VACUUM');
+  }
 }
 
 export function getMeta(db: DB, key: string): string | undefined {
@@ -209,7 +238,7 @@ export function saveAccount(db: DB, s: AccountState): void {
 }
 
 export function falconLookup(db: DB): (addr: string) => boolean {
-  const stmt = db.prepare("SELECT 1 FROM authorizers WHERE address = ? AND scheme IN ('f1','f5')");
+  const stmt = db.prepare(`SELECT 1 FROM authorizers WHERE address = ? AND scheme IN (${FALCON_SCHEMES_SQL})`);
   return (addr) => stmt.get(addr) !== undefined;
 }
 
@@ -246,35 +275,52 @@ export interface IngestResult {
   newAccounts: number;
 }
 
+export interface ClassifiedPage {
+  obs: PqObservation[];
+  /** Time samples: first and last round of the page. */
+  times: [number, number][];
+  seen: number;
+}
+
+/** Classify one indexer page; inconsistent transactions are logged and skipped. */
+export function classifyPage(txns: IndexerTxn[]): ClassifiedPage {
+  const obs: PqObservation[] = [];
+  for (const t of txns) {
+    try {
+      const o = classifyTxn(t);
+      if (o) obs.push(o);
+    } catch (e) {
+      if (!(e instanceof DetectionError)) throw e;
+      log.warn('skipping inconsistent transaction', { txid: t.id, error: e.message });
+    }
+  }
+  const times: [number, number][] = [];
+  for (const t of [txns[0], txns[txns.length - 1]]) {
+    if (t?.['round-time']) times.push([t['confirmed-round'], t['round-time']]);
+  }
+  return { obs, times, seen: txns.length };
+}
+
 /**
- * Store one indexer page: classify each transaction, insert new post-quantum
- * ones and update the sender's account state. One SQLite transaction per page.
+ * Apply the post-quantum transactions of one fully scanned round window:
+ * daily counts, authorisers and account states. Call inside the transaction
+ * that records the window as processed (see scanWindow), so it counts once.
  */
-export function ingestPage(db: DB, txns: IndexerTxn[]): IngestResult {
+export function applyWindow(db: DB, pages: ClassifiedPage[]): IngestResult {
   const isFalcon = falconLookup(db);
-  const insTxn = db.prepare(
-    'INSERT OR IGNORE INTO pq_txns(txid, round, day, sender, authorizer, scheme, kind) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  for (const p of pages) for (const [r, ts] of p.times) recordRoundTime(db, r, ts);
+  const addCount = db.prepare(
+    'INSERT INTO txn_counts(day, sender, kind, txns) VALUES (?, ?, ?, 1) ON CONFLICT(day, sender, kind) DO UPDATE SET txns = txns + 1',
   );
   const insAuth = db.prepare(
     'INSERT INTO authorizers(address, scheme, first_round) VALUES (?, ?, ?) ON CONFLICT(address) DO UPDATE SET first_round = MIN(first_round, excluded.first_round)',
   );
-  const res: IngestResult = { seen: txns.length, newTxns: 0, newAccounts: 0 };
-  db.transaction(() => {
-    for (const t of txns) {
-      if (t['round-time']) recordRoundTime(db, t['confirmed-round'], t['round-time']);
-      let obs: PqObservation | null;
-      try {
-        obs = classifyTxn(t);
-      } catch (e) {
-        if (e instanceof DetectionError) {
-          log.warn('skipping inconsistent transaction', { txid: t.id, error: e.message });
-          continue;
-        }
-        throw e;
-      }
-      if (!obs) continue;
+  const res: IngestResult = { seen: 0, newTxns: 0, newAccounts: 0 };
+  for (const p of pages) {
+    res.seen += p.seen;
+    for (const obs of p.obs) {
       const day = obs.time ? utcDay(obs.time * 1000) : (dayOfRound(db, obs.round) ?? 'unknown');
-      if (insTxn.run(obs.txid, obs.round, day, obs.sender, obs.authorizer, obs.scheme, obs.kind).changes === 0) continue;
+      addCount.run(day, obs.sender, obs.kind);
       res.newTxns++;
       insAuth.run(obs.authorizer, obs.scheme, obs.round);
       const prev = getAccount(db, obs.sender);
@@ -286,6 +332,11 @@ export function ingestPage(db: DB, txns: IndexerTxn[]): IngestResult {
         saveAccount(db, next);
       }
     }
-  })();
+  }
   return res;
+}
+
+/** Classify and apply transactions in one go (tests and one-off tools). */
+export function ingestPage(db: DB, txns: IndexerTxn[]): IngestResult {
+  return db.transaction(() => applyWindow(db, [classifyPage(txns)]))();
 }

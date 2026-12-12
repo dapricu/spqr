@@ -6,6 +6,8 @@ import {
   applicationAddress,
   canonicalSalt,
   classifyTxn,
+  falconTemplateKey,
+  logicSigAddress,
   decodeAddress,
   DetectionError,
   encodeAddress,
@@ -139,6 +141,47 @@ describe.skipIf(!OWN)('own Testnet accounts', () => {
     expect(rekey['rekey-to']).toBe(native.authorizer);
     const rekeyed = classifyTxn(fixture('own-testnet-rekeyed'))!;
     expect(rekeyed).toMatchObject({ kind: 'rekeyed', sender: rekey.sender, authorizer: native.authorizer });
+  });
+});
+
+describe('Falcon LogicSig template (pre-v5 era)', () => {
+  for (const name of ['mainnet-falcon-lsig', 'testnet-falcon-lsig']) {
+    it(`${name}: recognised exactly, address = SHA512_256("Program" || program)`, () => {
+      const t = fixture(name);
+      const program = Buffer.from(t.signature!.logicsig!.logic!, 'base64');
+      expect(falconTemplateKey(program)).toHaveLength(1793);
+      const addr = logicSigAddress(program);
+      expect(addr).toBe(new algosdk.LogicSigAccount(program).address().toString());
+      expect(addr).toBe(t.sender);
+      expect(isOffCurveAddress(addr)).toBe(true); // the template's counter guarantees it
+      expect(classifyTxn(t)).toMatchObject({ kind: 'lsig', scheme: 'lsig-f1', family: 'falcon', authorizer: t.sender, senderIsAuthorizer: true });
+    });
+  }
+
+  it('the first mainnet Falcon transaction: 25 Sep 2025, round 54,015,837', () => {
+    const t = fixture('mainnet-falcon-lsig');
+    expect(t['confirmed-round']).toBe(54015837);
+    expect(new Date(t['round-time']! * 1000).toISOString().slice(0, 10)).toBe('2025-09-25');
+  });
+
+  it('rejects other programs and altered templates', () => {
+    expect(classifyTxn(fixture('mainnet-lsig'))).toBeNull();
+    const program = Buffer.from(fixture('mainnet-falcon-lsig').signature!.logicsig!.logic!, 'base64');
+    const noVerify = Buffer.from(program);
+    noVerify[noVerify.length - 1] = 0x00;
+    expect(falconTemplateKey(noVerify)).toBeNull();
+    const otherOp = Buffer.from(program);
+    otherOp[5] = 0x32; // not "txn TxID"
+    expect(falconTemplateKey(otherOp)).toBeNull();
+    expect(falconTemplateKey(program.subarray(0, program.length - 1))).toBeNull();
+    // A delegated LogicSig (signed by the sender's own key) is not a template account.
+    const t = fixture('mainnet-falcon-lsig');
+    expect(classifyTxn({ ...t, signature: { logicsig: { ...t.signature!.logicsig!, signature: 'AAAA' } } })).toBeNull();
+  });
+
+  it('a template program for another sender is inconsistent', () => {
+    const t = fixture('mainnet-falcon-lsig');
+    expect(() => classifyTxn({ ...t, sender: fixture('mainnet-ed25519').sender })).toThrow(DetectionError);
   });
 });
 

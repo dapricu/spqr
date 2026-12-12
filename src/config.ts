@@ -7,6 +7,9 @@ import { resolve } from 'node:path';
 /** First mainnet round of consensus v42 (go-algorand v5.0.0, native Falcon-1024), 2026-08-22 17:43 UTC. */
 export const FALCON_ACTIVATION_ROUND = 64_318_659;
 export const FALCON_ACTIVATION_DAY = '2026-08-22';
+/** First mainnet round of consensus v41 (AVM v12, falcon_verify), 2025-09-25 11:59 UTC. */
+export const AVM12_ACTIVATION_ROUND = 54_012_570;
+export const AVM12_ACTIVATION_DAY = '2025-09-25';
 
 function env(name: string, fallback: string): string {
   const v = process.env[name];
@@ -35,9 +38,12 @@ export interface Config {
   safetyShare: number;
   /** Count gzip (wire) bytes against the byte limit instead of decompressed bytes. */
   countWireBytes: boolean;
+  /** Backfill start for Falcon signatures (pqsig): native accounts since v5.0.0. */
   startRound: number;
+  /** Backfill start for LogicSigs: the falcon_verify template era since AVM v12. */
+  lsigStartRound: number;
   followerPollSeconds: number;
-  /** Backfill the LogicSig stream (delegated LogicSigs signed by a Falcon key)? */
+  /** Scan the LogicSig stream (Falcon LogicSig template, delegated LogicSigs signed by a Falcon key)? */
   scanLogicSigs: boolean;
   exportEveryMinutes: number;
   publish: {
@@ -68,6 +74,7 @@ export function loadConfig(): Config {
     safetyShare: num('AQR_SAFETY_SHARE', 0.9),
     countWireBytes: env('AQR_COUNT_WIRE_BYTES', '0') === '1',
     startRound: num('AQR_START_ROUND', FALCON_ACTIVATION_ROUND),
+    lsigStartRound: num('AQR_LSIG_START_ROUND', AVM12_ACTIVATION_ROUND),
     followerPollSeconds: num('AQR_POLL_SECONDS', 60),
     scanLogicSigs: env('AQR_SCAN_LSIG', '1') !== '0',
     exportEveryMinutes: num('AQR_EXPORT_MINUTES', 60),
@@ -80,4 +87,9 @@ export function loadConfig(): Config {
       cname: env('AQR_CNAME', ''),
     },
   };
+}
+
+/** Where each stream's history starts. */
+export function streamStart(cfg: Pick<Config, 'startRound' | 'lsigStartRound'>, stream: 'pqsig' | 'lsig'): number {
+  return stream === 'lsig' ? cfg.lsigStartRound : cfg.startRound;
 }

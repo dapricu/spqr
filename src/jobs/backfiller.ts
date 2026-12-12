@@ -1,13 +1,18 @@
 /**
- * Backfiller: fills history from the Falcon activation round up to where the
- * follower started, oldest gap first, using only spare budget (the budget's
- * "backfill" category, which leaves a reserve for live work).
+ * Backfiller: fills history up to where the follower started, oldest gap
+ * first, using only spare budget (the budget's "backfill" category, which
+ * leaves a reserve for live work). Order of priority:
+ *   1. pqsig  since v5.0.0 (round 64,318,659): the core history; until it is
+ *             complete the site labels its figures partial.
+ *   2. lsig   since AVM v12 (round 54,012,570): the Falcon LogicSig era and
+ *             delegated LogicSigs; much more data for few hits, so it goes last.
  *
  * Window sizes adapt: they grow while windows come back in one page and shrink
  * when a window needs many pages or the indexer times out, so each request
  * stays small enough for the free tier and fast for the indexer.
  */
 import { getMeta, getRanges, setMeta, type Stream } from '../db.js';
+import { streamStart } from '../config.js';
 import { gaps } from '../ranges.js';
 import { QueryTimeoutError } from '../net/client.js';
 import { backfillProgress } from '../progress.js';
@@ -38,7 +43,7 @@ export function nextWindow(ctx: JobContext): { stream: Stream; start: number; en
   for (const stream of ctx.streams) {
     const fs = followerStart(ctx, stream);
     if (fs === undefined) continue;
-    const g = gaps(getRanges(ctx.db, stream), ctx.cfg.startRound, fs - 1)[0];
+    const g = gaps(getRanges(ctx.db, stream), streamStart(ctx.cfg, stream), fs - 1)[0];
     if (!g) continue;
     return { stream, start: g.start, end: Math.min(g.end, g.start + windowSize(ctx, stream) - 1) };
   }
@@ -46,7 +51,7 @@ export function nextWindow(ctx: JobContext): { stream: Stream; start: number; en
 }
 
 function logProgress(ctx: JobContext, label: string): void {
-  const p = backfillProgress(ctx.db, ctx.streams, ctx.cfg.startRound, ctx.cfg.bytesPerDay * ctx.cfg.safetyShare);
+  const p = backfillProgress(ctx.db, ctx.streams, ctx.cfg);
   log.info(label, {
     percent: p.percent.toFixed(2),
     remainingRounds: p.remainingRounds,
@@ -57,7 +62,7 @@ function logProgress(ctx: JobContext, label: string): void {
 }
 
 export async function runBackfiller(ctx: JobContext): Promise<void> {
-  log.info('backfiller: started', { fromRound: ctx.cfg.startRound });
+  log.info('backfiller: started', { pqsigFrom: ctx.cfg.startRound, lsigFrom: ctx.cfg.lsigStartRound });
   let lastProgress = 0;
   let announcedDone = false;
   while (!ctx.stopping.stopped) {

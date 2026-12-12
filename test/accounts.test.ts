@@ -87,6 +87,13 @@ describe('account state', () => {
     expect(viaTxn!.kind).toBe('rekeyed');
   });
 
+  it('a Falcon LogicSig template account stays a LogicSig account', () => {
+    const s = applyObservation(undefined, obs({ kind: 'lsig', scheme: 'lsig-f1' }), isFalcon)!;
+    expect(s.kind).toBe('logicsig');
+    expect(applyAuth(s, null, isFalcon, 200).kind).toBe('logicsig');
+    expect(applyAuth(s, OTHER, isFalcon, 200).kind).toBe('reverted');
+  });
+
   it('non-Falcon PQ schemes are not counted', () => {
     expect(applyObservation(undefined, obs({ scheme: 'm6', family: 'ml-dsa' }), isFalcon)).toBeUndefined();
   });

@@ -21,6 +21,21 @@ describe('dates', () => {
   });
 });
 
+describe('concentration', () => {
+  it('counts senders and the share of the top 10', async () => {
+    const { concentration } = await import('../src/export/exporter.js');
+    const db = openDb(':memory:');
+    const ins = db.prepare("INSERT INTO txn_counts(day, sender, kind, txns) VALUES (?, ?, 'native', ?)");
+    ins.run('2026-12-10', 'BOT', 900);
+    for (let i = 0; i < 20; i++) ins.run('2026-12-11', `USER${i}`, 5);
+    const c = concentration(db, '2026-12-07', '2026-12-13');
+    expect(c.senders).toBe(21);
+    expect(c.top_sender_share_pct).toBe(90);
+    expect(c.top10_share_pct).toBe(94.5); // 900 + 9×5 of 1000
+    expect(concentration(db, '2026-01-01', '2026-01-02')).toEqual({ senders: 0, top10_share_pct: null, top_sender_share_pct: null });
+  });
+});
+
 describe('exports', () => {
   function seeded() {
     const db = openDb(':memory:');

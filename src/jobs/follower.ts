@@ -42,8 +42,8 @@ export async function runFollower(ctx: JobContext): Promise<void> {
         const from = cursor + 1;
         const to = Math.min(latest, from + MAX_WINDOW - 1);
         if (to < from) continue;
-        const r = await scanWindow(ctx.client, ctx.db, stream, from, to, 'live', 'follower');
-        setMeta(ctx.db, key, to);
+        // The cursor moves in the same transaction that counts the window.
+        const r = await scanWindow(ctx.client, ctx.db, stream, from, to, 'live', 'follower', () => setMeta(ctx.db, key, to));
         if (to < latest) caughtUp = false;
         if (r.newTxns > 0 || to - from > 1000) {
           log.info('follower: scanned', { stream, from, to, pages: r.pages, newTxns: r.newTxns, newAccounts: r.newAccounts });

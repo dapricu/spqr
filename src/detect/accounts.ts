@@ -6,6 +6,7 @@
  *   rekeyed          rekeyed to a Falcon key, and that key has signed for it
  *   rekeyed_pending  rekeyed to a known Falcon key that has not signed for it yet
  *   reverted         was one of the above, now controlled by a non-Falcon key
+ *   logicsig         a Falcon LogicSig template account (the pre-v5 way to use Falcon)
  *
  * Every state carries `stateRound`, the round its kind was last established at.
  * The follower and the backfiller run side by side, so observations arrive out
@@ -13,7 +14,7 @@
  */
 import type { PqObservation } from './classify.js';
 
-export type AccountKind = 'native' | 'rekeyed' | 'rekeyed_pending' | 'reverted';
+export type AccountKind = 'native' | 'rekeyed' | 'rekeyed_pending' | 'reverted' | 'logicsig';
 
 export interface AccountState {
   address: string;
@@ -43,7 +44,7 @@ export function applyObservation(
 
   let next: AccountState = {
     address: obs.sender,
-    kind: obs.senderIsAuthorizer ? 'native' : 'rekeyed',
+    kind: obs.senderIsAuthorizer ? (obs.kind === 'lsig' ? 'logicsig' : 'native') : 'rekeyed',
     authPqAddr: obs.authorizer,
     firstRound,
     lastPqRound,
@@ -72,7 +73,7 @@ export function applyAuth(
   if (round < prev.stateRound) return prev;
   const base = { ...prev, stateRound: round };
   if (authAddr === null || authAddr === prev.address) {
-    if (isFalcon(prev.address)) return { ...base, kind: 'native', authPqAddr: prev.address };
+    if (isFalcon(prev.address)) return { ...base, kind: prev.kind === 'logicsig' ? 'logicsig' : 'native', authPqAddr: prev.address };
     if (maybeFalcon?.(prev.address)) return prev;
     return { ...base, kind: 'reverted', authPqAddr: null };
   }

@@ -10,8 +10,15 @@
  * address: pqAddr = SHA512_256("PQA" || sch || slt || pk).
  *   pqAddr == sender                → the sender is a native PQ account
  *   pqAddr == auth-addr != sender   → the sender is rekeyed to that PQ key
+ *
+ * Before native accounts (AVM v12, from 25 Sep 2025) Falcon was used through
+ * the Algorand Foundation's LogicSig template (algorandfoundation/falcon-signatures,
+ * algorand/teal/PQlogicsigTMPL.teal): a contract account whose program checks
+ * falcon_verify(TxID, arg 0, pk). Its bytes are fixed apart from a counter byte
+ * and the key, so it is recognised exactly (kind "lsig"); the account address is
+ * SHA512_256("Program" || program).
  */
-import { saltedAddress } from './address.js';
+import { encodeAddress, saltedAddress, sha512_256 } from './address.js';
 import { schemeInfo, type SchemeFamily } from './schemes.js';
 
 /** The subset of the indexer's transaction JSON that detection reads. */
@@ -38,7 +45,7 @@ export interface IndexerTxn {
   };
 }
 
-export type PqTxnKind = 'native' | 'rekeyed' | 'delegated';
+export type PqTxnKind = 'native' | 'rekeyed' | 'delegated' | 'lsig';
 
 export interface PqObservation {
   txid: string;
@@ -50,7 +57,7 @@ export interface PqObservation {
   authorizer: string;
   scheme: string;
   family: SchemeFamily;
-  /** native / rekeyed by where the PQ key sits; delegated if it signed a LogicSig. */
+  /** native / rekeyed by where the PQ key sits; delegated if it signed a LogicSig; lsig for the Falcon LogicSig template. */
   kind: PqTxnKind;
   /** Whether the sender is the PQ key's own account (true) or rekeyed to it (false). */
   senderIsAuthorizer: boolean;
@@ -69,7 +76,7 @@ export function classifyTxn(txn: IndexerTxn): PqObservation | null {
   const top = txn.signature?.pqsig;
   const delegated = txn.signature?.logicsig?.pqsig;
   const sig = top ?? delegated;
-  if (!sig) return null;
+  if (!sig) return classifyTemplateLsig(txn);
 
   const pk = Buffer.from(sig['public-key'], 'base64');
   const authorizer = saltedAddress(sig.scheme, sig.salt ?? 0, pk);
@@ -89,6 +96,52 @@ export function classifyTxn(txn: IndexerTxn): PqObservation | null {
     scheme: sig.scheme,
     family: schemeInfo(sig.scheme).family,
     kind: top ? (senderIsAuthorizer ? 'native' : 'rekeyed') : 'delegated',
+    senderIsAuthorizer,
+    rekeyTo: txn['rekey-to'] || null,
+  };
+}
+
+/** Byte layout of the compiled Falcon LogicSig template (1805 bytes). */
+const TEMPLATE_HEAD = [0x0c, 0x26, 0x01, 0x01, -1, 0x31, 0x17, 0x2d, 0x80, 0x81, 0x0e]; // -1: counter byte
+const FALCON_1024_PK_SIZE = 1793;
+export const FALCON_LSIG_TEMPLATE_SIZE = TEMPLATE_HEAD.length + FALCON_1024_PK_SIZE + 1;
+export const FALCON_LSIG_SCHEME = 'lsig-f1';
+
+/** Is this program the Falcon-1024 LogicSig template? Returns the embedded public key. */
+export function falconTemplateKey(program: Uint8Array): Uint8Array | null {
+  if (program.length !== FALCON_LSIG_TEMPLATE_SIZE) return null;
+  for (let i = 0; i < TEMPLATE_HEAD.length; i++) {
+    if (TEMPLATE_HEAD[i] !== -1 && program[i] !== TEMPLATE_HEAD[i]) return null;
+  }
+  if (program[program.length - 1] !== 0x85) return null; // falcon_verify
+  return program.subarray(TEMPLATE_HEAD.length, TEMPLATE_HEAD.length + FALCON_1024_PK_SIZE);
+}
+
+/** Address of a LogicSig contract account: SHA512_256("Program" || program). */
+export function logicSigAddress(program: Uint8Array): string {
+  return encodeAddress(sha512_256(new TextEncoder().encode('Program'), program));
+}
+
+function classifyTemplateLsig(txn: IndexerTxn): PqObservation | null {
+  const ls = txn.signature?.logicsig;
+  if (!ls?.logic || ls.signature || ls['multisig-signature'] || ls['logic-multisig-signature']) return null; // delegated, not a contract account
+  const program = Buffer.from(ls.logic, 'base64');
+  if (!falconTemplateKey(program)) return null;
+  const authorizer = logicSigAddress(program);
+  const authAddr = txn['auth-addr'] || txn.sender;
+  if (authorizer !== authAddr) {
+    throw new DetectionError(`txn ${txn.id}: Falcon LogicSig address ${authorizer}, but the authorising address is ${authAddr}`);
+  }
+  const senderIsAuthorizer = authorizer === txn.sender;
+  return {
+    txid: txn.id,
+    round: txn['confirmed-round'],
+    time: txn['round-time'] ?? null,
+    sender: txn.sender,
+    authorizer,
+    scheme: FALCON_LSIG_SCHEME,
+    family: 'falcon',
+    kind: 'lsig',
     senderIsAuthorizer,
     rekeyTo: txn['rekey-to'] || null,
   };
