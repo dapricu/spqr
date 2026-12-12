@@ -55,6 +55,23 @@ describe('backfiller windows', () => {
   });
 });
 
+describe('backfill progress', () => {
+  it('ETA is limited by the daily byte budget, not only the scan rate', async () => {
+    const { backfillProgress } = await import('../src/progress.js');
+    const { setMeta, logScan } = await import('../src/db.js');
+    const db = openDb(':memory:');
+    setMeta(db, 'follower_start_pqsig', 1_000_001); // target: rounds 1..1,000,000
+    addRange(db, 'pqsig', 1, 100_000);
+    logScan(db, 'pqsig', 'backfill', 100_000, 200_000_000); // 2 kB per round, just now
+    const fast = backfillProgress(db, ['pqsig'], 1);
+    expect(fast.percent).toBeCloseTo(10);
+    // 900k rounds × 2 kB = 1.8 GB left; at 0.9 GB/day for backfill that is 2 days.
+    const p = backfillProgress(db, ['pqsig'], 1, 900_000_000);
+    expect(p.etaHours).toBeCloseTo(48, 0);
+    expect(p.etaHours!).toBeGreaterThan(fast.etaHours!);
+  });
+});
+
 describe('ingestPage', () => {
   it('stores post-quantum transactions once and derives account kinds', () => {
     const db = openDb(':memory:');

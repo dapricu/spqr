@@ -46,7 +46,7 @@ export function nextWindow(ctx: JobContext): { stream: Stream; start: number; en
 }
 
 function logProgress(ctx: JobContext, label: string): void {
-  const p = backfillProgress(ctx.db, ctx.streams, ctx.cfg.startRound);
+  const p = backfillProgress(ctx.db, ctx.streams, ctx.cfg.startRound, ctx.cfg.bytesPerDay * ctx.cfg.safetyShare);
   log.info(label, {
     percent: p.percent.toFixed(2),
     remainingRounds: p.remainingRounds,

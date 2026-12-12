@@ -88,7 +88,8 @@ CREATE TABLE IF NOT EXISTS scan_log (
   ts INTEGER NOT NULL,
   stream TEXT NOT NULL,
   job TEXT NOT NULL,
-  rounds INTEGER NOT NULL
+  rounds INTEGER NOT NULL,
+  bytes INTEGER NOT NULL DEFAULT 0     -- decompressed bytes the scan downloaded (approximate)
 );
 CREATE INDEX IF NOT EXISTS scan_log_ts ON scan_log(ts);
 
@@ -139,6 +140,9 @@ export function openDb(path: string): DB {
   db.pragma('synchronous = NORMAL');
   db.pragma('busy_timeout = 5000');
   db.exec(SCHEMA);
+  // Migrations for databases created by earlier versions.
+  const cols = (db.prepare('PRAGMA table_info(scan_log)').all() as { name: string }[]).map((c) => c.name);
+  if (!cols.includes('bytes')) db.exec('ALTER TABLE scan_log ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0');
   return db;
 }
 
@@ -164,8 +168,8 @@ export function addRange(db: DB, stream: Stream, start: number, end: number): vo
   for (const r of merged) ins.run(stream, r.start, r.end);
 }
 
-export function logScan(db: DB, stream: Stream, job: string, rounds: number): void {
-  db.prepare('INSERT INTO scan_log(ts, stream, job, rounds) VALUES (?, ?, ?, ?)').run(Date.now(), stream, job, rounds);
+export function logScan(db: DB, stream: Stream, job: string, rounds: number, bytes = 0): void {
+  db.prepare('INSERT INTO scan_log(ts, stream, job, rounds, bytes) VALUES (?, ?, ?, ?, ?)').run(Date.now(), stream, job, rounds, bytes);
 }
 
 // --- accounts ---------------------------------------------------------------

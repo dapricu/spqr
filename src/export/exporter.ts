@@ -173,7 +173,7 @@ export function buildSummary(db: DB, progress: Progress, dataRound: number, now:
 
 export function exportAll(db: DB, cfg: Config, streams: Stream[], now = Date.now()): { dataRound: number; dir: string } {
   mkdirSync(cfg.outDir, { recursive: true });
-  const progress = backfillProgress(db, streams, cfg.startRound);
+  const progress = backfillProgress(db, streams, cfg.startRound, cfg.bytesPerDay * cfg.safetyShare);
   const dataRound = Math.min(...streams.map((s) => Number(getMeta(db, `follower_cursor_${s}`) ?? 0)));
   const env: Envelope = { generated_at: new Date(now).toISOString(), data_round: dataRound, partial: !progress.complete };
   const today = utcDay(now);

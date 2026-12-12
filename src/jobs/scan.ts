@@ -37,6 +37,7 @@ export async function scanWindow(
   job: string,
 ): Promise<ScanResult> {
   const res: ScanResult = { pages: 0, dataPages: 0, txns: 0, newTxns: 0, newAccounts: 0 };
+  const bytesBefore = client.budget.current().bytes;
   let next: string | undefined;
   do {
     const page = await client.get<TxnPage>(
@@ -57,7 +58,7 @@ export async function scanWindow(
   } while (next);
   db.transaction(() => {
     addRange(db, stream, min, max);
-    logScan(db, stream, job, max - min + 1);
+    logScan(db, stream, job, max - min + 1, Math.max(0, client.budget.current().bytes - bytesBefore));
   })();
   return res;
 }
