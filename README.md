@@ -48,7 +48,8 @@ transactions in [test/fixtures/](test/fixtures/).
 Nodely free tier: 5 req/s, 128k requests/day, 2 GB/day, reset 00:00 UTC.
 All jobs share one rate limiter (4 req/s) and one daily budget, both in SQLite
 so they survive restarts. Bytes are counted decompressed, which is the safer
-number.
+number. If Nodely confirms that it meters compressed bytes, set
+`AQR_COUNT_WIRE_BYTES=1`; the history then fills about 3× faster.
 
 - Every job stops at 90% of either daily limit.
 - The follower and refresher get a reserve for the rest of the day, projected

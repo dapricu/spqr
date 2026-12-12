@@ -215,3 +215,16 @@ describe('NodelyClient', () => {
     expect(c.budget.current().requests).toBe(2);
   });
 });
+
+describe('budget byte counting', () => {
+  it('counts decompressed bytes by default, wire bytes when asked', () => {
+    const now = Date.parse('2026-12-12T12:00:00Z');
+    const limits = { requestsPerDay: 1000, bytesPerDay: 1_000_000, safetyShare: 0.9 };
+    const body = new Budget(openDb(':memory:'), limits, () => now);
+    body.record('backfill', 3000, 1000);
+    expect(body.current()).toMatchObject({ bytes: 3000, wire_bytes: 1000, backfill_bytes: 3000 });
+    const wire = new Budget(openDb(':memory:'), { ...limits, countWireBytes: true }, () => now);
+    wire.record('backfill', 3000, 1000);
+    expect(wire.current()).toMatchObject({ bytes: 1000, wire_bytes: 1000, backfill_bytes: 1000 });
+  });
+});

@@ -2,8 +2,10 @@
  * Shared request rate limiter and daily request/byte budget (Nodely free tier:
  * 5 req/s, 128k requests and 2 GB of responses per UTC day, reset 00:00 UTC).
  *
- * Bytes are counted as DECOMPRESSED body bytes: the larger, safer number (we do
- * not know whether Nodely meters compressed or uncompressed responses).
+ * Bytes are counted as DECOMPRESSED body bytes by default: the larger, safer
+ * number (we do not know whether Nodely meters compressed or uncompressed
+ * responses). AQR_COUNT_WIRE_BYTES=1 counts the gzip bytes on the wire instead.
+ * Both are always recorded (budget.bytes = counted, budget.wire_bytes = wire).
  *
  * Policy (spec: pause the backfiller first, thin the follower only as a last resort):
  *   - Every job stops once a day's usage reaches safetyShare (90%) of a limit.
@@ -34,6 +36,8 @@ export interface BudgetLimits {
   requestsPerDay: number;
   bytesPerDay: number;
   safetyShare: number;
+  /** Count gzip bytes on the wire instead of decompressed bytes. */
+  countWireBytes?: boolean;
 }
 
 const DAY_MS = 86_400_000;
@@ -76,15 +80,16 @@ export class Budget {
 
   record(cat: Category, bodyBytes: number, wireBytes: number, opts: { error?: boolean; throttled?: boolean } = {}): void {
     const u = this.current();
+    const counted = this.limits.countWireBytes ? wireBytes : bodyBytes;
     u.requests++;
-    u.bytes += bodyBytes;
+    u.bytes += counted;
     u.wire_bytes += wireBytes;
     if (cat === 'live') {
       u.live_requests++;
-      u.live_bytes += bodyBytes;
+      u.live_bytes += counted;
     } else {
       u.backfill_requests++;
-      u.backfill_bytes += bodyBytes;
+      u.backfill_bytes += counted;
     }
     if (opts.error) u.errors++;
     if (opts.throttled) u.throttled++;

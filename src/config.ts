@@ -33,6 +33,8 @@ export interface Config {
   bytesPerDay: number;
   /** Never plan to use more than this share of a daily limit (spec: 10% margin). */
   safetyShare: number;
+  /** Count gzip (wire) bytes against the byte limit instead of decompressed bytes. */
+  countWireBytes: boolean;
   startRound: number;
   followerPollSeconds: number;
   /** Backfill the LogicSig stream (delegated LogicSigs signed by a Falcon key)? */
@@ -64,6 +66,7 @@ export function loadConfig(): Config {
     requestsPerDay: num('AQR_REQUESTS_PER_DAY', 128_000),
     bytesPerDay: num('AQR_BYTES_PER_DAY', 2_000_000_000),
     safetyShare: num('AQR_SAFETY_SHARE', 0.9),
+    countWireBytes: env('AQR_COUNT_WIRE_BYTES', '0') === '1',
     startRound: num('AQR_START_ROUND', FALCON_ACTIVATION_ROUND),
     followerPollSeconds: num('AQR_POLL_SECONDS', 60),
     scanLogicSigs: env('AQR_SCAN_LSIG', '1') !== '0',
