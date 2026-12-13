@@ -1,0 +1,3088 @@
+{
+  "note": "NFT collections tracked by SPQR: the 250 with the most all-time volume on Statto, and Lumi Rogue Ankhs, with the creator wallets Statto lists for each. Read with Statto's connector, a batch at a time; each collection is checked on-chain once a week.",
+  "source": "Statto (statto.xyz): the 250 collections with the most all-time volume, and Lumi Rogue Ankhs",
+  "read": "2026-12-13",
+  "collections": [
+    {
+      "statto_id": 10117,
+      "name": "M.N.G.O",
+      "creator": "Stitch",
+      "standard": "arc69",
+      "size": 2999,
+      "volume_algo": 5850464,
+      "url": "https://www.statto.xyz/collections/10117",
+      "wallets": [
+        "MNGOLDXO723TDRM6527G7OZ2N7JLNGCIH6U2R4MOCPPLONE3ZATOBN7OQM",
+        "MNGORTG4A3SLQXVRICQXOSGQ7CPXUPMHZT3FJZBIZHRYAQCYMEW6VORBIA",
+        "MNGOZ3JAS3C4QTGDQ5NVABUEZIIF4GAZY52L3EZE7BQIBFTZCNLQPXHRHE",
+        "MNGO4JTLBN64PJLWTQZYHDMF2UBHGJGW5L7TXDVTJV7JGVD5AE4Y3HTEZM"
+      ]
+    },
+    {
+      "statto_id": 32,
+      "name": "Al Goanna",
+      "creator": "Goanna X Artist",
+      "standard": "arc69",
+      "size": 503,
+      "volume_algo": 5259792,
+      "url": "https://www.statto.xyz/collections/32",
+      "wallets": [
+        "D5J7H7PIYKLY2U6A5OFUAC7GQHTHSXXNX65DSD3CJYPBV2MVK6NTNW44CA"
+      ]
+    },
+    {
+      "statto_id": 1412,
+      "name": "Mutants Vs Zombies",
+      "creator": "Goanna X Artist",
+      "standard": "arc19",
+      "size": 5555,
+      "volume_algo": 3624674,
+      "url": "https://www.statto.xyz/collections/1412",
+      "wallets": [
+        "2MQZFP7LNZNQDMJO5F3SZDFVEEHOFH6G3NXSLASIJIB7OLDPVLSCX67QZ4",
+        "AW3ZJNEVJKKICLA6JQ6ME64J2BOJORTYLJ7EOOAVF4ROY2QLBCZWLZOHFM"
+      ]
+    },
+    {
+      "statto_id": 551,
+      "name": "Crazy Goose Flock",
+      "creator": "Ventral",
+      "standard": "arc69",
+      "size": 4444,
+      "volume_algo": 2815482,
+      "url": "https://www.statto.xyz/collections/551",
+      "wallets": [
+        "GOOSECHXVEKJ4SO43NTW5HXOIGLFGC2SQDAVWQGJCN576ODJ5SECV6MUOM",
+        "GOOSE7PN4S366W5LLQ3TRO4BCB2C66VBSMMXRVAWAPGZJHJYR34VNK2AU4",
+        "GOOSE4NW53JZLCG6NX37WWPUAOOYSAHPVPPEMBI7FGZZBZ4OET27JV4O3U",
+        "GOOSEOQSO2XM54KNCN2ESH3A7VCHRFSCFMACE24QLBUGCR256JOGRCYSSI",
+        "GOOSEKPIKOZPEPBMFO7TRRR2EPXLWKOIBLKXJKXWMK2J56SOXWRC3FLNSU"
+      ]
+    },
+    {
+      "statto_id": 1223,
+      "name": "Mostly Frens",
+      "creator": "Stitch",
+      "standard": "arc19",
+      "size": 3201,
+      "volume_algo": 2311674,
+      "url": "https://www.statto.xyz/collections/1223",
+      "wallets": [
+        "MOSTLYSNUJP7PG6Q3FNJCGGENQXMOH3PXXMIJRFLODLG2DNDBHI7QHJSOE"
+      ]
+    },
+    {
+      "statto_id": 1496,
+      "name": "MIA",
+      "creator": "Gekofam",
+      "standard": "arc69",
+      "size": 4420,
+      "volume_algo": 1768954,
+      "url": "https://www.statto.xyz/collections/1496",
+      "wallets": [
+        "PCWJPIR4RJMJZNV2WVXIS6UMIBCQ36VYMLFWQROVFXTZGCFG6TYLT4RWVI"
+      ]
+    },
+    {
+      "statto_id": 941,
+      "name": "Flemish Clones",
+      "creator": "Blockrunner",
+      "standard": "arc69",
+      "size": 3319,
+      "volume_algo": 1666979,
+      "url": "https://www.statto.xyz/collections/941",
+      "wallets": [
+        "RDA5RAUX4N2SJ7KLXKFYBDFGBDZLB4SW3MBU3IQG5VCUIBASFID44NFH5I"
+      ]
+    },
+    {
+      "statto_id": 1303,
+      "name": "Fracctal Tamers",
+      "creator": "Fracctal Labs Inc.",
+      "standard": "arc69",
+      "size": 2096,
+      "volume_algo": 1656643,
+      "url": "https://www.statto.xyz/collections/1303",
+      "wallets": [
+        "TAMER7T4JKVQTGCU5M2L6G2ONIIHLWI4E5MRUMQDXELUUVG7GSA5HUUKMQ"
+      ]
+    },
+    {
+      "statto_id": 5,
+      "name": "Yieldlings",
+      "creator": "Stitch",
+      "standard": "arc69",
+      "size": 506,
+      "volume_algo": 1384106,
+      "url": "https://www.statto.xyz/collections/5",
+      "wallets": [
+        "5DYIZMX7N4SAB44HLVRUGLYBPSN4UMPDZVTX7V73AIRMJQA3LKTENTLFZ4"
+      ]
+    },
+    {
+      "statto_id": 10531,
+      "name": "Ible City",
+      "creator": "Vendible",
+      "standard": "arc69",
+      "size": 10,
+      "volume_algo": 1357143,
+      "url": "https://www.statto.xyz/collections/10531",
+      "wallets": [
+        "VENDXAO3GQHV2AGXC7P3AXJFH2MG4BDBVD7NABOSXAQ6WH5A7E7QTJCQMM"
+      ]
+    },
+    {
+      "statto_id": 10057,
+      "name": "Alchemon",
+      "creator": "Alchemon",
+      "standard": "arc69",
+      "size": 620,
+      "volume_algo": 989274,
+      "url": "https://www.statto.xyz/collections/10057",
+      "wallets": [
+        "OJGTHEJ2O5NXN7FVXDZZEEJTUEQHHCIYIE5MWY6BEFVVLZ2KANJODBOKGA",
+        "ALCHNJSYJAWXMCIRATEFMINMWHT4HIXXH3VDCX45GPLTBZRFXKCBNJRDFI",
+        "ALCHFWHH3IRV4ZPEGZQ44TE3KKCK2TLBN7HRIAM5RCQGXVGEYPFAROJSHA",
+        "ALCHY44OHV3K5526YAPJI2QALH66KNSV5BGKP43TL27S7ZWFABVAMQYRLE",
+        "ALCHLL6VSFPJHDZQMOD6SC5UCKCEVJBZ4YUV3JTMEQRXFBVO6RUPILPEQU",
+        "ALCH7N4ODA5GQLTJ43YVXSJCT4TYYSVCPEW2SH6FII2FFX7MWTYHN4JACU",
+        "ALCHKOKSGIPTM6C62G7NCLSAG3HD45EQ5BWWSAOY26FDBT5YNXRMCMAWE4"
+      ]
+    },
+    {
+      "statto_id": 2801,
+      "name": "Gekofam",
+      "creator": "Gekofam",
+      "standard": "arc69",
+      "size": 624,
+      "volume_algo": 955125,
+      "url": "https://www.statto.xyz/collections/2801",
+      "wallets": [
+        "DDYUZA46ZXAJICQMSYIKG3SWNKZND6C5VEH57YVJAV47NDYM3BMDKAC3LQ"
+      ]
+    },
+    {
+      "statto_id": 2787,
+      "name": "99 Wise Uncles",
+      "creator": "Gekofam",
+      "standard": "arc69",
+      "size": 99,
+      "volume_algo": 929616,
+      "url": "https://www.statto.xyz/collections/2787",
+      "wallets": [
+        "WISEUJP5PIFAOWYDEVIDWQLKEQFTOSG3ADHE7NJYEAQNFXV5I2R7YLLBQQ"
+      ]
+    },
+    {
+      "statto_id": 1162,
+      "name": "Cosmic Champs",
+      "creator": "Cosmic Champs",
+      "standard": "arc3",
+      "size": 270,
+      "volume_algo": 762080,
+      "url": "https://www.statto.xyz/collections/1162",
+      "wallets": [
+        "CCNFTNFTSXVYGCGP5EU7AMUTQLUZI6TXRS4XMW2LP4XARZH3LB6RZPUOQM"
+      ]
+    },
+    {
+      "statto_id": 2803,
+      "name": "Akita Kennel Club",
+      "creator": "Meandevil",
+      "standard": "arc69",
+      "size": 1000,
+      "volume_algo": 742992,
+      "url": "https://www.statto.xyz/collections/2803",
+      "wallets": [
+        "AKCTRDK4OWNWHTPH4XPKLNWNLZ333VE35SKQ4FGQK3ZJA4FIHCLTRG3PFI"
+      ]
+    },
+    {
+      "statto_id": 1,
+      "name": "Flemish Giants",
+      "creator": "flemmy.algo",
+      "standard": "arc69",
+      "size": 102,
+      "volume_algo": 713893,
+      "url": "https://www.statto.xyz/collections/1",
+      "wallets": [
+        "PIIQQI6WFNT3S6VEMNTQZNWLDUYXUEWRLZLTBWMJABEGPUZXML2Y5SKC6A"
+      ]
+    },
+    {
+      "statto_id": 1776,
+      "name": "The Lost Bots",
+      "creator": "Oink Oink Yeah Club",
+      "standard": "arc19",
+      "size": 2240,
+      "volume_algo": 713115,
+      "url": "https://www.statto.xyz/collections/1776",
+      "wallets": [
+        "BOTS32P22F3USHB6UWV2ZNOFPQRJLQHEBE4JP2GSFYA46Z3H46LKOPFKUM"
+      ]
+    },
+    {
+      "statto_id": 1246,
+      "name": "Totally Average Cats",
+      "creator": "DeRose & Freaky",
+      "standard": "arc69",
+      "size": 4000,
+      "volume_algo": 693602,
+      "url": "https://www.statto.xyz/collections/1246",
+      "wallets": [
+        "GLOY2UAW3EVUBFMW6XGKUPZITLWPOGIJTEWPADZOIKHTGJLL4GNQUYED4M"
+      ]
+    },
+    {
+      "statto_id": 1700,
+      "name": "Pixel Pups",
+      "creator": "Jorge",
+      "standard": "arc69",
+      "size": 1001,
+      "volume_algo": 593870,
+      "url": "https://www.statto.xyz/collections/1700",
+      "wallets": [
+        "PUPSJCLH66O6L6BNBT3OTVECXH3QXRJ5F2RKDIC4XQBMHYH2WGQUB6MKUY"
+      ]
+    },
+    {
+      "statto_id": 10008,
+      "name": "Platinum Astros",
+      "creator": "HEADLINE INC",
+      "standard": "arc69",
+      "size": 2,
+      "volume_algo": 571386,
+      "url": "https://www.statto.xyz/collections/10008",
+      "wallets": [
+        "NIN73GEWDWBU3HHEPGWGIQZMOITN4PU3YVTKMR3ESI7DCH5ME4E5TLB4XU"
+      ]
+    },
+    {
+      "statto_id": 9988,
+      "name": "Algobots",
+      "creator": "BOAlgorand",
+      "standard": null,
+      "size": 417,
+      "volume_algo": 566038,
+      "url": "https://www.statto.xyz/collections/9988",
+      "wallets": [
+        "NZTRBMNPONCBXZX3MIQUKCUSN4ONAGKLQN445XC7NMQ2WR7HLVWYRTVRRY"
+      ]
+    },
+    {
+      "statto_id": 1322,
+      "name": "State Pooofs",
+      "creator": "Monsti",
+      "standard": "arc69",
+      "size": 3500,
+      "volume_algo": 528841,
+      "url": "https://www.statto.xyz/collections/1322",
+      "wallets": [
+        "UB6E3ACF7MHSAY5LRRNUHMW55IAQGGWOVADTVDNMF7JL7CA25GO7V4F2MI"
+      ]
+    },
+    {
+      "statto_id": 1654,
+      "name": "Fracctal Monsters",
+      "creator": "Fracctal Labs Inc.",
+      "standard": "arc69",
+      "size": 4100,
+      "volume_algo": 524888,
+      "url": "https://www.statto.xyz/collections/1654",
+      "wallets": [
+        "V6CK3HRC4JBRBDIBB4JWOBMYNUYIP7SYHRPVHH5ZMJQME337C57IBIZVFI"
+      ]
+    },
+    {
+      "statto_id": 28,
+      "name": "Al Goanna Eggs",
+      "creator": "Goanna X Artist",
+      "standard": "arc69",
+      "size": 13,
+      "volume_algo": 519898,
+      "url": "https://www.statto.xyz/collections/28",
+      "wallets": [
+        "D5J7H7PIYKLY2U6A5OFUAC7GQHTHSXXNX65DSD3CJYPBV2MVK6NTNW44CA"
+      ]
+    },
+    {
+      "statto_id": 1403,
+      "name": "Tucan Tribe",
+      "creator": "Jucca x Taka x Bekah",
+      "standard": null,
+      "size": 6420,
+      "volume_algo": 517204,
+      "url": "https://www.statto.xyz/collections/1403",
+      "wallets": [
+        "R3EORNT6425OPOY5GTPPXDSXN43IW7KROSXQYFYREEFOR6SLDJJ7GCFA44"
+      ]
+    },
+    {
+      "statto_id": 800,
+      "name": "2 tinyhorse",
+      "creator": "Thurstober",
+      "standard": "arc69",
+      "size": 2279,
+      "volume_algo": 510231,
+      "url": "https://www.statto.xyz/collections/800",
+      "wallets": [
+        "2INYXKE3I465ED7HGFELKC2WDSA3R4V3A7BEZDJ7RWFNSFU2OQW44WZBAM"
+      ]
+    },
+    {
+      "statto_id": 1323,
+      "name": "mOOfys",
+      "creator": "Gekofam",
+      "standard": "arc69",
+      "size": 969,
+      "volume_algo": 502337,
+      "url": "https://www.statto.xyz/collections/1323",
+      "wallets": [
+        "K7ZA75X6HZDN5ENOWQYT4Y7PVM6T7YYPKVOI6ZT6H3TEHCA3MBNPODN2TI"
+      ]
+    },
+    {
+      "statto_id": 266,
+      "name": "KNITheads",
+      "creator": "akpepe",
+      "standard": "arc69",
+      "size": 503,
+      "volume_algo": 498250,
+      "url": "https://www.statto.xyz/collections/266",
+      "wallets": [
+        "45LDVA6A44QD2PNWNAPGGDQESXNOY36HJC6UZXZNMIAYLXUYD4DGRAMNNA"
+      ]
+    },
+    {
+      "statto_id": 763,
+      "name": "The APEs (ALGO Primate Elites)",
+      "creator": "Algorillas",
+      "standard": "arc69",
+      "size": 555,
+      "volume_algo": 494775,
+      "url": "https://www.statto.xyz/collections/763",
+      "wallets": [
+        "2VXU72LEEW4NXAWMZBSYARBKYTMTIWPEZY7466ZB2PMPZXLQYTOZPW7UHI"
+      ]
+    },
+    {
+      "statto_id": 160,
+      "name": "Pixel Guys",
+      "creator": "PixTrate",
+      "standard": "arc69",
+      "size": 1033,
+      "volume_algo": 468707,
+      "url": "https://www.statto.xyz/collections/160",
+      "wallets": [
+        "UN7I77ZLE4STXMHP4BCDWSBTS4XPB5YDU33CYQ6UNWLWEB6ZXZZ5ZF3BWU"
+      ]
+    },
+    {
+      "statto_id": 10636,
+      "name": "GoraBots",
+      "creator": "gorabots.algo",
+      "standard": "arc3",
+      "size": 725,
+      "volume_algo": 448329,
+      "url": "https://www.statto.xyz/collections/10636",
+      "wallets": [
+        "5XPJ7SQEIXWTHKJKRLDDMHYIS7LE5HIVFSPH3WWNM5AK72THPYN2S6E2P4"
+      ]
+    },
+    {
+      "statto_id": 1819,
+      "name": "Little Royals",
+      "creator": "Ser Crown",
+      "standard": "arc69",
+      "size": 2000,
+      "volume_algo": 428792,
+      "url": "https://www.statto.xyz/collections/1819",
+      "wallets": [
+        "GL6QISE6DYSBJGCZSK6AFTJBHYM2E6DTH47PIDDA4SL7WWHN4U7MJDYCGY"
+      ]
+    },
+    {
+      "statto_id": 348,
+      "name": "StupidHorse",
+      "creator": "Thurstober",
+      "standard": "arc69",
+      "size": 346,
+      "volume_algo": 424401,
+      "url": "https://www.statto.xyz/collections/348",
+      "wallets": [
+        "GLOW7AKCAZXWQRPI6Q7OCVAO75H45AIYMTDEH3VNPETKYFXMNHAMQOVMS4",
+        "STPD5WZ7DMF2RBBGROROWS6U2HNKC4SOHZXTFDTRIWHTXQ46TA7HU3A2SI"
+      ]
+    },
+    {
+      "statto_id": 289,
+      "name": "Algo Astros",
+      "creator": "HEADLINE INC",
+      "standard": "arc69",
+      "size": 400,
+      "volume_algo": 423319,
+      "url": "https://www.statto.xyz/collections/289",
+      "wallets": [
+        "NIN73GEWDWBU3HHEPGWGIQZMOITN4PU3YVTKMR3ESI7DCH5ME4E5TLB4XU"
+      ]
+    },
+    {
+      "statto_id": 353,
+      "name": "Pixel Geko",
+      "creator": "Gekofam",
+      "standard": "arc69",
+      "size": 1000,
+      "volume_algo": 417351,
+      "url": "https://www.statto.xyz/collections/353",
+      "wallets": [
+        "PXGKO3GQXYKAVNKOFKFIMZLZJE3I3VHYALIU7MHT3CELM4I4JJC4XVNY7M",
+        "PXGKTWC67EQAJJZX2J22WU6PWUGJGOXNF3Q3KDABHLXTP6P336G4CMF2WI"
+      ]
+    },
+    {
+      "statto_id": 229,
+      "name": "Aegir Tactics",
+      "creator": "Star Sight Labs",
+      "standard": "arc19",
+      "size": 144,
+      "volume_algo": 408646,
+      "url": "https://www.statto.xyz/collections/229",
+      "wallets": [
+        "TDRZOHTX4LFSYX3LUXL5WME47UUOUSAYHK4DL23B6R4OLAYJTYBJAGGNJI"
+      ]
+    },
+    {
+      "statto_id": 6,
+      "name": "NXTG3NZ 7220",
+      "creator": "NXTG3NZ",
+      "standard": "arc69",
+      "size": 273,
+      "volume_algo": 401588,
+      "url": "https://www.statto.xyz/collections/6",
+      "wallets": [
+        "AEDAHEO5X7CUBW6IPWPRTNAEHSICKRXRMTSOZFEXDGFHJUFVRSCYVEZVNE"
+      ]
+    },
+    {
+      "statto_id": 2159,
+      "name": "Poppin Puffins",
+      "creator": "poppinpuffins",
+      "standard": "arc69",
+      "size": 6995,
+      "volume_algo": 400092,
+      "url": "https://www.statto.xyz/collections/2159",
+      "wallets": [
+        "PUFFNIY3XM2D445BNI5WNKZCKRA5OU3Y7FODNHJTYTIRGWSDA3J3MNZZBI",
+        "PUFFS6OCX2BNOWY3BK6K6SY2Z7M7AFR2EC4PP6YOSATRXPF2DAC76DSLAI",
+        "X5GD3CDDSXZCIAPKKXQOWDTHDN32NP6KAZOZXFFRE625TPUND33ZCOIJCM"
+      ]
+    },
+    {
+      "statto_id": 9953,
+      "name": "BRATS COLLECTION",
+      "creator": "Heepow",
+      "standard": "arc19",
+      "size": 2583,
+      "volume_algo": 398742,
+      "url": "https://www.statto.xyz/collections/9953",
+      "wallets": [
+        "BRATZLXKQZFNTONK7UNNTXVONWTLS6WUZFMFM4ICGAIK5H6LBLYTHYRFL4"
+      ]
+    },
+    {
+      "statto_id": 1448,
+      "name": "Fugu",
+      "creator": "EdsOnToast",
+      "standard": "arc69",
+      "size": 1500,
+      "volume_algo": 396422,
+      "url": "https://www.statto.xyz/collections/1448",
+      "wallets": [
+        "B6LGS3GTVCTON3FYRROZ53E6URRPO2X26HAUTAHSTWLPFLMKK6SY2E7ZQ4"
+      ]
+    },
+    {
+      "statto_id": 276,
+      "name": "tinyhorse",
+      "creator": "Thurstober",
+      "standard": "arc69",
+      "size": 1500,
+      "volume_algo": 389411,
+      "url": "https://www.statto.xyz/collections/276",
+      "wallets": [
+        "TINYGXPTQUIKUFF6HOUK5SDTTK4EZ3HJOBUCCWNDZ6QJYSZMXQTUSQPQZY",
+        "TINYGNROP4U5RO444XQHM4HKVMYDFAVHIRLYPCXM7DBOF6CS2OZM7OMOMI"
+      ]
+    },
+    {
+      "statto_id": 1814,
+      "name": "knitH3Ds",
+      "creator": "akpepe",
+      "standard": "arc19",
+      "size": 999,
+      "volume_algo": 385561,
+      "url": "https://www.statto.xyz/collections/1814",
+      "wallets": [
+        "KH3DSVFR6I3IXJ7OYV2QQXGER7QUKCS6F6H3BCNB536XZHEATHXASUW24Q"
+      ]
+    },
+    {
+      "statto_id": 1643,
+      "name": "Mental Marvin",
+      "creator": "Maars",
+      "standard": "arc69",
+      "size": 3592,
+      "volume_algo": 373497,
+      "url": "https://www.statto.xyz/collections/1643",
+      "wallets": [
+        "47KPTVPRIIKKGEVSLTTOTK42ZK7FNMBSLMGXCAXENEWDDDVYJDERINJXMA"
+      ]
+    },
+    {
+      "statto_id": 9999,
+      "name": "G-raffe",
+      "creator": "G-raffe",
+      "standard": "arc69",
+      "size": 272,
+      "volume_algo": 369686,
+      "url": "https://www.statto.xyz/collections/9999",
+      "wallets": [
+        "OEXQNTAJFHLBJYUJ4VBZLKJW6QPGRPMMX2DNCZIFCQCPCNVORTBE53UUEA"
+      ]
+    },
+    {
+      "statto_id": 134,
+      "name": "The Lost Pigs",
+      "creator": "Oink Oink Yeah Club",
+      "standard": "arc69",
+      "size": 444,
+      "volume_algo": 363201,
+      "url": "https://www.statto.xyz/collections/134",
+      "wallets": [
+        "AWXJZBDMFTNULH32UA6NBTJW2Y5TA5KTBFY7YZV4O73OA7VVOAI5VQQQMI"
+      ]
+    },
+    {
+      "statto_id": 1288,
+      "name": "FUMS",
+      "creator": "Studio Hans",
+      "standard": "arc19",
+      "size": 4021,
+      "volume_algo": 359079,
+      "url": "https://www.statto.xyz/collections/1288",
+      "wallets": [
+        "3WT7EFS2PZSA57IQT6BNBKMYENZZ5XBWMBWN7LF2OIUUWGVJPYU7YWCIP4"
+      ]
+    },
+    {
+      "statto_id": 631,
+      "name": "DonkeyDAO",
+      "creator": "DonkeyDAO Team",
+      "standard": "arc69",
+      "size": 3653,
+      "volume_algo": 356884,
+      "url": "https://www.statto.xyz/collections/631",
+      "wallets": [
+        "DDAOEC3NK62Q7HGOV6FC5FM7PYSXVO7SJCFQF3JFBW3INU4GQTRINBVLDI",
+        "DDAOZQFPFRRM46Q6M4J53SPWKUEBTYKD5O53SISDXWRKEBUMTX4VOJJZHQ",
+        "DDAOXI7V2JMI4U5FBAKFC3QRDZUZ73OBOEAI2IOIFC5MHL2QV73FAPE4KQ",
+        "DDAOZ7R6N6PCYZSIPI4ONZPHDGZQRMK2NLPJRSG5DLYAD3AYDA5XE4JS24"
+      ]
+    },
+    {
+      "statto_id": 185,
+      "name": "The Parliament of AOWLs",
+      "creator": "AlgoTheOwl",
+      "standard": "arc69",
+      "size": 2064,
+      "volume_algo": 355222,
+      "url": "https://www.statto.xyz/collections/185",
+      "wallets": [
+        "AOWL3ZOC55JJDB5LU5CCIVK3WITVXMVZU6PV2CQQOLXUNCTOJQ6VJCPYAU",
+        "AOWLDAJSAIHNR4J2TKB4U32Z73O7W52JGJUGUR5RW6ZH46G3ET4IFNNGQ4",
+        "AOWLLUX3BBLDV6KUZYQ7FBZTIWGWRRJO6B5XL2DFQ6WLITHUK26OO7IGMI"
+      ]
+    },
+    {
+      "statto_id": 10106,
+      "name": "Shep",
+      "creator": "MoonAlgo",
+      "standard": "arc69",
+      "size": 748,
+      "volume_algo": 353851,
+      "url": "https://www.statto.xyz/collections/10106",
+      "wallets": [
+        "SHEPWD4POJMJ65XPSGUCJ4GI2SGDJNDX2C2IXI24EK5KXTOV5T237ULUCU"
+      ]
+    },
+    {
+      "statto_id": 1353,
+      "name": "Bad Bunny Society",
+      "creator": "BAD SOCIETY",
+      "standard": "arc69",
+      "size": 3337,
+      "volume_algo": 345199,
+      "url": "https://www.statto.xyz/collections/1353",
+      "wallets": [
+        "JUT54SRAQLZ34MZ7I45KZJG63H3VLJ65VLLOLVVXPIBE3B2C7GFKBF5QAE"
+      ]
+    },
+    {
+      "statto_id": 414,
+      "name": "Young G",
+      "creator": "G-raffe",
+      "standard": "arc69",
+      "size": 101,
+      "volume_algo": 343985,
+      "url": "https://www.statto.xyz/collections/414",
+      "wallets": [
+        "F4JZAICLVUVTBNTVEKYT4S4ABLU7XFYCHIFUDN6HQM26KOF5IMIMKVCE3I"
+      ]
+    },
+    {
+      "statto_id": 121,
+      "name": "Corvus NFT",
+      "creator": "CorvusNFT",
+      "standard": "arc69",
+      "size": 1041,
+      "volume_algo": 339790,
+      "url": "https://www.statto.xyz/collections/121",
+      "wallets": [
+        "GCMLRLVHQ7VBW7UBH26ZLPJVS2ZRBAUVQRMILPQRICFI6LO2G5QRKVKX44"
+      ]
+    },
+    {
+      "statto_id": 1909,
+      "name": "goodbois",
+      "creator": "Jorge",
+      "standard": "arc19",
+      "size": 3069,
+      "volume_algo": 333331,
+      "url": "https://www.statto.xyz/collections/1909",
+      "wallets": [
+        "GOODBOISQJDPGS5BWRRIMIPYVCSMMPJ7X7U76YFGRNYFXZG6ZRSC32XPEU"
+      ]
+    },
+    {
+      "statto_id": 9881,
+      "name": "Outsyde on The Clinch River",
+      "creator": "TheTendyMan",
+      "standard": "arc69",
+      "size": 1000,
+      "volume_algo": 331357,
+      "url": "https://www.statto.xyz/collections/9881",
+      "wallets": [
+        "WWX42NSOTM5DBXV7OILOAIIIYSOSCZZ33Y7B27CN2DJ754OTDSOIPR62P4"
+      ]
+    },
+    {
+      "statto_id": 10090,
+      "name": "Forest Folk",
+      "creator": "Goanna Tree Fund x Eds on Toast",
+      "standard": "arc69",
+      "size": 1111,
+      "volume_algo": 323642,
+      "url": "https://www.statto.xyz/collections/10090",
+      "wallets": [
+        "Q6DUIKGCRNMLHSVEEXKUNIGWAX6NIKBCVCC7IJX7T5GVGNMPDWPSKD3E2U"
+      ]
+    },
+    {
+      "statto_id": 2757,
+      "name": "BLOPS!",
+      "creator": "Origin",
+      "standard": "arc69",
+      "size": 1888,
+      "volume_algo": 320721,
+      "url": "https://www.statto.xyz/collections/2757",
+      "wallets": [
+        "BLOPKZRAUF5HNLKRYOX4WDWF7SKETVH3B5TYL2ESIOJOVUKCCCKV55MXIQ"
+      ]
+    },
+    {
+      "statto_id": 2770,
+      "name": "Young Brute Gang",
+      "creator": "Young Brute Gang",
+      "standard": "arc69",
+      "size": 200,
+      "volume_algo": 314901,
+      "url": "https://www.statto.xyz/collections/2770",
+      "wallets": [
+        "EKGSX6ED6RM6N32VU525RW562DIJJUNQBVUQ3MMFLRXJF2OTJ5JBVECTSU"
+      ]
+    },
+    {
+      "statto_id": 10297,
+      "name": "Shitty Kitties Fourth Litter",
+      "creator": "Minner.Algo",
+      "standard": "arc69",
+      "size": 2405,
+      "volume_algo": 311392,
+      "url": "https://www.statto.xyz/collections/10297",
+      "wallets": [
+        "SK4LR546EAFD2LK2HXCVMJVOTBLCITKWHSXK7UTNOCCZKL7AYLQNXTH5ZY"
+      ]
+    },
+    {
+      "statto_id": 10040,
+      "name": "Shitty Kitties Third Litter",
+      "creator": "Minner.Algo",
+      "standard": "arc69",
+      "size": 1069,
+      "volume_algo": 305088,
+      "url": "https://www.statto.xyz/collections/10040",
+      "wallets": [
+        "SKTLR35ZRFCPRZQJXB4H3ZYDRX3KE3CIIGSSFW4H755EHCQTZ5F7Q57K6U"
+      ]
+    },
+    {
+      "statto_id": 1742,
+      "name": "Crazy Goose Robots",
+      "creator": "Ventral",
+      "standard": "arc19",
+      "size": 4444,
+      "volume_algo": 300474,
+      "url": "https://www.statto.xyz/collections/1742",
+      "wallets": [
+        "ROBOTEKTU645GDM42JVHV6MIOM2YOGF4JK2YRPFXNG7XLJWPCBPBBH7WOI"
+      ]
+    },
+    {
+      "statto_id": 1567,
+      "name": "Gorcians",
+      "creator": "Sicarra",
+      "standard": "arc19",
+      "size": 1000,
+      "volume_algo": 293753,
+      "url": "https://www.statto.xyz/collections/1567",
+      "wallets": [
+        "5NSMLYIIWI6GOUSEQ63CX4MRAJNPY4LMKFDCI5DCYIYMYAKT7M4ZVEF4JE"
+      ]
+    },
+    {
+      "statto_id": 1210,
+      "name": "Algorand Governance NFTs",
+      "creator": "Pera Wallet",
+      "standard": "arc3",
+      "size": 77,
+      "volume_algo": 288066,
+      "url": "https://www.statto.xyz/collections/1210",
+      "wallets": [
+        "PERAAAA6L3OR2Q66TF3CUWDZBVWKDXQKSMEHR2PGDE2QW3KHOOX27MGNCU"
+      ]
+    },
+    {
+      "statto_id": 571,
+      "name": "Mortality",
+      "creator": "Vlad 3Design",
+      "standard": "arc69",
+      "size": 1700,
+      "volume_algo": 286954,
+      "url": "https://www.statto.xyz/collections/571",
+      "wallets": [
+        "IGQV6KUNPG3VIN7EC5ZJUIWTD3SNANCODTJYV2Q3U7GJZYTK5MZVB4LB3U"
+      ]
+    },
+    {
+      "statto_id": 1691,
+      "name": "Haramboiz",
+      "creator": "Algorillas",
+      "standard": "arc69",
+      "size": 2222,
+      "volume_algo": 283567,
+      "url": "https://www.statto.xyz/collections/1691",
+      "wallets": [
+        "HRMJXUE5MLYRBES7TU3H6MSQNXJYEFDK4UCJAIAGE64MFHCYU2O6YGMBOI"
+      ]
+    },
+    {
+      "statto_id": 20004,
+      "name": "Crazy-ASS Zoologists",
+      "creator": "Dost",
+      "standard": "arc3",
+      "size": 690,
+      "volume_algo": 282254,
+      "url": "https://www.statto.xyz/collections/20004",
+      "wallets": [
+        "OJM2OI7KZN5D4HYU74LR7RXVZHPLMON3S7SHGZ7T7JLQ5UPD5PMWDQXIRM"
+      ]
+    },
+    {
+      "statto_id": 2766,
+      "name": "Bork Borks",
+      "creator": "Astro Explorer",
+      "standard": "arc69",
+      "size": 2223,
+      "volume_algo": 279971,
+      "url": "https://www.statto.xyz/collections/2766",
+      "wallets": [
+        "BORKICY2IVX4YEFXT4UXQCOKYQLSPSD5TKDAMV3LD3JC3QV7E2XZE65IBE"
+      ]
+    },
+    {
+      "statto_id": 10125,
+      "name": "AFK Elephants",
+      "creator": "Zone",
+      "standard": "arc69",
+      "size": 2612,
+      "volume_algo": 274565,
+      "url": "https://www.statto.xyz/collections/10125",
+      "wallets": [
+        "AFKEXQKQB7QSVQHD6YFJOYWJNZCZJBA6GSGKTUNUF4FEAZCZWBMIQAEG6Q",
+        "AFKEIWOBUBXHBQ2TNMJGKJOSLZOAYI3YCW7XSAME6HJOUQEHSXAVVBRDGE",
+        "AFKEQUFW3QOCNMWJAOSMJZGA4H2J4KOB6B3ZCFHF7JS5GE6RNONCREPLVE",
+        "AFKE3AK5X4Y4KKQAMKJCFN24VVYD7X6CO3HPVRQUH3UC6QPEOOOWB3T7TI"
+      ]
+    },
+    {
+      "statto_id": 1793,
+      "name": "PIXELheads",
+      "creator": "akpepe",
+      "standard": "arc69",
+      "size": 2500,
+      "volume_algo": 268938,
+      "url": "https://www.statto.xyz/collections/1793",
+      "wallets": [
+        "PIXYN3736RN7XS7ZA354R33RTDUTPRAZ2YMGU3V72I3EVDY62O3TDK43X4"
+      ]
+    },
+    {
+      "statto_id": 1859,
+      "name": "Unpleasant Pheasants",
+      "creator": "Niko",
+      "standard": "arc19",
+      "size": 1924,
+      "volume_algo": 264626,
+      "url": "https://www.statto.xyz/collections/1859",
+      "wallets": [
+        "5IGZPBWH6XCTGGWAER2W5Q4XXOJOHB4FUGWHLCSOG24GX4776ID2LPJVUQ"
+      ]
+    },
+    {
+      "statto_id": 20019,
+      "name": "SCHNOZ",
+      "creator": "Oink",
+      "standard": "arc19",
+      "size": 3000,
+      "volume_algo": 261505,
+      "url": "https://www.statto.xyz/collections/20019",
+      "wallets": [
+        "SCHNOZO6LRJZEBEWTUAAP2ASBZN3OQ4TOD2AGYEK2EL6ZEPOPUDUS2OKDI"
+      ]
+    },
+    {
+      "statto_id": 10587,
+      "name": "Lytic",
+      "creator": "lytic.algo",
+      "standard": "arc3",
+      "size": 1500,
+      "volume_algo": 261490,
+      "url": "https://www.statto.xyz/collections/10587",
+      "wallets": [
+        "YP4WBID2CB3TLFMVWK5O4UABQF63UIUCLHXBXZTDMPX2RD7RW6UNWMP4DA"
+      ]
+    },
+    {
+      "statto_id": 10085,
+      "name": "Algorilla Army",
+      "creator": "Algorillas",
+      "standard": "arc69",
+      "size": 830,
+      "volume_algo": 260333,
+      "url": "https://www.statto.xyz/collections/10085",
+      "wallets": [
+        "PO4CEJB6IV2P5UACZ3P77KJCITMX2ZIT6RMW4WTX6JQGJYNJS6T5E4V27Q",
+        "MPRRGD2IXHYNHRMOFD5AE6Y2KK6DL32GKDFIZG7SC6TYO6AKK7CZSSBKTA"
+      ]
+    },
+    {
+      "statto_id": 247,
+      "name": "Pyrenees Pack",
+      "creator": "Jorge",
+      "standard": "arc69",
+      "size": 180,
+      "volume_algo": 248841,
+      "url": "https://www.statto.xyz/collections/247",
+      "wallets": [
+        "IEQGNR7DPQ26ZY7A22VHRTLHDL2PZ3XD5AUMMEEPYB6DUL6FSRN2NUUWPE"
+      ]
+    },
+    {
+      "statto_id": 1119,
+      "name": "Higher Ape Circle",
+      "creator": "NFTSandMan",
+      "standard": "arc69",
+      "size": 5000,
+      "volume_algo": 246797,
+      "url": "https://www.statto.xyz/collections/1119",
+      "wallets": [
+        "HACLH3SXFFQT6EX3LUE4VINYO5RC5KCI6MCARPTSXG7PHMIURHUKXOGM5U"
+      ]
+    },
+    {
+      "statto_id": 1498,
+      "name": "snails",
+      "creator": "akpepe",
+      "standard": "arc69",
+      "size": 2500,
+      "volume_algo": 245347,
+      "url": "https://www.statto.xyz/collections/1498",
+      "wallets": [
+        "SNAILSURAATOMSYJ36S7ZVZ3OD5USXU7BHHZFEB5QOXEDDTQH2MOO3REAI"
+      ]
+    },
+    {
+      "statto_id": 862,
+      "name": "LILknits",
+      "creator": "akpepe",
+      "standard": "arc69",
+      "size": 2000,
+      "volume_algo": 236289,
+      "url": "https://www.statto.xyz/collections/862",
+      "wallets": [
+        "FROGJWNVWICMFTAGNCLGAI5UNXJEEFCUDNPBD2U6VWTATXANHXB6BHRW2M"
+      ]
+    },
+    {
+      "statto_id": 440,
+      "name": "Akita Omnigems",
+      "creator": "Meandevil",
+      "standard": "arc19",
+      "size": 5000,
+      "volume_algo": 225214,
+      "url": "https://www.statto.xyz/collections/440",
+      "wallets": [
+        "AKCTRDK4OWNWHTPH4XPKLNWNLZ333VE35SKQ4FGQK3ZJA4FIHCLTRG3PFI"
+      ]
+    },
+    {
+      "statto_id": 1858,
+      "name": "GULLY",
+      "creator": "Slash",
+      "standard": "arc69",
+      "size": 2840,
+      "volume_algo": 224929,
+      "url": "https://www.statto.xyz/collections/1858",
+      "wallets": [
+        "ZK7CZT7NZJT6G6HWTZ5VD5SLUSTJSVFA2DW2FMLFYZKM7SAFENR7QZE6KE"
+      ]
+    },
+    {
+      "statto_id": 783,
+      "name": "CryptoTrees NFTs",
+      "creator": "CryptoTrees",
+      "standard": "arc69",
+      "size": 161,
+      "volume_algo": 223571,
+      "url": "https://www.statto.xyz/collections/783",
+      "wallets": [
+        "UJ3AXFERKQ5KRFPSZ35MVPEPRU5RPASDLXSDFIB7SHW7PFU5MH3ABMJIIU"
+      ]
+    },
+    {
+      "statto_id": 505,
+      "name": "AlgOctopus",
+      "creator": "Origin",
+      "standard": "arc69",
+      "size": 320,
+      "volume_algo": 222686,
+      "url": "https://www.statto.xyz/collections/505",
+      "wallets": [
+        "U4WMQCXM7655FIJS6AYBKC6A3R74X2XZ3T4SPJV52BQVJ5WF7HTYKGQQ74"
+      ]
+    },
+    {
+      "statto_id": 1774,
+      "name": "Shitty City Blocks",
+      "creator": "Minner.Algo",
+      "standard": "arc69",
+      "size": 181,
+      "volume_algo": 222195,
+      "url": "https://www.statto.xyz/collections/1774",
+      "wallets": [
+        "SCB7YAGIBH6TIAGX5TTZ32VMXANA24TTVLDMAARPLM2UAKPOPZEHMYPSYU"
+      ]
+    },
+    {
+      "statto_id": 516,
+      "name": "TigerChi",
+      "creator": "Yangyang x 1circle",
+      "standard": "arc69",
+      "size": 888,
+      "volume_algo": 221608,
+      "url": "https://www.statto.xyz/collections/516",
+      "wallets": [
+        "6SB72WOCSRQA57ME4SQHJVKV3PIPCEYG6C7CHHIUKZAM2MXWSMPSATFA2I"
+      ]
+    },
+    {
+      "statto_id": 2794,
+      "name": "Meowlgo Gen 2",
+      "creator": "Jack and Barry",
+      "standard": "arc19",
+      "size": 2500,
+      "volume_algo": 219489,
+      "url": "https://www.statto.xyz/collections/2794",
+      "wallets": [
+        "SD3CDHCCDTZJWBZC5WTBCARG4QWLDBNSA7PCASLYJHAK7LKZLXFY4ZEAGY"
+      ]
+    },
+    {
+      "statto_id": 90,
+      "name": "Mafialgo",
+      "creator": "Mafialgo",
+      "standard": "arc69",
+      "size": 508,
+      "volume_algo": 216543,
+      "url": "https://www.statto.xyz/collections/90",
+      "wallets": [
+        "4XKREKGYJ2PYXYY2A3CRLK673ANJB3M26ZBJF53KZ37FAE62GPPXY6JVG4"
+      ]
+    },
+    {
+      "statto_id": 1773,
+      "name": "Shitty Cities",
+      "creator": "Minner.Algo",
+      "standard": "arc69",
+      "size": 500,
+      "volume_algo": 215259,
+      "url": "https://www.statto.xyz/collections/1773",
+      "wallets": [
+        "SCDV2PGHKYVRC6IAUTFEQJPLQPL6D3WGBROGX7XF65SQLWUMW4SGEH4XEU"
+      ]
+    },
+    {
+      "statto_id": 10000,
+      "name": "LingLings",
+      "creator": "Tim P",
+      "standard": "arc69",
+      "size": 207,
+      "volume_algo": 210703,
+      "url": "https://www.statto.xyz/collections/10000",
+      "wallets": [
+        "TIMPJ6P5FZRNNKYJLAYD44XFOSUWEOUAR6NRWJMQR66BRM3QH7UUWEHA24"
+      ]
+    },
+    {
+      "statto_id": 998,
+      "name": "Knights of Algorand",
+      "creator": "Antoine Van Lierde",
+      "standard": "arc69",
+      "size": 1246,
+      "volume_algo": 207764,
+      "url": "https://www.statto.xyz/collections/998",
+      "wallets": [
+        "RXRIYNUPYKWDJNNMNH7KO43P7PNG5JWFFYZLH7MGB73R5HZZ22NSMTTG7I",
+        "IHBPKFUE6FPCTN6I3MNS2VJ4WXHZQ7336U7OMTBIMDMAGSUEKJJSKMMFUA",
+        "KE4BGIKN24GN7B6UDNDM4QFJMOJ3UURFEOEPK3KAWAJ5NJSUOPIWTQTRGE"
+      ]
+    },
+    {
+      "statto_id": 2802,
+      "name": "Alex",
+      "creator": "Sevanya",
+      "standard": "arc69",
+      "size": 224,
+      "volume_algo": 207045,
+      "url": "https://www.statto.xyz/collections/2802",
+      "wallets": [
+        "KVC4EZQTW7M3RQWJZZXVDJ7W6THDKK7SEOKAYYSXVBN3U6HD3KKNZ2QL4E"
+      ]
+    },
+    {
+      "statto_id": 1078,
+      "name": "Pixel Squirrels",
+      "creator": "Algo Squirrel",
+      "standard": "arc69",
+      "size": 10000,
+      "volume_algo": 205224,
+      "url": "https://www.statto.xyz/collections/1078",
+      "wallets": [
+        "PIXSQBMSKAK4ZB4SEZJEOOMB72RI75CNW2DCQ3BCFHQWK3SIQYUB2G5HGA"
+      ]
+    },
+    {
+      "statto_id": 1903,
+      "name": "Loopies",
+      "creator": "Josh",
+      "standard": "arc19",
+      "size": 2222,
+      "volume_algo": 190058,
+      "url": "https://www.statto.xyz/collections/1903",
+      "wallets": [
+        "63HIY3QOFNGW4KLG2GGYDILZ27UTCRDYNFHCXDTBOZLYBLPWDYEZ4ZP4BI"
+      ]
+    },
+    {
+      "statto_id": 10062,
+      "name": "Lynx Genesis",
+      "creator": "Linx NFT Labs",
+      "standard": "arc19",
+      "size": 2579,
+      "volume_algo": 186837,
+      "url": "https://www.statto.xyz/collections/10062",
+      "wallets": [
+        "K3FUHPAQHSJ7SFVDD7N2SJSXIJY3I37KSGWVSINYBPNZPLVYDVEBDMKPMY"
+      ]
+    },
+    {
+      "statto_id": 1106,
+      "name": "EPOCH",
+      "creator": "EPOCH",
+      "standard": "arc69",
+      "size": 339,
+      "volume_algo": 181183,
+      "url": "https://www.statto.xyz/collections/1106",
+      "wallets": [
+        "VTAUB5LOVTWKXICWEDBO5UG2JNNGEW7ULRB4PQB23DGRKSAXDVPORQNZJE"
+      ]
+    },
+    {
+      "statto_id": 228,
+      "name": "Algo Wicked King",
+      "creator": "Algo Wicked King",
+      "standard": "arc69",
+      "size": 299,
+      "volume_algo": 181169,
+      "url": "https://www.statto.xyz/collections/228",
+      "wallets": [
+        "EHOXN7PWQI65CEVZFHPENSADSPYVZODFLIC5UP3EFU7ZKO274A4SBSPAGU"
+      ]
+    },
+    {
+      "statto_id": 10109,
+      "name": "Big Brain Belugas",
+      "creator": "Algoluga",
+      "standard": "arc69",
+      "size": 2003,
+      "volume_algo": 174445,
+      "url": "https://www.statto.xyz/collections/10109",
+      "wallets": [
+        "LUGA3VBTX6AYCH37LS5MHP6HLGEQ5HWOZWITE7PRHHNB5E6UBIBF24APL4",
+        "LUGAZLBLOX27ZJVYTJJSP4YGWOJRYURG2E77NQ54WQMWWVESTEB5DHWMIU",
+        "LUGAN3DGQDQGHAYULLSIGIAEYP6FL7YZML6WY7RFJ2DH3VJIU3LFSQ5IF4"
+      ]
+    },
+    {
+      "statto_id": 454,
+      "name": "FORUM Astros",
+      "creator": "HEADLINE INC",
+      "standard": "arc69",
+      "size": 17,
+      "volume_algo": 173771,
+      "url": "https://www.statto.xyz/collections/454",
+      "wallets": [
+        "KUNATEG6QG6W6HO3GRS5X5BJ4UVZYCKJO7O6UPC3CMDOXOBTHSDIDUTH2Y"
+      ]
+    },
+    {
+      "statto_id": 1213,
+      "name": "Wushu TigerChi",
+      "creator": "Yangyang x 1circle",
+      "standard": "arc69",
+      "size": 1149,
+      "volume_algo": 170319,
+      "url": "https://www.statto.xyz/collections/1213",
+      "wallets": [
+        "4UK5324YGP3UFLUK64E7ZPS6FQYKUC2ESF23TI5DZALTZVYD5PZG3J6BBY"
+      ]
+    },
+    {
+      "statto_id": 462,
+      "name": "Algo Leagues",
+      "creator": "The Algo Leagues",
+      "standard": "arc19",
+      "size": 326,
+      "volume_algo": 166777,
+      "url": "https://www.statto.xyz/collections/462",
+      "wallets": [
+        "PZNGYF4Y25GGO674BW4CRDHFKOKHMHZXSFXIKMYPEJCQAUTDH52WV24XTY"
+      ]
+    },
+    {
+      "statto_id": 1440,
+      "name": "PolyGoannas",
+      "creator": "Polynize",
+      "standard": "arc69",
+      "size": 250,
+      "volume_algo": 165477,
+      "url": "https://www.statto.xyz/collections/1440",
+      "wallets": [
+        "BV76IT5Q5HYJAIRXVS3XUSWUFBLRWAPXODEWHGJDLBDVHUKND2OGO3Z7VA"
+      ]
+    },
+    {
+      "statto_id": 9969,
+      "name": "Cave Frens",
+      "creator": "KNG.algo, Felix, Minner",
+      "standard": "arc19",
+      "size": 1129,
+      "volume_algo": 163907,
+      "url": "https://www.statto.xyz/collections/9969",
+      "wallets": [
+        "53VARMEMYFSBHPGWQKUT735Q6PMUNBUTXFF6MSU2TZLTSHPGQLRVZCM234"
+      ]
+    },
+    {
+      "statto_id": 1075,
+      "name": "Algo Shark Club",
+      "creator": "Algo Shark Club",
+      "standard": "arc69",
+      "size": 3333,
+      "volume_algo": 163686,
+      "url": "https://www.statto.xyz/collections/1075",
+      "wallets": [
+        "F2VCEICURSCFNJNWLEM2GJIBHUK35CUSDIB6XK3ULVFHF3B3DN4EBULRCM"
+      ]
+    },
+    {
+      "statto_id": 1168,
+      "name": "SeaFolk",
+      "creator": "Costeau",
+      "standard": "arc69",
+      "size": 297,
+      "volume_algo": 160163,
+      "url": "https://www.statto.xyz/collections/1168",
+      "wallets": [
+        "I36V2745GNHNEE6CXZSAB76DCRTFHN7RLBRFWVZ6DAXUF6PFSMHZDQK57I"
+      ]
+    },
+    {
+      "statto_id": 1541,
+      "name": "World Cup Goanna",
+      "creator": "Goanna X Artist",
+      "standard": "arc69",
+      "size": 1665,
+      "volume_algo": 159529,
+      "url": "https://www.statto.xyz/collections/1541",
+      "wallets": [
+        "NHMN26UQUCUSMMTW7DBN2MDB27AU73ZINPELDCYTL3ISNWYZHEJXNNLWS4"
+      ]
+    },
+    {
+      "statto_id": 521,
+      "name": "Heepow",
+      "creator": "Heepow",
+      "standard": "arc69",
+      "size": 256,
+      "volume_algo": 157380,
+      "url": "https://www.statto.xyz/collections/521",
+      "wallets": [
+        "7WE3HVHVLNTBWHAJX7RZQPY5YW3NS4PVUF3DFP6EALRDFEYE7A4ME2EBDI"
+      ]
+    },
+    {
+      "statto_id": 178,
+      "name": "Algo Hands",
+      "creator": "Studio Hans",
+      "standard": "arc69",
+      "size": 518,
+      "volume_algo": 151178,
+      "url": "https://www.statto.xyz/collections/178",
+      "wallets": [
+        "4CMTVUMY3UJ23XABX5IVBYYGPTTE5WOZCCIRYRRGSEXVJOD3DRM6CUDMSU"
+      ]
+    },
+    {
+      "statto_id": 113,
+      "name": "Algo Lynx",
+      "creator": "Linx NFT Labs",
+      "standard": "arc69",
+      "size": 353,
+      "volume_algo": 149904,
+      "url": "https://www.statto.xyz/collections/113",
+      "wallets": [
+        "3EHGD765J2LEFVLOGHPBQ7GCMF2ALFLMF77ANU5VVG3HVFLR55NLGT4F44"
+      ]
+    },
+    {
+      "statto_id": 1483,
+      "name": "Node Keepers",
+      "creator": "Muuo",
+      "standard": "arc3",
+      "size": 2001,
+      "volume_algo": 149427,
+      "url": "https://www.statto.xyz/collections/1483",
+      "wallets": [
+        "CB3KEWUQUTDHQ3TC4P65UQLHC3S7KNBWPTHOFAL7CV4QCDUPDNVY5J3BT4"
+      ]
+    },
+    {
+      "statto_id": 2758,
+      "name": "Usual Suspects",
+      "creator": "SUS",
+      "standard": "arc19",
+      "size": 1122,
+      "volume_algo": 146476,
+      "url": "https://www.statto.xyz/collections/2758",
+      "wallets": [
+        "SUSL7KKVXJK4PJNHSO23YDS7LSBFJXWLOJA7S3N4I6S7VDB3OKTMEPEMOA"
+      ]
+    },
+    {
+      "statto_id": 1794,
+      "name": "Bad Koala Society",
+      "creator": "BAD SOCIETY",
+      "standard": "arc69",
+      "size": 2617,
+      "volume_algo": 142742,
+      "url": "https://www.statto.xyz/collections/1794",
+      "wallets": [
+        "VLSTESS55I6VDFGK2NLE6VW4PL2MAYFDLXMENHSKZWIE3QAUETVGI5G3ZY"
+      ]
+    },
+    {
+      "statto_id": 9892,
+      "name": "MetaRillas",
+      "creator": "Algorillas",
+      "standard": "arc69",
+      "size": 162,
+      "volume_algo": 142190,
+      "url": "https://www.statto.xyz/collections/9892",
+      "wallets": [
+        "PO4CEJB6IV2P5UACZ3P77KJCITMX2ZIT6RMW4WTX6JQGJYNJS6T5E4V27Q",
+        "MPRRGD2IXHYNHRMOFD5AE6Y2KK6DL32GKDFIZG7SC6TYO6AKK7CZSSBKTA"
+      ]
+    },
+    {
+      "statto_id": 352,
+      "name": "Shitty Kitties",
+      "creator": "Minner.Algo",
+      "standard": "arc69",
+      "size": 470,
+      "volume_algo": 141702,
+      "url": "https://www.statto.xyz/collections/352",
+      "wallets": [
+        "KPK5CEWRXZAHJLLK6ZAG5K3PGLY6ZEJREBOVVFXWYWEYGINUZY5IT3GG3I"
+      ]
+    },
+    {
+      "statto_id": 10080,
+      "name": "skuli frens",
+      "creator": "skuli",
+      "standard": "arc69",
+      "size": 969,
+      "volume_algo": 140424,
+      "url": "https://www.statto.xyz/collections/10080",
+      "wallets": [
+        "OEHVRBA52DJ6BJGJEJZIAI573X72QV3RVFJKJFKMCWFB7QTK7CQKMCGPSA"
+      ]
+    },
+    {
+      "statto_id": 9879,
+      "name": "CoffeeBits Bath Club",
+      "creator": "LionsWrinkle",
+      "standard": "arc19",
+      "size": 3333,
+      "volume_algo": 140389,
+      "url": "https://www.statto.xyz/collections/9879",
+      "wallets": [
+        "BATHK3EDDYAYMYZLOMOAH2RLWZI5PS5NJ25N3JUON7A3U47SD6CH5JXWRI"
+      ]
+    },
+    {
+      "statto_id": 1510,
+      "name": "Dooofy",
+      "creator": "ItsBuddyman",
+      "standard": "arc69",
+      "size": 862,
+      "volume_algo": 140210,
+      "url": "https://www.statto.xyz/collections/1510",
+      "wallets": [
+        "NCQFFPYBTWTGGOTECZIWNI5RUIVELYEUKV4HN24DEJUWKPRVIN3CG2VSGI"
+      ]
+    },
+    {
+      "statto_id": 1779,
+      "name": "Depthfolk",
+      "creator": "Cousteau",
+      "standard": "arc69",
+      "size": 1994,
+      "volume_algo": 140193,
+      "url": "https://www.statto.xyz/collections/1779",
+      "wallets": [
+        "HKTWNMMO3PV67VHRCW2GNKS5NKACNBQE2SW42BCTKWHJ3HO7E5XDNLBNPA"
+      ]
+    },
+    {
+      "statto_id": 1656,
+      "name": "AlgoBambino",
+      "creator": "kimchiblock",
+      "standard": "arc69",
+      "size": 1114,
+      "volume_algo": 139378,
+      "url": "https://www.statto.xyz/collections/1656",
+      "wallets": [
+        "UXTZ63OLZWXWBZKGRCSYVOZ5KURNJ773ITBVCPKYANZULEXKXPWYDEOG5Q"
+      ]
+    },
+    {
+      "statto_id": 1059,
+      "name": "Alien Tourism",
+      "creator": "D4 from Delta Crew",
+      "standard": "arc69",
+      "size": 3646,
+      "volume_algo": 139133,
+      "url": "https://www.statto.xyz/collections/1059",
+      "wallets": [
+        "UWVYY2WRT7CCRPWNYUUKQ6HCO7JYTGH6TNQIJIJV6X2PG74UML2HGU5BAA"
+      ]
+    },
+    {
+      "statto_id": 221,
+      "name": "AlgoGods",
+      "creator": "Dale Forward",
+      "standard": "arc69",
+      "size": 464,
+      "volume_algo": 137723,
+      "url": "https://www.statto.xyz/collections/221",
+      "wallets": [
+        "JRB3NLSEZYDITLUYXKCEO7T4PFUWPP7QLNCNAK2L5J6QOP5PBHM4N3CKZ4"
+      ]
+    },
+    {
+      "statto_id": 9973,
+      "name": "Addict Rabbit Gang",
+      "creator": "Snowball",
+      "standard": "arc19",
+      "size": 2003,
+      "volume_algo": 137058,
+      "url": "https://www.statto.xyz/collections/9973",
+      "wallets": [
+        "XTZNP63VHIX6LJTQ7A55MDF6UARGBMRPJUPGNCFPP3GO6GDBOCFCPCZ7IU"
+      ]
+    },
+    {
+      "statto_id": 945,
+      "name": "Say Meow Club",
+      "creator": "Cotton",
+      "standard": "arc69",
+      "size": 10000,
+      "volume_algo": 137039,
+      "url": "https://www.statto.xyz/collections/945",
+      "wallets": [
+        "SMCMOJRSEEX5PQRB4G3ACIMQ2S62LUN5XXXQIAMDOLEMYJVYOAED2D5FHU"
+      ]
+    },
+    {
+      "statto_id": 1533,
+      "name": "ButtHeads",
+      "creator": "ButtCoin",
+      "standard": "arc69",
+      "size": 2883,
+      "volume_algo": 136905,
+      "url": "https://www.statto.xyz/collections/1533",
+      "wallets": [
+        "Z7ORBVKQ2UQVET67WX6ADLXVHIQCAHQOIY27Z25RUHACMLCTBNW6N4N3KU"
+      ]
+    },
+    {
+      "statto_id": 1225,
+      "name": "Project R4V3N",
+      "creator": "Sevanya",
+      "standard": null,
+      "size": 1193,
+      "volume_algo": 136410,
+      "url": "https://www.statto.xyz/collections/1225",
+      "wallets": [
+        "R4V3NQKUDJKQWV74JZWEVDNJ6HMHHZK253FGMRQHAE6RA5MAKXBCYVVLQE"
+      ]
+    },
+    {
+      "statto_id": 10077,
+      "name": "Hoipoly Origin",
+      "creator": "Hoipoly",
+      "standard": "arc69",
+      "size": 444,
+      "volume_algo": 131802,
+      "url": "https://www.statto.xyz/collections/10077",
+      "wallets": [
+        "TZQC7HYAVZHZYYCVITLEWVXCHMVIYOC2KRJPQQSDMTBO72HNR2YFEYA5VE"
+      ]
+    },
+    {
+      "statto_id": 1433,
+      "name": "Crazy Kids",
+      "creator": "Crazy Creator",
+      "standard": "arc69",
+      "size": 2150,
+      "volume_algo": 131333,
+      "url": "https://www.statto.xyz/collections/1433",
+      "wallets": [
+        "6X7OHCZLF4JUCMGMBAZZ7BENCUDRFEGI5MSYJBL6CWNNQDMOYMMUSB55BY"
+      ]
+    },
+    {
+      "statto_id": 424,
+      "name": "Buzzy Bees",
+      "creator": "Buzzy Bees/Snakkz",
+      "standard": "arc69",
+      "size": 1006,
+      "volume_algo": 130435,
+      "url": "https://www.statto.xyz/collections/424",
+      "wallets": [
+        "BEEE3WGLXN6QD62D3LVB67DF5LESMIS6FVD4QTMOV3325OM24CDQKBWI6U",
+        "BMDC4BW5EWAKWEVIUN6VOHAGJNLPTAMKE63XJLAIA3PKQ5BAFQJGKMWQRQ"
+      ]
+    },
+    {
+      "statto_id": 9840,
+      "name": "Zappies",
+      "creator": "xarnsy",
+      "standard": "arc19",
+      "size": 2222,
+      "volume_algo": 129478,
+      "url": "https://www.statto.xyz/collections/9840",
+      "wallets": [
+        "UF5DSSCT3GO62CSTSFB4QN5GNKFIMO7HCF2OIY6D57Z37IETEXRKUUNOPU"
+      ]
+    },
+    {
+      "statto_id": 19136,
+      "name": "SCHIZOS",
+      "creator": "terabro.algo",
+      "standard": "arc19",
+      "size": 1026,
+      "volume_algo": 128063,
+      "url": "https://www.statto.xyz/collections/19136",
+      "wallets": [
+        "BROXLQ3E6L46X43IUBG7WF6AR7KC22OJOSBBDWKX3CIK7WLSQRKO4IFQX4"
+      ]
+    },
+    {
+      "statto_id": 10082,
+      "name": "B-KARTEL: SQUADDIES",
+      "creator": "FoE",
+      "standard": "arc69",
+      "size": 2700,
+      "volume_algo": 127360,
+      "url": "https://www.statto.xyz/collections/10082",
+      "wallets": [
+        "FOEUI7GSVBOKPBFPNPKO7NQ64Z4HDI2EVZWHANXHPLJJCS4Q35S3JRTZHA"
+      ]
+    },
+    {
+      "statto_id": 1869,
+      "name": "Bambino V2",
+      "creator": "kimchiblock",
+      "standard": "arc19",
+      "size": 1644,
+      "volume_algo": 126388,
+      "url": "https://www.statto.xyz/collections/1869",
+      "wallets": [
+        "YZH5WKPY2KMZFPMRPGQ7OYBLIGTV4QLIY3N4REVEFXAPPJ54EHM5R46CFU"
+      ]
+    },
+    {
+      "statto_id": 10593,
+      "name": "Coop CRV Collection",
+      "creator": "Coop CRV Collection",
+      "standard": "arc19",
+      "size": 890,
+      "volume_algo": 125332,
+      "url": "https://www.statto.xyz/collections/10593",
+      "wallets": [
+        "COOPLFOESCTQJVLSFKAA4QURNBDZGMRYJVRH7BRRREB7FFZSHIIA4AVIBE"
+      ]
+    },
+    {
+      "statto_id": 1872,
+      "name": "Worms",
+      "creator": "M00N (@moonvswolf_)",
+      "standard": "arc19",
+      "size": 944,
+      "volume_algo": 125293,
+      "url": "https://www.statto.xyz/collections/1872",
+      "wallets": [
+        "7DD3VD5U6OT7P73LRWOZP4547J3LM2X7AWA7BLYNEBYVLPSFKM4BOV42GQ"
+      ]
+    },
+    {
+      "statto_id": 670,
+      "name": "Fighting Fish",
+      "creator": "Algofish Ventures",
+      "standard": "arc69",
+      "size": 2048,
+      "volume_algo": 124110,
+      "url": "https://www.statto.xyz/collections/670",
+      "wallets": [
+        "FFA4RXYTI4XLQ5ETRHXDJ6SZOEIKOT5WR4UXENIU47MTNM2JUBJW53T6GQ",
+        "FFBWG2AIXNRJ747LYUBNO36SGWTFWEEYRGTC6PW6XP3BRVTM5NLRJBCGVM",
+        "FFC4PEOIRTL2GM2TX3OMEKZ5UYYNEFOLHAPDIBVB7BL4DDZOV3HIXCHK6U"
+      ]
+    },
+    {
+      "statto_id": 57,
+      "name": "Algorillas OGs",
+      "creator": "Algorillas",
+      "standard": null,
+      "size": 70,
+      "volume_algo": 123387,
+      "url": "https://www.statto.xyz/collections/57",
+      "wallets": [
+        "PO4CEJB6IV2P5UACZ3P77KJCITMX2ZIT6RMW4WTX6JQGJYNJS6T5E4V27Q",
+        "MPRRGD2IXHYNHRMOFD5AE6Y2KK6DL32GKDFIZG7SC6TYO6AKK7CZSSBKTA"
+      ]
+    },
+    {
+      "statto_id": 476,
+      "name": "MetaCadets",
+      "creator": "Algorillas",
+      "standard": "arc69",
+      "size": 118,
+      "volume_algo": 121879,
+      "url": "https://www.statto.xyz/collections/476",
+      "wallets": [
+        "2QDW33WUCFKDNEZEZPBF7MCJUOFWOTOPAL64NHHVXUXE5B6L5VKQMPYZXA"
+      ]
+    },
+    {
+      "statto_id": 9846,
+      "name": "Dark Coin Champs",
+      "creator": "Immortal Jolly",
+      "standard": "arc69",
+      "size": 1000,
+      "volume_algo": 121847,
+      "url": "https://www.statto.xyz/collections/9846",
+      "wallets": [
+        "L6VIKAHGH4D7XNH3CYCWKWWOHYPS3WYQM6HMIPNBVSYZWPNQ6OTS5VERQY"
+      ]
+    },
+    {
+      "statto_id": 10048,
+      "name": "Wildlife Warrior Crocs",
+      "creator": "Australia Zoo",
+      "standard": "arc69",
+      "size": 2029,
+      "volume_algo": 120206,
+      "url": "https://www.statto.xyz/collections/10048",
+      "wallets": [
+        "A62XRVE7ZWSXLAA4YDDI7GUMCHML2TT3JXFT3OWTVQAKOZSBGNT7FX5YQU",
+        "SRRIUGPVPPGST3KPH32XQXTE567G6LHCEX2IMHDRW2IWH3427UVWXRXHCQ",
+        "QDJDSTYI6MEF4R6SXN3WYR4ACDTATVB2NCOXWMEP4OV7EMWEVNC5PGGP7E",
+        "SX6UFI5C6OHJM76GRDEOAQWUZZYSKELQWWKQ2XUQRDBPKODJONMZIWIQGE"
+      ]
+    },
+    {
+      "statto_id": 10020,
+      "name": "The Algogators",
+      "creator": "Algogator.finance",
+      "standard": "arc19",
+      "size": 400,
+      "volume_algo": 119697,
+      "url": "https://www.statto.xyz/collections/10020",
+      "wallets": [
+        "JP6YOEDTMC7RXLHUB7AJHTJLKT2IAYDN2T3AEGJEOV2HV244ROVRAUO3I4"
+      ]
+    },
+    {
+      "statto_id": 67,
+      "name": "Little Freak Club",
+      "creator": "Freaky",
+      "standard": "arc69",
+      "size": 416,
+      "volume_algo": 119640,
+      "url": "https://www.statto.xyz/collections/67",
+      "wallets": [
+        "SDTNAE5TZMWHN5IUC522HHUNWCZQVT63QW5IMSECBQ3NMFNQK445ZD5MSA"
+      ]
+    },
+    {
+      "statto_id": 9836,
+      "name": "Algo Yeti",
+      "creator": "Algo Yeti",
+      "standard": "arc69",
+      "size": 347,
+      "volume_algo": 119232,
+      "url": "https://www.statto.xyz/collections/9836",
+      "wallets": [
+        "3ZXQUAROBAZVGF5IMSEPF5B3ALCF6L2DWOAJFVOXMEWM7ZPQOTTUO35WJ4"
+      ]
+    },
+    {
+      "statto_id": 10695,
+      "name": "Orcas Odyssey",
+      "creator": "orcasodyssey.algo",
+      "standard": "arc19",
+      "size": 2554,
+      "volume_algo": 119061,
+      "url": "https://www.statto.xyz/collections/10695",
+      "wallets": [
+        "TFHEZDZYGCWN6MGIQ6WIIZDHTWD46OMTKANAWPNACHAXHVLU6XQFTQOA7Q"
+      ]
+    },
+    {
+      "statto_id": 826,
+      "name": "Gekofam Statues",
+      "creator": "Gekofam",
+      "standard": "arc69",
+      "size": 30,
+      "volume_algo": 117656,
+      "url": "https://www.statto.xyz/collections/826",
+      "wallets": [
+        "GKSTORBJB77BYYMCLPMQ7EIQG5JTZ4J4CDEV52J62BEGJDGNZY7G6SZKNM"
+      ]
+    },
+    {
+      "statto_id": 2805,
+      "name": "Shitty Kitties Second Litter",
+      "creator": "Minner.Algo",
+      "standard": "arc69",
+      "size": 500,
+      "volume_algo": 116153,
+      "url": "https://www.statto.xyz/collections/2805",
+      "wallets": [
+        "YXA6YCSG6HPFLMFB2HAIDJMPB7G463WA33H4Y44CABZ6CODIOWRMPD6USA"
+      ]
+    },
+    {
+      "statto_id": 1414,
+      "name": "Naughty Mammoths",
+      "creator": "Animalgos",
+      "standard": "arc19",
+      "size": 1140,
+      "volume_algo": 114129,
+      "url": "https://www.statto.xyz/collections/1414",
+      "wallets": [
+        "CH6HICW7M7QVXHUS7VNKWGEK7C6TZ6VN3EQV25OFTO3VM3BUEVGLGX3E6I"
+      ]
+    },
+    {
+      "statto_id": 329,
+      "name": "Art Goanna",
+      "creator": "Goanna X Artist",
+      "standard": "arc69",
+      "size": 41,
+      "volume_algo": 112607,
+      "url": "https://www.statto.xyz/collections/329",
+      "wallets": [
+        "T3UL3YBJZILL2WGJ5HG3EAVAR6H4ETVZ4RKFGDFBWAFZSG7PEXSQRN2NGY",
+        "DGOANM6JL4VNSBJW737T24V4WVQINFWELRE3OKHQQFZ2JFMVKUF52D4AY4"
+      ]
+    },
+    {
+      "statto_id": 107,
+      "name": "Algo Saiyans Collection",
+      "creator": "ALGO HOUSE",
+      "standard": "arc69",
+      "size": 505,
+      "volume_algo": 110643,
+      "url": "https://www.statto.xyz/collections/107",
+      "wallets": [
+        "SXLGJQWTJA46WSE6UITNJSHA5PWWEP6WTWUF3GBOVRJ4W2E2OUOQL52DKA"
+      ]
+    },
+    {
+      "statto_id": 47,
+      "name": "Eclectic Flamingos",
+      "creator": "Eclectic Flamingos",
+      "standard": "arc69",
+      "size": 457,
+      "volume_algo": 109613,
+      "url": "https://www.statto.xyz/collections/47",
+      "wallets": [
+        "EROLUNK4TZKXNYGPOLHKYIWCKD6U2G5SK6XAJROP6WGRLIOP2Y73HRC6RA"
+      ]
+    },
+    {
+      "statto_id": 1158,
+      "name": "Lizard Dream",
+      "creator": "blockrock",
+      "standard": "arc69",
+      "size": 28,
+      "volume_algo": 106499,
+      "url": "https://www.statto.xyz/collections/1158",
+      "wallets": [
+        "ROCKZH64HIKA7CHG2QCBON5NBIDIORSR72SGITEAAGLAVAHXHKAW3P7CCM"
+      ]
+    },
+    {
+      "statto_id": 557,
+      "name": "DopeDucky",
+      "creator": "Project: Ducky",
+      "standard": "arc69",
+      "size": 2001,
+      "volume_algo": 106094,
+      "url": "https://www.statto.xyz/collections/557",
+      "wallets": [
+        "XCLPNSE35S7WJGHUGIQXKUCQTHN5F52LHP7P6U5MNPOTX5L7BQTU3RRCQM",
+        "N2HZ7XDMOSZ346S7DBXXIR4Q35TX6X4AHC26KKDAXM2FRBHUSWOVCVNKII",
+        "HM7Q5MHTKRSNPCYBO6P7HAE7HNFY4FECLOQCFAEZQ3BNYZXOQJMCXY752Q"
+      ]
+    },
+    {
+      "statto_id": 10114,
+      "name": "Little Legion",
+      "creator": "Ser Crown",
+      "standard": "arc69",
+      "size": 2000,
+      "volume_algo": 105184,
+      "url": "https://www.statto.xyz/collections/10114",
+      "wallets": [
+        "CZCIXAYQVZTKC57T6M35VOX3TBS4R67LS5KCM6U4EKVOMYKIERVH3GP3IE"
+      ]
+    },
+    {
+      "statto_id": 1634,
+      "name": "DragonFi Moon Dragons",
+      "creator": "DragonFi",
+      "standard": "arc69",
+      "size": 750,
+      "volume_algo": 104842,
+      "url": "https://www.statto.xyz/collections/1634",
+      "wallets": [
+        "MUEGNKSGQJGPQC44PNEQHJAUAUR45HE7ZJDCB3RFE5RMBIN3X6D3BGI3H4"
+      ]
+    },
+    {
+      "statto_id": 1947,
+      "name": "skulis",
+      "creator": "skuli",
+      "standard": "arc69",
+      "size": 1500,
+      "volume_algo": 104392,
+      "url": "https://www.statto.xyz/collections/1947",
+      "wallets": [
+        "XD5JUK2CUK4FFFIF7KXXANWCFBR553RM32JUSZUVVQESJWLIU6ASNHX4VQ"
+      ]
+    },
+    {
+      "statto_id": 1096,
+      "name": "Ghetto Pigeons V2",
+      "creator": "Declan O'Callahan",
+      "standard": "arc69",
+      "size": 1095,
+      "volume_algo": 102823,
+      "url": "https://www.statto.xyz/collections/1096",
+      "wallets": [
+        "ASPKQVTHD3XQNJTONA57QBRB5LYASUNPJZQROYS6XRHPWORUXR5PR2VBNE"
+      ]
+    },
+    {
+      "statto_id": 1977,
+      "name": "AlgoBones",
+      "creator": "AlgoBones",
+      "standard": "arc69",
+      "size": 242,
+      "volume_algo": 101959,
+      "url": "https://www.statto.xyz/collections/1977",
+      "wallets": [
+        "56G2QEJXW7EOQL3KF4AXE4EZC6PTHW2CQ2S6TRWOFYNHOTEGO2HQAIKB5A",
+        "KIYWBIOLB3KM257U4NPYD6PIWWXCEFIOGO5PJGLRGQJCXNTV6V5B4ZSAR4"
+      ]
+    },
+    {
+      "statto_id": 1479,
+      "name": "Mad Bears",
+      "creator": "Shadow",
+      "standard": "arc69",
+      "size": 2335,
+      "volume_algo": 98247,
+      "url": "https://www.statto.xyz/collections/1479",
+      "wallets": [
+        "QDIUQUITBGWYQ4I4JN5DHYRVSCYHRSPODEAT2MXMDUZ3DBPYPWHBOXH4AU"
+      ]
+    },
+    {
+      "statto_id": 20053,
+      "name": "Project R4V3N Traits",
+      "standard": "arc69",
+      "volume_algo": 98216,
+      "url": "https://www.statto.xyz/collections/20053",
+      "wallets": [
+        "R4V3NBVSRDR5UF3JNODCKBHO5IC6RG74SEJEOA3SVMB2XNQB6YBXGC3WF4"
+      ]
+    },
+    {
+      "statto_id": 19058,
+      "name": "Smooth Brain Gorilla",
+      "creator": "Mr. Smooth Brain",
+      "standard": "arc69",
+      "size": 523,
+      "volume_algo": 98175,
+      "url": "https://www.statto.xyz/collections/19058",
+      "wallets": [
+        "A6RCQDP7ZMAHAJAHD2UVL2BQRTWSDQJCIM4VIBKBRWH3SPNX75SQC3YWYI",
+        "TNYCWPVH6NJZCZKIOVS6E2K6P3I7CW5H6MN3MARNPEAR2VF5MIRYN7GJRM"
+      ]
+    },
+    {
+      "statto_id": 1131,
+      "name": "Galactic Astros",
+      "creator": "Join the colony!",
+      "standard": "arc69",
+      "size": 2555,
+      "volume_algo": 95880,
+      "url": "https://www.statto.xyz/collections/1131",
+      "wallets": [
+        "TJJMEG2IIJ47YNCRKVRQUZWYNDDDRUVHZLCXGCOHRFVKDDDPJWSCPEAZLI"
+      ]
+    },
+    {
+      "statto_id": 1927,
+      "name": "Los Tíos Muertos",
+      "creator": "Gekofam",
+      "standard": "arc69",
+      "size": 100,
+      "volume_algo": 95641,
+      "url": "https://www.statto.xyz/collections/1927",
+      "wallets": [
+        "SY76JD5M276FEKVBN2NPGR26C4RK7EFO7AQJ5M2ZYY7DWKYCHVOQ4LGLJ4"
+      ]
+    },
+    {
+      "statto_id": 488,
+      "name": "Lemon Legion",
+      "creator": "Lemon",
+      "standard": "arc19",
+      "size": 168,
+      "volume_algo": 95115,
+      "url": "https://www.statto.xyz/collections/488",
+      "wallets": [
+        "LEMOGNMJWJRSVOODB3JOKOBS7KFOFUGHFJV5S2C2STBUBYCELXYN2XOBIA"
+      ]
+    },
+    {
+      "statto_id": 860,
+      "name": "CRAZY GUYS",
+      "creator": "Crazy Creator",
+      "standard": "arc69",
+      "size": 354,
+      "volume_algo": 95035,
+      "url": "https://www.statto.xyz/collections/860",
+      "wallets": [
+        "VENKYO6K7ZDAU6LCR2P4RPCDAXMXFVHBYCNDBTYVNTADI4ITTI6LWLNP5I"
+      ]
+    },
+    {
+      "statto_id": 1951,
+      "name": "Long Term Appliances",
+      "creator": "Samewise",
+      "standard": "arc19",
+      "size": 3333,
+      "volume_algo": 94485,
+      "url": "https://www.statto.xyz/collections/1951",
+      "wallets": [
+        "LONGNG5MMHUHEWWGUIDFSJP3TWIMZZSBRZWOTR4DLVGLV3VCO3QPU7OZ6Y"
+      ]
+    },
+    {
+      "statto_id": 1279,
+      "name": "Fallen Order",
+      "creator": "Angels Of Ares",
+      "standard": "arc69",
+      "size": 2018,
+      "volume_algo": 94373,
+      "url": "https://www.statto.xyz/collections/1279",
+      "wallets": [
+        "CHARX2GZKNZZORNV2WROPUTSB5QBVRIC62QXXLABFCKA2QALEA3OHVIDYA"
+      ]
+    },
+    {
+      "statto_id": 234,
+      "name": "Algo Starface",
+      "creator": "Algo Starface",
+      "standard": "arc69",
+      "size": 300,
+      "volume_algo": 93796,
+      "url": "https://www.statto.xyz/collections/234",
+      "wallets": [
+        "63CO7UJGTZIRIY6GDJRUEB7UYCH6BDVROMM3M5RPKST2PRET3WTJIR2VXY"
+      ]
+    },
+    {
+      "statto_id": 19224,
+      "name": "MONSTRS",
+      "creator": "FamVerse",
+      "standard": "arc19",
+      "size": 2001,
+      "volume_algo": 93724,
+      "url": "https://www.statto.xyz/collections/19224",
+      "wallets": [
+        "TBIHX5R5QWGWVD4FOL4SL62WXA3CBKRZEYONMOZWCIYGX6IGTQNMCV43BQ"
+      ]
+    },
+    {
+      "statto_id": 1786,
+      "name": "Belinda’s on the Block",
+      "creator": "theQuilt.algo",
+      "standard": "arc19",
+      "size": 1000,
+      "volume_algo": 93717,
+      "url": "https://www.statto.xyz/collections/1786",
+      "wallets": [
+        "U3HE6BSEJJGE2YKSG5PKD22VWIU7WSSJBG3AHOH4BKPHBKT6MAAII3AOEU"
+      ]
+    },
+    {
+      "statto_id": 10647,
+      "name": "Zerkers",
+      "creator": "Astro Explorer",
+      "standard": "arc69",
+      "size": 1200,
+      "volume_algo": 90970,
+      "url": "https://www.statto.xyz/collections/10647",
+      "wallets": [
+        "ZERKNOGAQJSX3VR5I2LFX2CLBVFEJEORHEK4N63MYPHV6BIQ2X7JSGEDNI"
+      ]
+    },
+    {
+      "statto_id": 1586,
+      "name": "Mutant Ghetto Pigeons",
+      "creator": "Declan O'Callahan",
+      "standard": "arc69",
+      "size": 667,
+      "volume_algo": 88185,
+      "url": "https://www.statto.xyz/collections/1586",
+      "wallets": [
+        "UN3E5NS62KNZV2IXYJMPAKFNPYCDDZII4CCPNKPFENUYL4J6ODIBWFRWYQ"
+      ]
+    },
+    {
+      "statto_id": 1122,
+      "name": "Dragon Embryo: Generations",
+      "creator": "AiiZ GenXV",
+      "standard": "arc69",
+      "size": 1780,
+      "volume_algo": 87713,
+      "url": "https://www.statto.xyz/collections/1122",
+      "wallets": [
+        "DRGNB6A7L6PC36ZYNBZWEW7NL47LQ6SLEJ3RLSKDVIF7ETDPJJIBJDRXPM"
+      ]
+    },
+    {
+      "statto_id": 87,
+      "name": "DELTA CREW",
+      "creator": "IID4II",
+      "standard": "arc69",
+      "size": 274,
+      "volume_algo": 86108,
+      "url": "https://www.statto.xyz/collections/87",
+      "wallets": [
+        "FF5K2V2RO6QP4BU2VYATQCO25EXUXUCQPNZTOVVZKEXWSY7H2RQG42QBJQ"
+      ]
+    },
+    {
+      "statto_id": 778,
+      "name": "Adorable Felines",
+      "creator": "Animalgos",
+      "standard": "arc69",
+      "size": 432,
+      "volume_algo": 85742,
+      "url": "https://www.statto.xyz/collections/778",
+      "wallets": [
+        "XAFRHDEBAFZNPQO2F4L4BV4YZMY4OG7KGML36URVX47NJNPBKMTM2YNCII"
+      ]
+    },
+    {
+      "statto_id": 1248,
+      "name": "AlgoSeas Pirates",
+      "creator": "AlgoSeas",
+      "standard": null,
+      "size": 37975,
+      "volume_algo": 84883,
+      "url": "https://www.statto.xyz/collections/1248",
+      "wallets": [
+        "NEX7N2U36UHBTRHJA4T3WEOOGYMPXL56ICNO4CCJAJBYFJSA7PZJU33H7U"
+      ]
+    },
+    {
+      "statto_id": 1142,
+      "name": "Algo Tundra",
+      "creator": "Tex_Tundra",
+      "standard": "arc69",
+      "size": 999,
+      "volume_algo": 84144,
+      "url": "https://www.statto.xyz/collections/1142",
+      "wallets": [
+        "JJXHHO4KPIKBJN2MKZX6AVBOKZIIDSK4AGQHVOYVUPBMFP7E3FHICABNEA"
+      ]
+    },
+    {
+      "statto_id": 1178,
+      "name": "M.A.G.O",
+      "creator": "MAGO",
+      "standard": "arc69",
+      "size": 500,
+      "volume_algo": 83899,
+      "url": "https://www.statto.xyz/collections/1178",
+      "wallets": [
+        "MAGOFPV7QCCUNUVVQB656QADKX56XZANO4HP6GENZHIGKVOI6I5QYU3XU4"
+      ]
+    },
+    {
+      "statto_id": 1392,
+      "name": "Buzzy Bees Hive Keepers",
+      "creator": "Buzzy Bees",
+      "standard": "arc69",
+      "size": 5001,
+      "volume_algo": 81697,
+      "url": "https://www.statto.xyz/collections/1392",
+      "wallets": [
+        "HKBG45ZMBYAJPDRI4GZJI4HWB7ZEKPHH6EETDQ563KTMNUTOGTR7CZZPEI"
+      ]
+    },
+    {
+      "statto_id": 2818,
+      "name": "Pixel Pigs (SUS)",
+      "creator": "M00N",
+      "standard": "arc19",
+      "size": 555,
+      "volume_algo": 80200,
+      "url": "https://www.statto.xyz/collections/2818",
+      "wallets": [
+        "PIGV3BNJMIHRCKC4CTEK2QYIQICBYOWODLTV2RJLL5I2S3GF7KYMWQKOBY"
+      ]
+    },
+    {
+      "statto_id": 655,
+      "name": "Alvatars: Tile Fighters",
+      "creator": "Alvatars",
+      "standard": "arc69",
+      "size": 14406,
+      "volume_algo": 80187,
+      "url": "https://www.statto.xyz/collections/655",
+      "wallets": [
+        "PACKHZVVUHKEWNR5W3JNZPKSQOKUUXN7DO7P5BT6KCLOTYY5ZN5NBF764U",
+        "ALVA7QT5JWKXMWGNYL3JYFTCFFCYJVUIFZAD4S7AKFW5M7OI6Q7X3EAGFY"
+      ]
+    },
+    {
+      "statto_id": 20000,
+      "name": "Mega Donkeys",
+      "creator": "Dost",
+      "standard": "arc3",
+      "size": 250,
+      "volume_algo": 78100,
+      "url": "https://www.statto.xyz/collections/20000",
+      "wallets": [
+        "HDU74XZLWEDXIVLX6DYFFJ6IOQK4AMHHK4BXYZUS3W2XHAVJNDCGUYP2QY"
+      ]
+    },
+    {
+      "statto_id": 1759,
+      "name": "Hoimaiden",
+      "creator": "Hoipoly",
+      "standard": "arc69",
+      "size": 1002,
+      "volume_algo": 77087,
+      "url": "https://www.statto.xyz/collections/1759",
+      "wallets": [
+        "RBT6CPINFDJCLPDJ2WS3LXLOXECA7W33RHJPIFKAI36BAECEVFBAM7BTEE"
+      ]
+    },
+    {
+      "statto_id": 1294,
+      "name": "Fearless Frogs",
+      "creator": "Fearless Frogs team",
+      "standard": "arc69",
+      "size": 999,
+      "volume_algo": 76933,
+      "url": "https://www.statto.xyz/collections/1294",
+      "wallets": [
+        "ITWKSVOUWA64AW7AEYB6QIYVYRP7I75QDRNVUNXO7PIK4AIHDXGYILRO54"
+      ]
+    },
+    {
+      "statto_id": 1760,
+      "name": "Book.io Brave New World",
+      "creator": "Book.io",
+      "standard": "arc69",
+      "size": 1779,
+      "volume_algo": 76087,
+      "url": "https://www.statto.xyz/collections/1760",
+      "wallets": [
+        "6WII6ES4H6UW7G7T7RJX63CUNPKJEPEGQ3PTYVVU3JHJ652W34GCJV5OVY"
+      ]
+    },
+    {
+      "statto_id": 2830,
+      "name": "Wizards of Algorand",
+      "creator": "TRUEMAN",
+      "standard": "arc19",
+      "size": 906,
+      "volume_algo": 75991,
+      "url": "https://www.statto.xyz/collections/2830",
+      "wallets": [
+        "74FPP2IFJQCSMAJTHV65QO4P65RMINC3GYJYGZHALCO2QVPIFRKK3V7JNA"
+      ]
+    },
+    {
+      "statto_id": 9923,
+      "name": "Untamed Emus",
+      "creator": "Untamed Emu",
+      "standard": "arc69",
+      "size": 754,
+      "volume_algo": 75987,
+      "url": "https://www.statto.xyz/collections/9923",
+      "wallets": [
+        "BYA7Z5RVE6OUZX6KBL7XA3FJCCEVL6HVFPCEE33E4DRTGJPAN7YHXEJMK4"
+      ]
+    },
+    {
+      "statto_id": 673,
+      "name": "Billy Big beak",
+      "creator": "Scott Marin",
+      "standard": "arc69",
+      "size": 1127,
+      "volume_algo": 75882,
+      "url": "https://www.statto.xyz/collections/673",
+      "wallets": [
+        "MVIF2VQKPHC4EDRJW6YA7ZMP5UZDWYXAXUGTJ5EJFDFZBAWEB547HHGIT4"
+      ]
+    },
+    {
+      "statto_id": 1100,
+      "name": "Rebel Brute Gang",
+      "creator": "Young Brute Gang",
+      "standard": "arc69",
+      "size": 99,
+      "volume_algo": 75087,
+      "url": "https://www.statto.xyz/collections/1100",
+      "wallets": [
+        "P37A3RWSEXT5WGDCB4KGJWYPFSDATW3A6MKNO3OPAWA5XT5KRQRVAKDCY4"
+      ]
+    },
+    {
+      "statto_id": 935,
+      "name": "mellows",
+      "creator": "brvchs",
+      "standard": "arc69",
+      "size": 1000,
+      "volume_algo": 74820,
+      "url": "https://www.statto.xyz/collections/935",
+      "wallets": [
+        "RN63AWSEVG4GVOBPWQNE5WE4TTST2M2QYIDSAB3M3PADUWKFY54WCWYLWA"
+      ]
+    },
+    {
+      "statto_id": 10586,
+      "name": "Heepow Deviants",
+      "creator": "deviants.heepow.algo",
+      "standard": "arc19",
+      "size": 2400,
+      "volume_algo": 74797,
+      "url": "https://www.statto.xyz/collections/10586",
+      "wallets": [
+        "PIK6BJQCINKNI7EDIOLI7CV4SQHQEQLYA7P5USQ4TJKPVC4JUZQI467E44"
+      ]
+    },
+    {
+      "statto_id": 511,
+      "name": "Crazy Embryo Club",
+      "creator": "Crazy Creator",
+      "standard": "arc69",
+      "size": 156,
+      "volume_algo": 74336,
+      "url": "https://www.statto.xyz/collections/511",
+      "wallets": [
+        "DXZQRGDQDD3WFEDJA2X2IUFU3LER7ZXWKPA54E4RFBO2HQTQDFXIIOO4AA"
+      ]
+    },
+    {
+      "statto_id": 1172,
+      "name": "Baby Hoot Group",
+      "creator": "AlgoTheOwl",
+      "standard": "arc69",
+      "size": 2817,
+      "volume_algo": 73770,
+      "url": "https://www.statto.xyz/collections/1172",
+      "wallets": [
+        "OWLETS3KHONGNL5V2WGRY7FLOUE7NGC3CXA7PY3PJZXSXMBMFICGBUJGQA"
+      ]
+    },
+    {
+      "statto_id": 10496,
+      "name": "Lighthouse Keepers inc.",
+      "creator": "Chrizzle",
+      "standard": "arc69",
+      "size": 2822,
+      "volume_algo": 72289,
+      "url": "https://www.statto.xyz/collections/10496",
+      "wallets": [
+        "3T6QSOJ4MO4A6IHTK7CGMZ2KPZ4DGLPIUQNRP7YH2XVQOCBIETRLCYUJ3A",
+        "QYUY7RD4S4DLVMIUZHOOYL36YFRQQ7B5B4QX74IKY3GQAXWJJRXNZLBCCQ",
+        "UIDJEPSK3CACDIPKWIONDMGG4DUDI6E2VMGRI3N4K7BLQETEMFCDGTONVY"
+      ]
+    },
+    {
+      "statto_id": 331,
+      "name": "The Algo Punks",
+      "creator": "iam_p2",
+      "standard": "arc69",
+      "size": 190,
+      "volume_algo": 71142,
+      "url": "https://www.statto.xyz/collections/331",
+      "wallets": [
+        "BB4O2OLWVSBPQAFJK6OMBQYSR5I66HH3GJLMOHILQXBJ7CR3ACPAKLITIU"
+      ]
+    },
+    {
+      "statto_id": 243,
+      "name": "Algohyaenaa Clan",
+      "creator": "Algohyaenaa",
+      "standard": "arc69",
+      "size": 248,
+      "volume_algo": 70979,
+      "url": "https://www.statto.xyz/collections/243",
+      "wallets": [
+        "FSYE77DSN7IAS6J4JVP7GBJUAE4YKRPYBWELSWNBKDJOKCF6OZKK7QVFOM"
+      ]
+    },
+    {
+      "statto_id": 10646,
+      "name": "Blopku Creatures",
+      "creator": "Blopku Creatures",
+      "standard": "arc19",
+      "size": 2066,
+      "volume_algo": 70058,
+      "url": "https://www.statto.xyz/collections/10646",
+      "wallets": [
+        "KRYOXCRWHAFTUVS7JVMYRNNPLREGPRURZGBBFT2I4OXB7ES4GCDYTKENJE"
+      ]
+    },
+    {
+      "statto_id": 2130,
+      "name": "Metapunks",
+      "creator": "MetaLabs",
+      "standard": "arc69",
+      "size": 2590,
+      "volume_algo": 69699,
+      "url": "https://www.statto.xyz/collections/2130",
+      "wallets": [
+        "METASWXOZB3CFFNWD6BDWU7CG5E42HNWFJZMM6IWR7MCT4P7NDW6755IMM",
+        "METAGLOPQRWQFZVA5Q2CFSVXEBPGWW4AUHZTC6B2ZQ6UQW24PS5JAMLQSY",
+        "METAGTX4BELE3WVMF5GUOYZMCDYFMDEKBWBP6VLDF6AKTNFWJSGKUFDAYU",
+        "METAXICV6YZTL2ZLJP54FWOKIGBB3BUHIOK6HPKUXMGSRY6TG6WBDBMIAM",
+        "METALYGAUOJ4OXKSY43W5STPJFIVPOFLIZMHOAHN4B4EGDHRXYYQR2EKBA",
+        "METALTXMSHRZK5R7QY4EUJBYWQZKSCRD35PJYEW4YKBIU4T7I7KU7VAE5I",
+        "METAS65TXN34Y3Y7UVKPNRAUHYCI5IZ2T6QRR7DKUK5TKKXOTFCK2PRKDE",
+        "META2B53NHFPA7RME3IBYUXMWZSB4RQ45WA24FCK7F4HPLBHRVYWHYQLMY",
+        "META3JN7754ZSKQMUF6ERC257Y7EQYFBCLCIQ4UXZED7IRJ57KUIZARN7E",
+        "META4CCJJB3OJAOOTGZDMCRK7CB7WS673RNZOFWLAX5JNAQ3XPL6V5ZH74"
+      ]
+    },
+    {
+      "statto_id": 1546,
+      "name": "Breezy Beaver Tribe",
+      "creator": "KNG.algo",
+      "standard": "arc69",
+      "size": 2258,
+      "volume_algo": 69669,
+      "url": "https://www.statto.xyz/collections/1546",
+      "wallets": [
+        "QPXO7WASOG52K5LQ6UVA4R3ZWEBAZ3QEF6YJOICEGW3WVICY52FYVS7J6Y"
+      ]
+    },
+    {
+      "statto_id": 1247,
+      "name": "AlgoSkulls",
+      "creator": "AlgoSeas",
+      "standard": "arc19",
+      "size": 3659,
+      "volume_algo": 69340,
+      "url": "https://www.statto.xyz/collections/1247",
+      "wallets": [
+        "SN4MXYSOO5VSSLOBRWXT3ZCFULJM2I6XGCBY257EJMF5BHU5POCHV4HLMA"
+      ]
+    },
+    {
+      "statto_id": 1648,
+      "name": "SavageSharks",
+      "creator": "_AquaKish",
+      "standard": "arc19",
+      "size": 2048,
+      "volume_algo": 69209,
+      "url": "https://www.statto.xyz/collections/1648",
+      "wallets": [
+        "SHARKIC2VJA5IVZJDS5M2QE3QB5DPU6CTPASQ254XNLMQFTCFDWYISLDDU"
+      ]
+    },
+    {
+      "statto_id": 10498,
+      "name": "Doofy",
+      "creator": "ItsBuddyman",
+      "standard": "arc69",
+      "size": 537,
+      "volume_algo": 69119,
+      "url": "https://www.statto.xyz/collections/10498",
+      "wallets": [
+        "QTZS73C5IW2LF76EPTD6G5MVCXYKS5WD3AQI2WOMQ3TXEZWFYIR3VJOAEI",
+        "NIQSYSUHA7BW7CVC5HNRJOHFZHJYSAFA6JMLJJD4LV4S4CODGPUUX6HOCA"
+      ]
+    },
+    {
+      "statto_id": 1678,
+      "name": "EXA Lootbox",
+      "creator": "EXA Market",
+      "standard": "arc19",
+      "size": 5,
+      "volume_algo": 69076,
+      "url": "https://www.statto.xyz/collections/1678",
+      "wallets": [
+        "EXA42WJF36XWLZBTLJOVKOIOEXNL2QYHCT3HEJMFQKAAJLXAKPHXKGRLTU"
+      ]
+    },
+    {
+      "statto_id": 2059,
+      "name": "EncryptedPunks",
+      "creator": "EncryptedPunks",
+      "standard": null,
+      "size": 8227,
+      "volume_algo": 68243,
+      "url": "https://www.statto.xyz/collections/2059",
+      "wallets": [
+        "77DQQ2BFV66CF6KNIHRUL7E7PQ3SFLQGC3LZG2C2245FDLIPEUAOISQFUQ",
+        "4QTOLRCHQDMKUQG7WBOPJEG7CTJF4DSSLZA7WJBT2TWVXFHKX3CNSO3VWY",
+        "4SNR2RLHRZJZC3WJ2UMJUQE66ZWI3UDVWGRH3BBU3C54UOVR5VC3ZASEZQ",
+        "YOHK6WHXS7QU4MLCHTV5S774PJOXZKJ4D6LZPLHNTOGDSNJSIIJ2AFZCJI",
+        "N2NOGRN34SUNNHPYRHPK562KKV43AKZF2TEZCFSSLXABAQVTPJFYAMD53M"
+      ]
+    },
+    {
+      "statto_id": 732,
+      "name": "Algomonz",
+      "creator": "Cosmo",
+      "standard": "arc69",
+      "size": 733,
+      "volume_algo": 67672,
+      "url": "https://www.statto.xyz/collections/732",
+      "wallets": [
+        "6HXK57TIWF7JXJ647RC77W2UL5ZMZJJMKKTRFXZVB4REN2ECPMN52AJSJQ"
+      ]
+    },
+    {
+      "statto_id": 1179,
+      "name": "Folksy Guys",
+      "creator": "Folks Lab",
+      "standard": "arc69",
+      "size": 2039,
+      "volume_algo": 67572,
+      "url": "https://www.statto.xyz/collections/1179",
+      "wallets": [
+        "2RBO736OEFSGFOKPZXDPFXZV7BUKC7525EHBVB7IG4AURNTT5QDQKIG7H4"
+      ]
+    },
+    {
+      "statto_id": 1716,
+      "name": "RaptorEYE 2",
+      "creator": "Crismart",
+      "standard": "arc69",
+      "size": 778,
+      "volume_algo": 67467,
+      "url": "https://www.statto.xyz/collections/1716",
+      "wallets": [
+        "5EIFWC25ABTARJL3G4PFPPJVYLR4OIUX3NYTUDSEGW4UFKJY4KMFXOGBPE"
+      ]
+    },
+    {
+      "statto_id": 19130,
+      "name": "Algorand Casino Chips Raffle",
+      "creator": "Algorand Casino Autostake",
+      "standard": "arc69",
+      "size": 2,
+      "volume_algo": 66957,
+      "url": "https://www.statto.xyz/collections/19130",
+      "wallets": [
+        "QBRTHOMWBBJJP7FGSECS27BMRQPK6UKCV6MPFZCSRIE7BMWOSSXHDVXZ34"
+      ]
+    },
+    {
+      "statto_id": 1583,
+      "name": "8-Bit Cones",
+      "creator": "MoonAlgo",
+      "standard": "arc69",
+      "size": 2413,
+      "volume_algo": 65472,
+      "url": "https://www.statto.xyz/collections/1583",
+      "wallets": [
+        "CONEZ362OXBZTZJNAZVPME4JNH77TAZ74LAJGSIEKYISOX3DH5MVYAQUF4"
+      ]
+    },
+    {
+      "statto_id": 10059,
+      "name": "AlgoFox Gen.2",
+      "creator": "CaptainCREW",
+      "standard": "arc69",
+      "size": 674,
+      "volume_algo": 64949,
+      "url": "https://www.statto.xyz/collections/10059",
+      "wallets": [
+        "5RMU77CDZMYB6CGEAZK5K3VBYCPUSNEFP2WZSS3JA5EXQE5GR3JDN3LUCE"
+      ]
+    },
+    {
+      "statto_id": 11,
+      "name": "Dragon Embryo",
+      "creator": "AiiZ GenXV",
+      "standard": "arc69",
+      "size": 287,
+      "volume_algo": 64944,
+      "url": "https://www.statto.xyz/collections/11",
+      "wallets": [
+        "X4QZGV75BAPUAXDZ5RUNR2RHAJJAVTL7XPI6RSAUH3JPQLAMJVEG22U4AA",
+        "DRGNV2273LORXQBSOWVSTHAQRI6AB5YQJ7RTZL4WLZBI6MGBWIF7CGXOBE"
+      ]
+    },
+    {
+      "statto_id": 19012,
+      "name": "Bwombus",
+      "creator": "Bwombus",
+      "standard": "arc19",
+      "size": 1633,
+      "volume_algo": 64025,
+      "url": "https://www.statto.xyz/collections/19012",
+      "wallets": [
+        "RMKONIQH26QX552PAEJ7BKK2RZKZWYAJ6CZP5BMFD5U2GZEB4VMZXPPQJU"
+      ]
+    },
+    {
+      "statto_id": 1621,
+      "name": "AlgoRaccoon",
+      "creator": "AlgoRaccoon",
+      "standard": "arc69",
+      "size": 2048,
+      "volume_algo": 63374,
+      "url": "https://www.statto.xyz/collections/1621",
+      "wallets": [
+        "6CNV3Q2CZM75OCVOCI32MVFCTL3ZY6ZXUKQBCVPE4NXMPMQQBCXHWUAD7M"
+      ]
+    },
+    {
+      "statto_id": 903,
+      "name": "GOON SQUAD ELITE",
+      "creator": "GOON SQUAD",
+      "standard": "arc69",
+      "size": 4519,
+      "volume_algo": 63078,
+      "url": "https://www.statto.xyz/collections/903",
+      "wallets": [
+        "ELITE5DOIEAQLXBHQ6QJJLBTMD7TMZI2AEX6BIAPOZC6JNHX3NRF57VQJE"
+      ]
+    },
+    {
+      "statto_id": 738,
+      "name": "Pixel Gals",
+      "creator": "PixTrate",
+      "standard": "arc69",
+      "size": 1021,
+      "volume_algo": 62402,
+      "url": "https://www.statto.xyz/collections/738",
+      "wallets": [
+        "QB4FJS7OF5AIBDJOZMPIOPO3OWCBY6HICUUUQTXVU6TVXIG6JOPZJTRBRQ"
+      ]
+    },
+    {
+      "statto_id": 527,
+      "name": "AlgoWeirdo",
+      "creator": "AlgoWeirdo",
+      "standard": "arc69",
+      "size": 222,
+      "volume_algo": 62149,
+      "url": "https://www.statto.xyz/collections/527",
+      "wallets": [
+        "VFO4BN2O5NYIW3ZGBHU5R4HZTHO4UY52S7C5GOUOJXAHP725XDH4EOEZB4"
+      ]
+    },
+    {
+      "statto_id": 19134,
+      "name": "EXA Redeemable Prizes",
+      "creator": "EXA Market",
+      "standard": "arc19",
+      "size": 24,
+      "volume_algo": 61932,
+      "url": "https://www.statto.xyz/collections/19134",
+      "wallets": [
+        "232VIDSFUKLONJDMTLSQMW2XHGHJHJFNU7VQHNSAJ7HN6LDMLUS47OGA2I"
+      ]
+    },
+    {
+      "statto_id": 547,
+      "name": "lundis",
+      "creator": "Monsti",
+      "standard": "arc69",
+      "size": 980,
+      "volume_algo": 61484,
+      "url": "https://www.statto.xyz/collections/547",
+      "wallets": [
+        "PFDZQWMRT2KTJTB3VUGDOILNCNSB63ILZL4XMBHYECBOV24LGTID4YRFPM",
+        "7PVEEP2CS77VJEYZGW2IIGZ63P5CO557XRNKBRPTIREKLET7A4G62W4CQA",
+        "TXZ3AKZLIKNNT3OBQOMTSYWC7AK7CIVSZZIDCSTONXNTX44LQIRU6ELFDA"
+      ]
+    },
+    {
+      "statto_id": 1613,
+      "name": "SeaGods",
+      "creator": "Cousteau",
+      "standard": "arc69",
+      "size": 86,
+      "volume_algo": 61088,
+      "url": "https://www.statto.xyz/collections/1613",
+      "wallets": [
+        "YRBKG74MVJUVFR7BKOMA4YNCAG4L3BJVOVIP7QMDPOVOJBGCLXZHSJPGRY"
+      ]
+    },
+    {
+      "statto_id": 590,
+      "name": "APPs - Awesome Profile Pics",
+      "creator": "APPs",
+      "standard": "arc69",
+      "size": 107,
+      "volume_algo": 60558,
+      "url": "https://www.statto.xyz/collections/590",
+      "wallets": [
+        "APPS6P4CEXCIYI25BNDO46QSNIVVBIYR7SS5BNUZIMMTFW6GNS7UKXVAGM"
+      ]
+    },
+    {
+      "statto_id": 1573,
+      "name": "Gorcian Traits",
+      "creator": "Sicarra",
+      "standard": "arc19",
+      "size": 162,
+      "volume_algo": 60077,
+      "url": "https://www.statto.xyz/collections/1573",
+      "wallets": [
+        "RTHJKSCR2A35X6OUCHCFHKMNDD5CLF4QPRENGMYKE423SYRKQ6H2B55IZQ"
+      ]
+    },
+    {
+      "statto_id": 10616,
+      "name": "ABC",
+      "creator": "Gekofam",
+      "standard": "arc19",
+      "size": 3333,
+      "volume_algo": 59588,
+      "url": "https://www.statto.xyz/collections/10616",
+      "wallets": [
+        "BLFXYTDK3LMMO6UBBFPIKDUXNRHKIA2CJMJHHTYSEHNCOEF3RCFHHGZ3ZI"
+      ]
+    },
+    {
+      "statto_id": 1117,
+      "name": "Lil Freaks",
+      "creator": "Freaky",
+      "standard": "arc69",
+      "size": 888,
+      "volume_algo": 59503,
+      "url": "https://www.statto.xyz/collections/1117",
+      "wallets": [
+        "A3WJ5RUSSJ2F3H36DYR2OTZ4OEVIKSY5WS7UFPTJHELB6PRKFTJX7T22BE"
+      ]
+    },
+    {
+      "statto_id": 1957,
+      "name": "Spawnlings",
+      "creator": "spawnlings.algo",
+      "standard": "arc69",
+      "size": 2222,
+      "volume_algo": 59478,
+      "url": "https://www.statto.xyz/collections/1957",
+      "wallets": [
+        "SQ4GCPJCWKJBDICLEXOHUMBENEQ3LH6PKRSOOAVFR3KE7MUJN2BJXAOXNA"
+      ]
+    },
+    {
+      "statto_id": 18979,
+      "name": "PennyCrayonNFTs",
+      "creator": "Penny Crayon Art",
+      "standard": "arc69",
+      "size": 564,
+      "volume_algo": 59437,
+      "url": "https://www.statto.xyz/collections/18979",
+      "wallets": [
+        "PNNYRVNZMJ2BTG5X6CGKKEGSRVS6FRZF57W2ZEUQZ6J3TV4LCCYYKERY7U",
+        "4RIYZKDF7CZRZZGLJBGKA7HFMJMYW3PDWB7HP7MHN2PC6X5V5HLAJLEHXY"
+      ]
+    },
+    {
+      "statto_id": 1004,
+      "name": "METACORVUS",
+      "creator": "CorvusNFT",
+      "standard": "arc69",
+      "size": 371,
+      "volume_algo": 59158,
+      "url": "https://www.statto.xyz/collections/1004",
+      "wallets": [
+        "GMGFGL3Y3MPCIPDOYHCYKCK74IEKOF76RBH44IFQPIYVNY6OX3E5FCVFWY"
+      ]
+    },
+    {
+      "statto_id": 156,
+      "name": "CheekyRodent",
+      "creator": "CheekyRodent",
+      "standard": null,
+      "size": 250,
+      "volume_algo": 58968,
+      "url": "https://www.statto.xyz/collections/156",
+      "wallets": [
+        "COFKCNEDXDHYMQOC6DCG2P64X6OGF3TPQKBFTQKYTBY4CEWGW4X7LEPWVQ"
+      ]
+    },
+    {
+      "statto_id": 9904,
+      "name": "Bullish Bulls",
+      "creator": "Beargorand",
+      "standard": "arc69",
+      "size": 888,
+      "volume_algo": 58635,
+      "url": "https://www.statto.xyz/collections/9904",
+      "wallets": [
+        "FC6NUXO5DQSOOKFN4FTDP5XWFFJZTPDQ33FQDDF6AJ4GATT6TVBQMUMSSY"
+      ]
+    },
+    {
+      "statto_id": 1597,
+      "name": "Billy Big Beak Mis Collection",
+      "creator": "Scott Marin /Axiom",
+      "standard": "arc69",
+      "size": 411,
+      "volume_algo": 58484,
+      "url": "https://www.statto.xyz/collections/1597",
+      "wallets": [
+        "RQV22LPEXPLZZOJUBRV4ECYDEFWPJQWOWZ44L2SSCMZ63YTLE3SNQ6SPXQ"
+      ]
+    },
+    {
+      "statto_id": 10115,
+      "name": "Premium Billy",
+      "creator": "Scott Marin",
+      "standard": "arc69",
+      "size": 578,
+      "volume_algo": 57748,
+      "url": "https://www.statto.xyz/collections/10115",
+      "wallets": [
+        "3HOF4YRB7IMFUPOSKHCTLJ44JXCBJ7BKDALXXSQMKQJONKKICO2AVX4XKM"
+      ]
+    },
+    {
+      "statto_id": 10598,
+      "name": "CRAZY CRITTERS - FISH",
+      "creator": "crazycritters.algo",
+      "standard": "arc19",
+      "size": 750,
+      "volume_algo": 57727,
+      "url": "https://www.statto.xyz/collections/10598",
+      "wallets": [
+        "RJ66L5KUNVJKE2GGDAOWMA6ENLHXRPKYXCVAQUS4OWHQJH44VCVKOQFNME"
+      ]
+    },
+    {
+      "statto_id": 1538,
+      "name": "Football TigerChi",
+      "creator": "Yangyang x 1circle",
+      "standard": "arc69",
+      "size": 2022,
+      "volume_algo": 57568,
+      "url": "https://www.statto.xyz/collections/1538",
+      "wallets": [
+        "QTSIQQV3Z3NAZIN4DFVSNIQRCZDY72ANEBJFVKAM2SPY6UAAA5QWFUHICY"
+      ]
+    },
+    {
+      "statto_id": 10026,
+      "name": "Pack Collars",
+      "creator": "Jorge",
+      "standard": "arc69",
+      "size": 14,
+      "volume_algo": 57326,
+      "url": "https://www.statto.xyz/collections/10026",
+      "wallets": [
+        "VNXIGXB46LGFEYWTLGKXQ3QDULXGYOEJIXKEH6YZHQK4W2PSVRGI2LFJ5M"
+      ]
+    },
+    {
+      "statto_id": 44,
+      "name": "Crypto Squirrel Association",
+      "creator": "Algo Squirrel and Gurkan",
+      "standard": "arc69",
+      "size": 366,
+      "volume_algo": 57055,
+      "url": "https://www.statto.xyz/collections/44",
+      "wallets": [
+        "ACORNOX3WJKR2GX63IJGPC2MV6E7GRNBBEE22BXQ6H7HFMEXLUL3RSEBLY"
+      ]
+    },
+    {
+      "statto_id": 10137,
+      "name": "High Hogs",
+      "creator": "NFTrade",
+      "standard": null,
+      "size": 182,
+      "volume_algo": 57043,
+      "url": "https://www.statto.xyz/collections/10137",
+      "wallets": [
+        "YZEDY575NGDQPBQT3FD5C6S56DFNNICIGN32X2GI6AC63MVOPZMWVOZY7Y"
+      ]
+    },
+    {
+      "statto_id": 152,
+      "name": "KryptoNurd",
+      "creator": "KryptoNurd",
+      "standard": "arc69",
+      "size": 161,
+      "volume_algo": 56627,
+      "url": "https://www.statto.xyz/collections/152",
+      "wallets": [
+        "KNURDUNQR5XEKTUGCHKPOFDJ76METNMWIUVWQPMTHYM66EPUBJTDKS463A"
+      ]
+    },
+    {
+      "statto_id": 1090,
+      "name": "AirBlocks",
+      "creator": "Charvel",
+      "standard": "arc69",
+      "size": 10004,
+      "volume_algo": 56394,
+      "url": "https://www.statto.xyz/collections/1090",
+      "wallets": [
+        "EJX27KM3PLKO2RLWBNADRMDAEXFF2VNM6AJCOSLAPY6WLUSY3K6POHOLFE"
+      ]
+    },
+    {
+      "statto_id": 1552,
+      "name": "DragonFi Alpha Dragons",
+      "creator": "DragonFi",
+      "standard": "arc69",
+      "size": 51,
+      "volume_algo": 56130,
+      "url": "https://www.statto.xyz/collections/1552",
+      "wallets": [
+        "SUHMTUZJHLCQT7PON5GB4UTGPGZYOCHABRPGDZ2S6J3XW4ZMSM5EYXSFNY"
+      ]
+    },
+    {
+      "statto_id": 1048,
+      "name": "roomofhan",
+      "creator": "room of HAN",
+      "standard": "arc19",
+      "size": 559,
+      "volume_algo": 56071,
+      "url": "https://www.statto.xyz/collections/1048",
+      "wallets": [
+        "Z6TJQQXRXCADCSJZ4H754PK7KZOALCA2IYREFAKADARAHSSVYVGJHDCDQE"
+      ]
+    },
+    {
+      "statto_id": 18858,
+      "name": "Mental Marvin: The Fork",
+      "creator": "Maars",
+      "standard": "arc19",
+      "size": 698,
+      "volume_algo": 56041,
+      "url": "https://www.statto.xyz/collections/18858",
+      "wallets": [
+        "GUNSVVITMQUVFQIFEC5FDGJCLSGJHJOJRWCSOFZLN5I727D7GOHNANDB4Y"
+      ]
+    },
+    {
+      "statto_id": 850,
+      "name": "TV Heads",
+      "creator": "Dan Daf",
+      "standard": "arc69",
+      "size": 331,
+      "volume_algo": 55389,
+      "url": "https://www.statto.xyz/collections/850",
+      "wallets": [
+        "CI7Z43A6KNOWHVUEDW6H2IHB3N7KSWPXDS3QN3VFCJY5RTHA4QD5ZIM7TQ"
+      ]
+    },
+    {
+      "statto_id": 871,
+      "name": "MetaEngineers",
+      "creator": "Algorillas",
+      "standard": "arc69",
+      "size": 118,
+      "volume_algo": 55364,
+      "url": "https://www.statto.xyz/collections/871",
+      "wallets": [
+        "DTD2NBMU6VB2DVMRDEBTNTWVKATYOM5BN5Q26JRMKF5HTORLJ3U3ISYQDI"
+      ]
+    },
+    {
+      "statto_id": 151,
+      "name": "AlgoWorld",
+      "creator": "AlgoWorld team",
+      "standard": null,
+      "size": 1541,
+      "volume_algo": 54900,
+      "url": "https://www.statto.xyz/collections/151",
+      "wallets": [
+        "SXZC6IQBZNPZCOI3JR2Z7GHOHCZ2UFRH2547QDZBJ6BPIMVEJZMPZLJKWU",
+        "4SP2YJCEFOGHEXJDJU73TVVG3KG4WVQC7KI55CZTGNZZL6OE52ROJ7QRLY"
+      ]
+    },
+    {
+      "statto_id": 2789,
+      "name": "Sigh!",
+      "creator": "Keji & Sigh",
+      "standard": "arc69",
+      "size": 237,
+      "volume_algo": 54642,
+      "url": "https://www.statto.xyz/collections/2789",
+      "wallets": [
+        "HUFKRZONQD5EEHDV4R6REQT5BONTYXOVUZUAPYTXHIM3T5CCBDF7MYA5OM",
+        "XARPON6J6DKSTK2HPWMJWGEZLUKYKCNGNKB64W7SYUPNWTAYSTAU5QBZIM"
+      ]
+    },
+    {
+      "statto_id": 9865,
+      "name": "Algo Spectacular Cats",
+      "creator": "Sevanya",
+      "standard": "arc69",
+      "size": 326,
+      "volume_algo": 54128,
+      "url": "https://www.statto.xyz/collections/9865",
+      "wallets": [
+        "SNUAAVKRAB7S3LRZDDJOOW77U6UVZU333BCBKWF6F6SQAF5IPVWEJKCXHI"
+      ]
+    },
+    {
+      "statto_id": 375,
+      "name": "TinyWhales",
+      "creator": "AlgoWhales",
+      "standard": "arc69",
+      "size": 2000,
+      "volume_algo": 54083,
+      "url": "https://www.statto.xyz/collections/375",
+      "wallets": [
+        "WALEJYNKT5LDSHBR43Y2PCDYCIUA4LQ4ZCMJ2MAYODLJG5YUVAAP4YX7UQ",
+        "WALEHCLT5GH4PXZAJHFAJIKTBOVOJVQCXXNIZAQICD27MGNWPDMV2TK3CI",
+        "WALEHTQCNBJ7JTIG5JREIIC3HMZVDYKMM5L6DHHMVKU4DOSLRQOBHO45PQ"
+      ]
+    },
+    {
+      "statto_id": 301,
+      "name": "Algoturtles",
+      "creator": "MrBababu - D - Chovy - ClaFace",
+      "standard": "arc69",
+      "size": 274,
+      "volume_algo": 53527,
+      "url": "https://www.statto.xyz/collections/301",
+      "wallets": [
+        "WUNSB3KTIQI7TUS7QB7IKKZZ47FEJNOUMXSIMTIFR55757P472MSUAVPRM",
+        "ZTYEWMHGKMW65XTNVX3DANULFSC625ZLIGG5MFV3AGFY5FXCQMMUFEEUVQ"
+      ]
+    },
+    {
+      "statto_id": 10035,
+      "name": "skuli pets",
+      "creator": "skuli",
+      "standard": "arc69",
+      "size": 1400,
+      "volume_algo": 53351,
+      "url": "https://www.statto.xyz/collections/10035",
+      "wallets": [
+        "PET5YTTKRQYHJJF6TW4HIQPBSFMGUAQDSXSXEVOKQSW2ITEYTTSSRZ5VPA"
+      ]
+    },
+    {
+      "statto_id": 907,
+      "name": "Trippy Dudes",
+      "creator": "Adnakelskij",
+      "standard": "arc69",
+      "size": 507,
+      "volume_algo": 52970,
+      "url": "https://www.statto.xyz/collections/907",
+      "wallets": [
+        "4QZDWRAI6WX35PTJFJV3N3IJ7WKLMDO6CZC6GC7EZGK4Q2XICYMNMTY3NA"
+      ]
+    },
+    {
+      "statto_id": 508,
+      "name": "DAFC - Dope AF Cats",
+      "creator": "Dope Cat",
+      "standard": "arc69",
+      "size": 866,
+      "volume_algo": 52434,
+      "url": "https://www.statto.xyz/collections/508",
+      "wallets": [
+        "DAFCFSH5IFPO4DWDUHHZFV6UESAJB4IJRZ3R4LXATMDHQ2FFIDEGXBBPHA"
+      ]
+    },
+    {
+      "statto_id": 172,
+      "name": "Bored Alien Squad",
+      "creator": "Bored Alien Squad",
+      "standard": "arc69",
+      "size": 266,
+      "volume_algo": 52164,
+      "url": "https://www.statto.xyz/collections/172",
+      "wallets": [
+        "BOREDO6HFSCNSEJHW53MDTBBWHBBCPOZPDVXQ5EIC4G66UIBEABHH75NXY"
+      ]
+    },
+    {
+      "statto_id": 494,
+      "name": "Reapers of Reaper Hills",
+      "creator": "Reaper Hills",
+      "standard": "arc69",
+      "size": 574,
+      "volume_algo": 51875,
+      "url": "https://www.statto.xyz/collections/494",
+      "wallets": [
+        "Y5VVEEHBJSV53NUG4CAHJ2CLFETAXSKYPEE63UG4W3QV3A7DSATQCAONSI",
+        "REAPDD5AI24EVYWSOX4NZESCWF5NNQYFZXSZNWIYFMC4UXNOLK3DWDRHME"
+      ]
+    },
+    {
+      "statto_id": 20023,
+      "name": "Baby Jay",
+      "standard": "arc19",
+      "size": 4096,
+      "volume_algo": 51311,
+      "url": "https://www.statto.xyz/collections/20023",
+      "wallets": [
+        "XYBBGDV4VRO3JI7OSWRTDEEKVJTKXW2SCPD6WK57FEBLCEN6RKIDIV2R4Y"
+      ]
+    },
+    {
+      "statto_id": 1669,
+      "name": "Chic Cheetahs",
+      "creator": "The DonkeyDAO Team",
+      "standard": "arc69",
+      "size": 369,
+      "volume_algo": 50872,
+      "url": "https://www.statto.xyz/collections/1669",
+      "wallets": [
+        "ARHGYXE5BU5HEBWJEYK5NDNO2QGRN6TAHZF37KVUQQVOTAYBQ7PT33THTY"
+      ]
+    },
+    {
+      "statto_id": 1395,
+      "name": "M.O.B",
+      "creator": "PI-oons",
+      "standard": "arc19",
+      "size": 3377,
+      "volume_algo": 49838,
+      "url": "https://www.statto.xyz/collections/1395",
+      "wallets": [
+        "MOBSIONWDYG2QVE6O7YZC7W5PED7QQ5QGDS4372KBSDK5MZPBJM3ZDB42M"
+      ]
+    },
+    {
+      "statto_id": 77,
+      "name": "Trinley's Many Figures",
+      "creator": "Matthias Trinley",
+      "standard": "arc69",
+      "size": 702,
+      "volume_algo": 49231,
+      "url": "https://www.statto.xyz/collections/77",
+      "wallets": [
+        "KLKLHRAT525BOEPR72XMBIPDK77AI52TF6QC5LGNV2J2J3SCUGKDJVLCX4"
+      ]
+    },
+    {
+      "statto_id": 20052,
+      "name": "Lumi Rogue Ankhs",
+      "creator": "Lumi Rogue",
+      "standard": "arc69",
+      "size": 1001,
+      "volume_algo": 9456,
+      "url": "https://www.statto.xyz/collections/20052",
+      "wallets": [
+        "LUMIWYDNAGSXEDVIGQTATT3UAJY2Y3YCWVFGLKPXCJTFPGTO5RUKIGIMBM"
+      ]
+    }
+  ]
+}

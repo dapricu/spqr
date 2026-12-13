@@ -42,8 +42,18 @@ export interface BudgetLimits {
 
 const DAY_MS = 86_400_000;
 
+/** Thrown instead of waiting for the next UTC day when the budget is spent and `failFast` is set. */
+export class BudgetSpentError extends Error {
+  constructor(readonly category: Category) {
+    super(`daily budget spent (${category})`);
+    this.name = 'BudgetSpentError';
+  }
+}
+
 export class Budget {
   private usage: Usage;
+  /** One-off runs (a hand-off fetch) set this: a spent budget throws BudgetSpentError instead of waiting for 00:00 UTC. */
+  failFast = false;
 
   constructor(
     private readonly db: DB,
@@ -142,6 +152,7 @@ export class Budget {
   async waitFor(cat: Category): Promise<void> {
     let warned = false;
     while (!this.allows(cat)) {
+      if (this.failFast) throw new BudgetSpentError(cat);
       if (!warned) {
         const u = this.current();
         log.warn(`budget: ${cat} paused`, { requests: u.requests, bytes: fmtBytes(u.bytes), capRequests: this.capRequests, capBytes: fmtBytes(this.capBytes) });

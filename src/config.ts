@@ -46,6 +46,12 @@ export interface Config {
   /** Scan the LogicSig stream (Falcon LogicSig template, delegated LogicSigs signed by a Falcon key)? */
   scanLogicSigs: boolean;
   exportEveryMinutes: number;
+  /** Pact's public API (the ASA list is Pact's verified tokens); 'off' uses config/assets.json alone. */
+  pactApi: string;
+  /** Haystack's API (market cap, TVL, holders and logos of the tokens); 'off' leaves market data out. */
+  haystackApi: string;
+  /** Its key: by default Haystack's public free-tier key (1,000 requests a day per address). */
+  haystackKey: string;
   publish: {
     enabled: boolean;
     /** e.g. git@github.com:owner/algorand-quantum-readiness.git */
@@ -80,6 +86,9 @@ export function loadConfig(): Config {
     followerPollSeconds: num('AQR_POLL_SECONDS', 60),
     scanLogicSigs: env('AQR_SCAN_LSIG', '1') !== '0',
     exportEveryMinutes: num('AQR_EXPORT_MINUTES', 60),
+    pactApi: env('AQR_PACT_API', 'https://api.pact.fi/api').replace(/\/$/, ''),
+    haystackApi: env('AQR_HAYSTACK_API', 'https://api.hay.app/api').replace(/\/$/, ''),
+    haystackKey: env('AQR_HAYSTACK_KEY', 'hay_pk_s5ltqlgh6i44npsb2m2qarpolc'),
     publish: {
       enabled: env('AQR_PUBLISH', '0') === '1',
       remote: env('AQR_PAGES_REMOTE', ''),

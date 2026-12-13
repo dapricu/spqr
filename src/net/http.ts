@@ -16,13 +16,32 @@ export interface RawResponse {
 
 const USER_AGENT = 'algorand-quantum-readiness/0.1 (open-source dashboard)';
 
-export function httpGet(url: string, timeoutMs = 60_000): Promise<RawResponse> {
+export interface RequestBody {
+  data: Uint8Array;
+  contentType: string;
+}
+
+export function httpGet(url: string, timeoutMs = 60_000, extraHeaders: Record<string, string> = {}): Promise<RawResponse> {
+  return httpSend('GET', url, undefined, timeoutMs, extraHeaders);
+}
+
+/** POST a body (algod's simulate and disassemble endpoints). */
+export function httpPost(url: string, body: RequestBody, timeoutMs = 60_000): Promise<RawResponse> {
+  return httpSend('POST', url, body, timeoutMs);
+}
+
+function httpSend(method: 'GET' | 'POST', url: string, body: RequestBody | undefined, timeoutMs: number, extraHeaders: Record<string, string> = {}): Promise<RawResponse> {
   const u = new URL(url);
   const req = u.protocol === 'http:' ? httpRequest : httpsRequest;
+  const headers: Record<string, string | number> = { 'accept-encoding': 'gzip', accept: 'application/json', 'user-agent': USER_AGENT, ...extraHeaders };
+  if (body) {
+    headers['content-type'] = body.contentType;
+    headers['content-length'] = body.data.length;
+  }
   return new Promise((resolve, reject) => {
     const r = req(
       u,
-      { method: 'GET', headers: { 'accept-encoding': 'gzip', accept: 'application/json', 'user-agent': USER_AGENT }, timeout: timeoutMs },
+      { method, headers, timeout: timeoutMs },
       (res) => {
         const chunks: Buffer[] = [];
         let wire = 0;
@@ -47,6 +66,6 @@ export function httpGet(url: string, timeoutMs = 60_000): Promise<RawResponse> {
     );
     r.on('timeout', () => r.destroy(new Error(`timeout after ${timeoutMs} ms`)));
     r.on('error', reject);
-    r.end();
+    r.end(body ? Buffer.from(body.data) : undefined);
   });
 }

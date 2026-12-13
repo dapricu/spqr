@@ -1,0 +1,49 @@
+# SPQR on the lumirogue.com server (/srv/spqr): the indexer and its static site, as their own compose project.
+# The host's Caddy (the Cabdell stack) does HTTPS for spqr.lumirogue.com and reaches the site on `spqr-edge`, a
+# network only the two share; the indexer is not on it, and the site has no route to anything else.
+#   /srv/spqr/build   the code (sent by deploy/ship.sh)
+#   /srv/spqr/aqr.env the settings (deploy/aqr.env.example; no secrets)
+#   /srv/spqr/var     the SQLite database (uid 1000)
+#   /srv/spqr/data    the exported JSON, CSV and og.png (uid 1000), served read-only by the site
+name: spqr
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  spqr:
+    <<: *hardening
+    build: { context: ./build, dockerfile: deploy/Dockerfile, target: indexer }
+    image: spqr:local
+    env_file: ./aqr.env
+    environment:
+      AQR_HOME: /app
+    volumes:
+      - ./var:/app/var
+      - ./data:/app/public/data
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    cpus: 0.5
+    # SIGTERM lets the jobs finish their current page and close the database
+    stop_grace_period: 90s
+
+  spqr-web:
+    <<: *hardening
+    build: { context: ./build, dockerfile: deploy/Dockerfile, target: web }
+    image: spqr-web:local
+    volumes:
+      - ./data:/srv/site/data:ro
+    tmpfs: [/data, /config]
+    mem_limit: 64m
+    networks: [spqr-edge]
+
+networks:
+  # made by the Cabdell stack's compose (its Caddy joins it); named, so that this project can find it
+  spqr-edge:
+    external: true

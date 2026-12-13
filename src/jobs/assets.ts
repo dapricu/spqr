@@ -1,23 +1,27 @@
 /**
- * ASA admin roles (refresher, daily) and holder counts (weekly, spare budget).
+ * ASA admin roles (refresher, daily) and holder counts (weekly).
+ * The list: Pact's verified tokens (src/sources/pact.ts), plus config/assets.json, which also names and groups the
+ * best-known ones and may declare their contracts.
  *   algod   GET /v2/assets/{id}                          roles, name, unit
- *   indexer GET /v2/accounts/{addr}?exclude=all          sig-type, auth-addr
- *   indexer GET /v2/accounts/{addr}/transactions         prove an application account
  *   indexer GET /v2/assets/{id}/balances                 holders (paged, capped)
+ * and src/jobs/facts.ts for who controls each role.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { falconLookup, getMeta, setMeta } from '../db.js';
-import { applicationAddress, isOffCurveAddress, ZERO_ADDRESS } from '../detect/index.js';
+import { getMeta, setMeta } from '../db.js';
 import { HttpError } from '../net/client.js';
-import { assetStatus, ROLES, roleStatus, type AddressFacts, type AssetStatus, type Role, type RoleStatus } from '../roles.js';
+import { pactTokens } from '../sources/pact.js';
+import { assetStatus, type AssetStatus, type Role, type RoleStatus } from '../roles.js';
 import type { DB } from '../db.js';
 import { utcDay } from '../log.js';
 import { log } from '../log.js';
 import type { JobContext } from './context.js';
+import { judgeRoles, newFactsContext, type AssetParamsLite } from './facts.js';
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
+/** Holder counts per refresher tick (every 5 minutes): about 4 hours for a first pass over 450 tokens. */
+const HOLDERS_PER_TICK = 8;
 
 export interface AssetConfigEntry {
   id: number;
@@ -25,6 +29,8 @@ export interface AssetConfigEntry {
   category: string;
   holders?: number;
   contracts?: Record<string, number>;
+  /** 'pact' or 'curated' (only in config/assets.json). */
+  source?: string;
 }
 
 export interface AssetsConfig {
@@ -40,135 +46,62 @@ export function loadAssetsConfig(dir: string): AssetsConfig {
   }
 }
 
+/** Pact's verified tokens, with the config's names and groups where it has them, then the config's own extras. */
+export function mergeUniverse(pact: { id: number; name: string; unit: string }[], curated: AssetConfigEntry[]): AssetConfigEntry[] {
+  const byId = new Map(curated.map((a) => [a.id, a]));
+  const pactIds = new Set(pact.map((p) => p.id));
+  return [
+    ...pact.map((p) => {
+      const c = byId.get(p.id);
+      return c ? { ...c, source: 'pact' } : { id: p.id, label: p.name || p.unit || `ASA ${p.id}`, category: '', source: 'pact' };
+    }),
+    ...curated.filter((c) => !pactIds.has(c.id)).map((c) => ({ ...c, source: 'curated' })),
+  ];
+}
+
 interface AlgodAsset {
   index: number;
-  params: { name?: string; 'unit-name'?: string; decimals: number; manager?: string; reserve?: string; freeze?: string; clawback?: string };
+  params: AssetParamsLite & { name?: string; 'unit-name'?: string; decimals: number };
 }
 
-interface IndexerAccount {
-  address: string;
-  'sig-type'?: string;
-  'auth-addr'?: string;
-}
-
-interface IndexerTxnLite {
-  'tx-type'?: string;
-  'application-transaction'?: { 'application-id'?: number };
-  'created-application-index'?: number;
-  'inner-txns'?: IndexerTxnLite[];
-}
-
-async function accountFacts(ctx: JobContext, address: string, isFalcon: (a: string) => boolean, contracts: Record<string, number>, depth = 0): Promise<AddressFacts> {
-  let acct: IndexerAccount | undefined;
-  try {
-    acct = (await ctx.client.get<{ account: IndexerAccount }>('indexer', `/v2/accounts/${address}`, { exclude: 'all' }, 'live')).account;
-  } catch (e) {
-    if (!(e instanceof HttpError && e.status === 404)) throw e;
-  }
-  const facts: AddressFacts = {
-    address,
-    exists: !!acct,
-    sigType: acct?.['sig-type'] ?? null,
-    authAddr: acct?.['auth-addr'] ?? null,
-    isFalcon: isFalcon(address),
-    offCurve: isOffCurveAddress(address),
-    appId: null,
-  };
-  // Prove an application account: from config (checked) or from recent app calls.
-  const declared = contracts[address];
-  if (declared !== undefined && applicationAddress(declared) === address) facts.appId = declared;
-  if (!facts.appId && !facts.sigType && !facts.authAddr && facts.exists) facts.appId = await findOwnApp(ctx, address);
-  if (facts.authAddr && depth === 0) {
-    facts.auth = await accountFacts(ctx, facts.authAddr, isFalcon, contracts, 1);
-    // The authoriser (often a multisig) may never send anything itself: read the
-    // signature on the account's own latest transaction authorised by it.
-    if (!facts.sigType) facts.sigType = await lastSigTypeVia(ctx, address, facts.authAddr);
-  }
-  return facts;
-}
-
-interface IndexerSigned {
-  sender: string;
-  'confirmed-round': number;
-  'auth-addr'?: string;
-  signature?: { sig?: string; multisig?: unknown; logicsig?: unknown; pqsig?: unknown };
-}
-
-/** Signature type of the latest transaction `address` sent with `authAddr` as authoriser. */
-async function lastSigTypeVia(ctx: JobContext, address: string, authAddr: string): Promise<string | null> {
-  try {
-    const page = await ctx.client.get<{ transactions: IndexerSigned[] }>('indexer', `/v2/accounts/${address}/transactions`, { limit: 50 }, 'live');
-    const mine = (page.transactions ?? [])
-      .filter((t) => t.sender === address && t['auth-addr'] === authAddr && t.signature)
-      .sort((a, b) => b['confirmed-round'] - a['confirmed-round'])[0];
-    const s = mine?.signature;
-    if (!s) return null;
-    return s.pqsig ? 'pqsig' : s.multisig ? 'msig' : s.logicsig ? 'lsig' : s.sig ? 'sig' : null;
-  } catch (e) {
-    if (!(e instanceof HttpError)) throw e;
-    return null;
-  }
-}
-
-/** Look through the address's latest transactions for an app whose escrow address it is. */
-async function findOwnApp(ctx: JobContext, address: string): Promise<number | null> {
-  try {
-    const page = await ctx.client.get<{ transactions: IndexerTxnLite[] }>('indexer', `/v2/accounts/${address}/transactions`, { limit: 25 }, 'live');
-    const ids = new Set<number>();
-    const walk = (t: IndexerTxnLite) => {
-      const id = t['application-transaction']?.['application-id'] || t['created-application-index'];
-      if (id) ids.add(id);
-      t['inner-txns']?.forEach(walk);
-    };
-    page.transactions?.forEach(walk);
-    for (const id of ids) if (applicationAddress(id) === address) return id;
-  } catch (e) {
-    if (!(e instanceof HttpError)) throw e;
-  }
-  return null;
-}
-
-/** Daily: every curated asset's roles and their statuses. */
+/** Daily: every tracked asset's roles and their statuses. */
 export async function refreshAssets(ctx: JobContext, force = false): Promise<void> {
   const conf = loadAssetsConfig(ctx.cfg.configDir);
-  if (!conf.assets.length) return;
   const last = Number(getMeta(ctx.db, 'assets_updated_at') ?? 0);
   if (!force && Date.now() - last < DAY) {
     await refreshHolders(ctx, conf);
     return;
   }
-  const isFalcon = falconLookup(ctx.db);
-  const factsCache = new Map<string, AddressFacts>();
-  const ids = conf.assets.map((a) => a.id);
-  for (const entry of conf.assets) {
+  const universe = mergeUniverse(await pactTokens(ctx.db, ctx.cfg.pactApi), conf.assets);
+  if (!universe.length) return;
+  const declared = Object.assign({}, ...conf.assets.map((a) => a.contracts ?? {})) as Record<string, number>;
+  const fc = newFactsContext(ctx, declared);
+  const kept: number[] = [];
+  let checked = 0;
+  for (const entry of universe) {
     if (ctx.stopping.stopped) return;
     let a: AlgodAsset;
     try {
       a = await ctx.client.get<AlgodAsset>('algod', `/v2/assets/${entry.id}`, {}, 'live');
     } catch (e) {
-      log.warn('assets: lookup failed', { id: entry.id, error: (e as Error).message });
+      // Destroyed since Pact listed it: it leaves the table.
+      if (!(e instanceof HttpError && e.status === 404)) log.warn('assets: lookup failed', { id: entry.id, error: (e as Error).message });
+      if (!(e instanceof HttpError && e.status === 404)) kept.push(entry.id);
       continue;
     }
+    kept.push(entry.id);
     const p = a.params;
-    const verdicts: { role: string; addr: string | null; status: string; detail: string }[] = [];
-    for (const role of ROLES) {
-      const addr = p[role] && p[role] !== ZERO_ADDRESS ? p[role]! : null;
-      let facts: AddressFacts | undefined;
-      if (addr) {
-        facts = factsCache.get(addr) ?? (await accountFacts(ctx, addr, isFalcon, entry.contracts ?? {}));
-        factsCache.set(addr, facts);
-      }
-      verdicts.push({ role, addr, ...roleStatus(addr, facts) });
-    }
+    const roles = await judgeRoles(ctx, fc, p);
     const round = Number(getMeta(ctx.db, 'indexer_round') ?? 0);
     ctx.db.transaction(() => {
       ctx.db
         .prepare(
-          `INSERT INTO assets(asset_id, label, category, name, unit, decimals, role_manager, role_reserve, role_freeze, role_clawback, updated_at, data_round)
-           VALUES (@id, @label, @category, @name, @unit, @decimals, @manager, @reserve, @freeze, @clawback, @now, @round)
+          `INSERT INTO assets(asset_id, label, category, name, unit, decimals, role_manager, role_reserve, role_freeze, role_clawback, updated_at, data_round, source)
+           VALUES (@id, @label, @category, @name, @unit, @decimals, @manager, @reserve, @freeze, @clawback, @now, @round, @source)
            ON CONFLICT(asset_id) DO UPDATE SET label=excluded.label, category=excluded.category, name=excluded.name, unit=excluded.unit,
              decimals=excluded.decimals, role_manager=excluded.role_manager, role_reserve=excluded.role_reserve,
-             role_freeze=excluded.role_freeze, role_clawback=excluded.role_clawback, updated_at=excluded.updated_at, data_round=excluded.data_round`,
+             role_freeze=excluded.role_freeze, role_clawback=excluded.role_clawback, updated_at=excluded.updated_at,
+             data_round=excluded.data_round, source=excluded.source`,
         )
         .run({
           id: entry.id,
@@ -183,37 +116,46 @@ export async function refreshAssets(ctx: JobContext, force = false): Promise<voi
           clawback: p.clawback ?? null,
           now: Date.now(),
           round,
+          source: entry.source ?? null,
         });
       const ins = ctx.db.prepare(
         'INSERT INTO role_status(asset_id, role, address, status, detail) VALUES (?, ?, ?, ?, ?) ON CONFLICT(asset_id, role) DO UPDATE SET address=excluded.address, status=excluded.status, detail=excluded.detail',
       );
-      for (const v of verdicts) ins.run(entry.id, v.role, v.addr, v.status, v.detail);
-      const roles = Object.fromEntries(verdicts.map((v) => [v.role, v.status])) as Record<Role, RoleStatus>;
-      recordAssetStatus(ctx.db, entry.id, assetStatus(roles), roles, round);
+      for (const [role, v] of Object.entries(roles)) ins.run(entry.id, role, v.address, v.status, v.detail);
+      const statuses = Object.fromEntries(Object.entries(roles).map(([r, v]) => [r, v.status])) as Record<Role, RoleStatus>;
+      recordAssetStatus(ctx.db, entry.id, assetStatus(statuses), statuses, round);
       if (entry.holders !== undefined) {
         ctx.db.prepare('UPDATE assets SET holders = ?, holders_capped = 0, holders_updated_at = ? WHERE asset_id = ?').run(entry.holders, Date.now(), entry.id);
       }
     })();
+    if (++checked % 50 === 0) log.info('assets: progress', { checked, of: universe.length });
   }
-  // Drop assets removed from the config.
-  const placeholders = ids.map(() => '?').join(',');
-  ctx.db.prepare(`DELETE FROM role_status WHERE asset_id NOT IN (${placeholders})`).run(...ids);
-  ctx.db.prepare(`DELETE FROM assets WHERE asset_id NOT IN (${placeholders})`).run(...ids);
+  // Drop assets no longer tracked (left Pact's list, removed from the config, or destroyed).
+  if (kept.length) {
+    const placeholders = kept.map(() => '?').join(',');
+    ctx.db.prepare(`DELETE FROM role_status WHERE asset_id NOT IN (${placeholders})`).run(...kept);
+    ctx.db.prepare(`DELETE FROM assets WHERE asset_id NOT IN (${placeholders})`).run(...kept);
+  }
   setMeta(ctx.db, 'assets_updated_at', Date.now());
-  log.info('assets: roles refreshed', { assets: conf.assets.length, addressesChecked: factsCache.size });
+  log.info('assets: roles refreshed', { assets: checked, addressesChecked: fc.facts.size, contracts: fc.verdicts.size });
   await refreshHolders(ctx, conf);
 }
 
-/** Weekly, from spare budget: holders with a non-zero balance (capped pages, shown as "≥"). */
+/** Weekly: holders with a non-zero balance (capped pages, shown as "≥"); a few assets per tick. */
 async function refreshHolders(ctx: JobContext, conf: AssetsConfig): Promise<void> {
   const maxPages = conf.holders_max_pages ?? 50;
+  const fixed = new Set(conf.assets.filter((a) => a.holders !== undefined).map((a) => a.id));
+  // Haystack already counts holders for the tokens it knows (src/sources/haystack.ts): no need to page through them.
+  for (const r of ctx.db.prepare('SELECT asset_id, data FROM asset_market WHERE updated_at > ?').all(Date.now() - WEEK) as { asset_id: number; data: string }[]) {
+    if ((JSON.parse(r.data) as { holders: number | null }).holders !== null) fixed.add(r.asset_id);
+  }
   const due = ctx.db
-    .prepare('SELECT asset_id FROM assets WHERE holders_updated_at IS NULL OR holders_updated_at < ? ORDER BY holders_updated_at IS NOT NULL, holders_updated_at LIMIT 1')
-    .all(Date.now() - WEEK) as { asset_id: number }[];
+    .prepare('SELECT asset_id FROM assets WHERE holders_updated_at IS NULL OR holders_updated_at < ? ORDER BY holders_updated_at IS NOT NULL, holders_updated_at LIMIT ?')
+    .all(Date.now() - WEEK, HOLDERS_PER_TICK + fixed.size) as { asset_id: number }[];
+  let done = 0;
   for (const { asset_id } of due) {
-    const entry = conf.assets.find((a) => a.id === asset_id);
-    if (!entry || entry.holders !== undefined) continue;
-    if (!ctx.client.budget.allows('backfill')) return;
+    if (fixed.has(asset_id)) continue;
+    if (done++ >= HOLDERS_PER_TICK || ctx.stopping.stopped) return;
     let count = 0;
     let pages = 0;
     let next: string | undefined;
@@ -222,7 +164,7 @@ async function refreshHolders(ctx: JobContext, conf: AssetsConfig): Promise<void
         'indexer',
         `/v2/assets/${asset_id}/balances`,
         { 'currency-greater-than': 0, limit: 1000, next },
-        'backfill',
+        'live',
       );
       count += page.balances?.length ?? 0;
       pages++;
@@ -230,7 +172,7 @@ async function refreshHolders(ctx: JobContext, conf: AssetsConfig): Promise<void
     } while (next && pages < maxPages && !ctx.stopping.stopped);
     const capped = next ? 1 : 0;
     ctx.db.prepare('UPDATE assets SET holders = ?, holders_capped = ?, holders_updated_at = ? WHERE asset_id = ?').run(count, capped, Date.now(), asset_id);
-    log.info('assets: holders counted', { asset: asset_id, holders: count, capped: !!capped, pages });
+    if (pages > 5) log.info('assets: holders counted', { asset: asset_id, holders: count, capped: !!capped, pages });
   }
 }
 

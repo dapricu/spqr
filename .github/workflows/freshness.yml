@@ -55,7 +55,7 @@ jobs:
               if [ "$age_h" -lt 0 ]; then why="could not be read"; else why="is ${age_h} hours old (last update $generated)"; fi
               gh issue create --repo "$REPO" --label "$LABEL" \
                 --title "Published data is stale" \
-                --body "The site's summary.json $why. The indexer on the server has probably stopped: check \`journalctl -u aqr\` on the server. This issue closes itself when fresh data is published."
+                --body "The site's summary.json $why. The indexer on the server has probably stopped: on the server, check \`cd /srv/spqr && docker compose ps\` and \`docker compose logs --tail 50 spqr\`. This issue closes itself when fresh data is published."
             else
               echo "Issue #$open already open"
             fi

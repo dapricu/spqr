@@ -1,6 +1,7 @@
-/** assets.json: curated ASAs with role statuses and an overall status. */
+/** assets.json: tracked ASAs (Pact's verified tokens and the config's) with role statuses and an overall status. */
 import type { DB } from '../db.js';
 import { assetStatus, ROLES, type Role, type RoleStatus } from '../roles.js';
+import { countedCap, credibleCap, loadMarket } from '../sources/haystack.js';
 
 interface AssetRow {
   asset_id: number;
@@ -11,6 +12,7 @@ interface AssetRow {
   holders: number | null;
   holders_capped: number;
   updated_at: number | null;
+  source: string | null;
 }
 
 /** `order`: asset ids in curated (config) order; others follow by id. */
@@ -20,6 +22,7 @@ export function assetsExport(db: DB, order: number[] = []) {
     return i < 0 ? order.length + id : i;
   };
   const rows = (db.prepare('SELECT * FROM assets').all() as AssetRow[]).sort((a, b) => rank(a.asset_id) - rank(b.asset_id));
+  const market = loadMarket(db);
   const roleRows = db.prepare('SELECT asset_id, role, address, status, detail FROM role_status').all() as {
     asset_id: number;
     role: Role;
@@ -49,8 +52,10 @@ export function assetsExport(db: DB, order: number[] = []) {
       name: a.name,
       unit: a.unit,
       category: a.category,
-      holders: a.holders,
-      holders_capped: !!a.holders_capped,
+      source: a.source ?? 'curated',
+      holders: market.get(a.asset_id)?.holders ?? a.holders,
+      holders_capped: market.get(a.asset_id)?.holders != null ? false : !!a.holders_capped,
+      market: market.has(a.asset_id) ? { ...market.get(a.asset_id)!, cap: credibleCap(market.get(a.asset_id)) } : null,
       roles,
       status,
       /** Day the current status was first recorded; null before the first daily check. */
@@ -77,7 +82,18 @@ export function assetsExport(db: DB, order: number[] = []) {
     totals: {
       tracked: assets.length,
       ready: assets.filter((a) => a.status === 'ready').length,
-      exposed: assets.filter((a) => a.roles.manager.status === 'ed25519' || a.roles.clawback.status === 'ed25519').length,
+      exposed: assets.filter((a) => ['ed25519', 'open'].includes(a.roles.manager.status) || ['ed25519', 'open'].includes(a.roles.clawback.status)).length,
+      check_contract: assets.filter((a) => a.status === 'check_contract').length,
+      from_pact: assets.filter((a) => a.source === 'pact').length,
+      /** Market cap in USD (Haystack; thin or flagged prices left out), by status. */
+      value_usd: (() => {
+        const sum = (f: (a: (typeof assets)[number]) => boolean) => Math.round(assets.filter(f).reduce((n, a) => n + countedCap(a.market ?? undefined), 0));
+        return {
+          tracked: sum(() => true),
+          ready: sum((a) => a.status === 'ready'),
+          exposed: sum((a) => a.status === 'exposed' || a.status === 'partial'),
+        };
+      })(),
     },
   };
 }

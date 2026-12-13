@@ -9,7 +9,6 @@
     { "id": 386192725, "label": "goBTC", "category": "wrapped" },
     { "id": 386195940, "label": "goETH", "category": "wrapped" },
     { "id": 1058926737, "label": "Wrapped BTC (bridged)", "category": "wrapped" },
-    { "id": 1221549217, "label": "Arbitrum (bridged)", "category": "wrapped" },
     { "id": 2320775407, "label": "Aramid VOI", "category": "wrapped" },
     { "id": 1241944285, "label": "Gold", "category": "real-world asset" },
     { "id": 793124631, "label": "gALGO", "category": "liquid staking" },

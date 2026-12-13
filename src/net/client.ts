@@ -4,7 +4,7 @@
  * failures), and is retried with exponential backoff. HTTP 429 honours
  * Retry-After.
  */
-import { httpGet } from './http.js';
+import { httpGet, httpPost, type RequestBody } from './http.js';
 import type { Budget, Category } from './budget.js';
 import type { RateLimiter } from './budget.js';
 import { log, sleep } from '../log.js';
@@ -48,6 +48,15 @@ export class NodelyClient {
   }
 
   async get<T>(service: Service, path: string, query: Query, cat: Category): Promise<T> {
+    return this.send<T>(service, path, query, cat);
+  }
+
+  /** POST (algod: /v2/transactions/simulate, /v2/teal/disassemble); counted and retried like a GET. */
+  async post<T>(service: Service, path: string, query: Query, body: RequestBody, cat: Category): Promise<T> {
+    return this.send<T>(service, path, query, cat, body);
+  }
+
+  private async send<T>(service: Service, path: string, query: Query, cat: Category, reqBody?: RequestBody): Promise<T> {
     const url = this.url(service, path, query);
     for (let attempt = 1; ; attempt++) {
       await this.budget.waitFor(cat);
@@ -56,7 +65,7 @@ export class NodelyClient {
       let retryAfterMs: number | undefined;
       let body = '';
       try {
-        const res = await httpGet(url);
+        const res = reqBody ? await httpPost(url, reqBody) : await httpGet(url);
         status = res.status;
         body = res.body.toString('utf8');
         const throttled = status === 429;

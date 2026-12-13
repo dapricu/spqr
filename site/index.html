@@ -3,22 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SPQR · Algorand Quantum Readiness</title>
-<meta name="description" content="How much of Algorand mainnet is controlled by post-quantum (Falcon) keys: accounts, ALGO, transactions and the admin keys of major ASAs.">
+<title>SPQR by lumirogue.algo · Algorand Quantum Readiness</title>
+<meta name="description" content="How much of Algorand mainnet is controlled by post-quantum (Falcon) keys: accounts, ALGO, transactions, the admin keys of Pact's verified tokens and the keys behind the top NFT collections.">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#8B1E1E">
 <meta name="author" content="lumirogue.algo">
 <link rel="canonical" href="https://spqr.lumirogue.com/">
 <!-- Link previews: __SITE_URL__ is replaced with AQR_SITE_URL when the site is published. -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="SPQR · Algorand Quantum Readiness">
+<meta property="og:title" content="SPQR by lumirogue.algo · Algorand Quantum Readiness">
 <meta property="og:description" content="How much of Algorand is controlled by post-quantum Falcon keys, updated hourly from mainnet.">
 <meta property="og:url" content="__SITE_URL__">
 <meta property="og:image" content="__SITE_URL__data/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="SPQR: share of ALGO controlled by Falcon keys, Falcon accounts, post-quantum transactions and ready ASAs.">
+<meta property="og:image:alt" content="SPQR: share of ALGO controlled by Falcon keys, Falcon accounts, post-quantum transactions and ready tokens.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23B0362E'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='serif' font-size='11' font-weight='700' fill='%23F5F0E6'%3ESPQR%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="./brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="./brand/favicon-64.png">
+<link rel="apple-touch-icon" href="./brand/apple-touch-icon.png">
 <script>
   // Theme before first paint: the visitor's choice, else the system setting.
   (function () {
@@ -31,39 +34,71 @@
 <script type="module" src="./src/main.ts"></script>
 </head>
 <body>
-<div class="page">
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><symbol id="r-falcon" viewBox="0 0 16 16"><path d="M8 1.6 13.4 3.6V8c0 3.2-2.3 5.5-5.4 6.4C4.9 13.5 2.6 11.2 2.6 8V3.6Z"/><circle cx="8" cy="5.6" r=".9" class="f"/><circle cx="5.9" cy="7.8" r=".9" class="f"/><circle cx="10.1" cy="7.8" r=".9" class="f"/><circle cx="8" cy="10" r=".9" class="f"/></symbol><symbol id="r-locked" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7.4" rx="1.6"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7"/><circle cx="8" cy="10.7" r=".9" class="f"/></symbol><symbol id="r-pointer" viewBox="0 0 16 16"><path d="M6.6 9.4 9.4 6.6M7.2 4.6l1-1a2.7 2.7 0 0 1 3.9 3.9l-1 1M8.8 11.4l-1 1a2.7 2.7 0 0 1-3.9-3.9l1-1"/></symbol><symbol id="r-empty" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" stroke-dasharray="2.2 2"/></symbol><symbol id="r-contract" viewBox="0 0 16 16"><path d="M4 1.8h5.6L12.6 4.8v9.4H4Z"/><path d="M9.4 1.8v3.2h3.2M6 8.4h4.6M6 11h4.6"/></symbol><symbol id="r-ed25519" viewBox="0 0 16 16"><circle cx="5" cy="8" r="2.9"/><path d="M7.9 8h6.4M12.2 8v2.6M14.3 8v2"/></symbol><symbol id="r-open" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7.4" rx="1.6"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5-.9"/></symbol><symbol id="r-unknown" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.7c-.5.3-.8.6-.8 1.2v.3"/><circle cx="8" cy="11.4" r=".7" class="f"/></symbol><symbol id="r-mixed" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12Z" class="f"/></symbol><symbol id="s-ready" viewBox="0 0 16 16"><path d="M3.2 8.6 6.6 12 12.8 4.4"/></symbol><symbol id="s-exposed" viewBox="0 0 16 16"><path d="M8 1.6 13.4 3.6V8c0 3.2-2.3 5.5-5.4 6.4C4.9 13.5 2.6 11.2 2.6 8V3.6Z"/><path d="M8.6 3.6 7 7.2l2.2 1.4-1.6 3.6"/></symbol><symbol id="s-partial" viewBox="0 0 16 16"><path d="M8 1.6 13.4 3.6V8c0 3.2-2.3 5.5-5.4 6.4C4.9 13.5 2.6 11.2 2.6 8V3.6Z"/><path d="M8 1.6V14.4C4.9 13.5 2.6 11.2 2.6 8V3.6Z" class="f"/></symbol><symbol id="s-check_contract" viewBox="0 0 16 16"><path d="M4 1.8h5.6L12.6 4.8v9.4H4Z"/><path d="M9.4 1.8v3.2h3.2M6 8.4h4.6M6 11h4.6"/></symbol><symbol id="s-unknown" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.7c-.5.3-.8.6-.8 1.2v.3"/><circle cx="8" cy="11.4" r=".7" class="f"/></symbol></svg>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<header class="masthead">
-  <div class="brand">
-    <svg class="standard" width="72" height="104" viewBox="0 0 72 104" aria-hidden="true">
-      <line x1="36" y1="20" x2="36" y2="102" class="pole" stroke-width="3"/>
-      <path d="M36 6 C30 10 22 11 12 9 C18 14 24 16 30 16 L27 22 L36 19 L45 22 L42 16 C48 16 54 14 60 9 C50 11 42 10 36 6 Z" class="gold-fill"/>
-      <circle cx="36" cy="9" r="3.2" class="gold-fill"/>
-      <line x1="16" y1="30" x2="56" y2="30" class="pole" stroke-width="3"/>
-      <rect x="18" y="34" width="36" height="22" rx="2" class="plaque" stroke-width="2"/>
-      <text x="36" y="49.5" text-anchor="middle" class="plaque-text">SPQR</text>
-      <circle cx="36" cy="66" r="6" fill="none" class="gold-stroke" stroke-width="2"/>
-      <circle cx="36" cy="80" r="6" fill="none" class="gold-stroke" stroke-width="2"/>
-    </svg>
-    <div>
-      <h1>SPQR</h1>
-      <p class="subtitle">Status of Post-Quantum Readiness</p>
-      <p class="tagline"><em>Veni, vidi, rekeyed.</em> How much of Algorand is signed with Falcon keys.</p>
-    </div>
-  </div>
-  <div class="meta">
-    <span id="partial-badge" class="badge badge-warn" hidden></span>
-    <span class="mono" id="data-round">Loading…</span>
-    <span>Algorand mainnet · data via <a href="https://nodely.io" rel="noopener">Nodely</a></span>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="lockup" href="#top" aria-label="SPQR by lumirogue.algo, back to the top">
+      <img class="mark" src="./brand/spqr-logo-small.png" alt="" width="51" height="44">
+      <span class="wordmark">SPQR</span><span class="lockup-by">by lumirogue.algo</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#census">Census</a>
+      <a href="#treasury">Treasury</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#chronicle">Chronicle</a>
+      <a href="#armoury">Armoury</a>
+      <a href="#censor">Censor</a>
+      <a href="#ready">Get ready</a>
+      <a href="#method">Method</a>
+    </nav>
     <button type="button" class="theme-toggle" id="theme-toggle">Theme: auto</button>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
   </div>
 </header>
 
-<main>
+<div class="page" id="top">
+
+<section class="hero" aria-labelledby="hero-h">
+  <div class="hero-copy">
+    <dl class="acronym" aria-label="SPQR stands for Status of Post-Quantum Readiness">
+      <div><dt>S</dt><dd>Status of</dd></div>
+      <div><dt>P</dt><dd>Post-</dd></div>
+      <div><dt>Q</dt><dd>Quantum</dd></div>
+      <div><dt>R</dt><dd>Readiness</dd></div>
+    </dl>
+    <h1 id="hero-h">How much of Algorand is <em>signed with Falcon</em>?</h1>
+    <p class="lead">A live census of which accounts, ALGO, tokens and NFT collections on Algorand are guarded by Falcon-1024, a signature quantum computers cannot forge, and which still hang on keys they could break.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#treasury">Check the tokens</a>
+      <a class="btn" href="#gallery">See the collections</a>
+      <a class="btn btn-quiet" href="#ready">How to get ready</a>
+    </div>
+    <p class="hero-meta"><span id="partial-badge" class="badge badge-warn" hidden></span><span class="mono" id="data-round">Loading…</span><span>data via <a href="https://nodely.io" target="_blank" rel="noopener noreferrer">Nodely</a></span></p>
+  </div>
+  <aside class="hero-index" aria-labelledby="index-h">
+    <img class="hero-mark" src="./brand/spqr-logo.png" alt="The SPQR emblem: a falcon on the SPQR plaque, within a laurel wreath" width="240" height="208">
+    <p class="kicker" id="index-h">The SPQR index</p>
+    <span class="index-value" id="index-value">–</span>
+    <p class="index-caption">of all ALGO is controlled by a Falcon key</p>
+    <div class="index-bar" role="img" id="index-bar" aria-label="Share of all ALGO controlled by a Falcon key"><div class="index-fill" id="index-fill"></div></div>
+    <div class="index-ticks" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+    <div class="card-actions">
+      <a class="btn btn-small" href="./data/og.png" download="spqr-index.png">Download card</a>
+    </div>
+  </aside>
+</section>
+
+<main id="main">
 <p class="stale" id="stale" role="status" hidden></p>
 
-<section aria-labelledby="census-h">
-  <h2 id="census-h" class="section-h">I · CENSUS</h2>
+<section id="census" aria-labelledby="census-h">
+  <header class="sec-head">
+    <p class="kicker">Census</p>
+    <h2 id="census-h">Who signs with Falcon today</h2>
+    <p class="sec-lede">Accounts whose key is Falcon-1024, the ALGO they hold, the transactions they sign, and how many tokens and NFT collections are fully in Falcon hands.</p>
+  </header>
   <div class="tiles">
     <article class="tile">
       <span class="tile-label">Falcon accounts</span>
@@ -86,36 +121,28 @@
       <span class="tile-note" id="t-txns-note"></span>
     </article>
     <article class="tile">
-      <span class="tile-label">Major ASAs fully ready</span>
+      <span class="tile-label">Pact tokens fully ready</span>
       <span class="tile-value" id="t-assets">–</span>
-      <span class="tile-sub">every admin role on Falcon or empty</span>
+      <span class="tile-sub">every admin role on Falcon, empty or a locked contract</span>
       <span class="tile-delta" id="t-assets-delta"></span>
+      <span class="tile-note" id="t-assets-note"></span>
+    </article>
+    <article class="tile">
+      <span class="tile-label">NFT collections fully ready</span>
+      <span class="tile-value" id="t-nfts">–</span>
+      <span class="tile-sub">creator wallets and NFT roles on Falcon</span>
+      <span class="tile-delta" id="t-nfts-delta"></span>
     </article>
   </div>
 </section>
 
-<section aria-labelledby="index-h">
-  <div class="section-row">
-    <h2 id="index-h" class="section-h">II · THE SPQR INDEX</h2>
-    <span class="muted">Share of all ALGO controlled by a Falcon key</span>
-  </div>
-  <div class="card index-card">
-    <span class="index-value" id="index-value">–</span>
-    <div class="index-bar-wrap">
-      <div class="index-bar" role="img" id="index-bar" aria-label="Share of all ALGO controlled by a Falcon key">
-        <div class="index-fill" id="index-fill"></div>
-      </div>
-      <div class="index-ticks" aria-hidden="true"><span>0</span><span>XXV</span><span>L</span><span>LXXV</span><span>C</span></div>
-    </div>
-    <figure class="index-history">
-      <figcaption class="small muted">The index over time</figcaption>
-      <div class="chart" id="index-history"></div>
-    </figure>
-  </div>
-</section>
 
-<section aria-labelledby="chron-h">
-  <h2 id="chron-h" class="section-h">III · CHRONICLE</h2>
+<section id="chronicle" aria-labelledby="chron-h">
+  <header class="sec-head">
+    <p class="kicker">Chronicle</p>
+    <h2 id="chron-h">How the march is going</h2>
+    <p class="sec-lede">Falcon accounts and post-quantum transactions since native Falcon keys went live on 22 August 2026, and the share of ALGO they guard.</p>
+  </header>
   <div class="chron">
     <figure class="card chart-card wide">
       <div class="chart-head">
@@ -139,28 +166,69 @@
       <figcaption class="caveat" id="weekly-caveat"></figcaption>
       <details class="table-view"><summary>Show as table</summary><div id="weekly-table"></div></details>
     </figure>
+    <figure class="card chart-card" id="index-history-card" hidden>
+      <div class="chart-head"><h3>The SPQR index over time</h3></div>
+      <div class="chart" id="index-history"></div>
+      <figcaption class="caveat">Share of all ALGO controlled by a Falcon key, day by day.</figcaption>
+    </figure>
   </div>
 </section>
 
-<section aria-labelledby="treasury-h">
-  <div class="section-row">
-    <h2 id="treasury-h" class="section-h">IV · THE TREASURY: WHO HOLDS THE KEYS</h2>
-    <span class="muted"><span id="assets-count">Major ASAs</span> · each admin role checked on-chain · <a href="#method">method</a> · <a href="#ready">how to get Ready</a></span>
+<section id="treasury" aria-labelledby="treasury-h">
+  <header class="sec-head">
+    <p class="kicker">Treasury</p>
+    <h2 id="treasury-h">Who holds the keys of Algorand's tokens</h2>
+    <p class="sec-lede"><span id="assets-count">Pact's verified tokens</span>. For each one, the four admin roles (manager, clawback, freeze and reserve) and whoever controls them, read on-chain every day; market data from <a href="https://hay.app" rel="noopener">Haystack</a>. <a href="#ready">How to get Ready</a> · <a href="#method">Method</a></p>
+  </header>
+  <div class="toolbar">
+    <label class="search"><span class="visually-hidden">Search tokens</span><input type="search" id="assets-search" placeholder="Search name, unit or ASA ID" autocomplete="off" spellcheck="false"></label>
+    <label class="sort"><span>Sort</span><select id="assets-sort">
+      <option value="cap">Largest market cap</option><option value="holders">Most holders</option><option value="status">Most exposed first</option><option value="name">Name</option><option value="id">Oldest ASA first</option>
+    </select></label>
   </div>
-  <div class="seg" id="asset-filters" role="group" aria-label="Filter assets by status"></div>
+  <div class="seg" id="asset-filters" role="group" aria-label="Filter tokens by status"></div>
   <div class="scroll">
     <table class="t" id="assets-table">
-      <thead><tr><th scope="col">ASSET</th><th scope="col">HOLDERS</th><th scope="col">MANAGER</th><th scope="col">CLAWBACK</th><th scope="col">FREEZE</th><th scope="col">RESERVE</th><th scope="col">STATUS</th></tr></thead>
-      <tbody><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+      <thead><tr><th scope="col">TOKEN</th><th scope="col">MARKET CAP</th><th scope="col">HOLDERS</th><th scope="col">MANAGER</th><th scope="col">CLAWBACK</th><th scope="col">FREEZE</th><th scope="col">RESERVE</th><th scope="col">STATUS</th></tr></thead>
+      <tbody><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
     </table>
   </div>
+  <div class="pager" id="assets-pager"></div>
+  <p class="muted small key-legend" id="assets-legend"></p>
   <p class="muted small" id="assets-date"></p>
   <div id="asset-changes"></div>
 </section>
 
-<section class="two-col">
+<section id="gallery" aria-labelledby="gallery-h">
+  <header class="sec-head">
+    <p class="kicker">Gallery</p>
+    <h2 id="gallery-h">Who holds the keys of the NFT collections</h2>
+    <p class="sec-lede"><span id="nfts-count">NFT collections</span> from <a href="https://www.statto.xyz" target="_blank" rel="noopener noreferrer">Statto</a>. Whoever holds a creator wallet's key can mint NFTs that marketplaces show as part of the collection; whoever holds the manager can rewrite the metadata, and a clawback can take NFTs back. A collection is Ready when all of them are on Falcon.</p>
+  </header>
+  <div class="toolbar">
+    <label class="search"><span class="visually-hidden">Search collections</span><input type="search" id="nfts-search" placeholder="Search collection or creator" autocomplete="off" spellcheck="false"></label>
+    <label class="sort"><span>Sort</span><select id="nfts-sort">
+      <option value="volume">Most traded</option><option value="status">Most exposed first</option><option value="name">Name</option><option value="size">Largest</option>
+    </select></label>
+  </div>
+  <div class="seg" id="nft-filters" role="group" aria-label="Filter collections by status"></div>
+  <div class="scroll">
+    <table class="t" id="nfts-table">
+      <thead><tr><th scope="col">COLLECTION</th><th scope="col">VOLUME</th><th scope="col">CREATOR WALLETS</th><th scope="col">MANAGER</th><th scope="col">CLAWBACK</th><th scope="col">FREEZE</th><th scope="col">RESERVE</th><th scope="col">STATUS</th></tr></thead>
+      <tbody><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="pager" id="nfts-pager"></div>
+  <p class="muted small" id="nfts-date"></p>
+</section>
+
+<section class="two-col" id="armoury">
   <div aria-labelledby="armoury-h">
-    <h2 id="armoury-h" class="section-h">V · ARMOURY: WALLETS &amp; TOOLING</h2>
+    <header class="sec-head">
+    <p class="kicker">Armoury</p>
+    <h2 id="armoury-h">Wallets and tools</h2>
+    <p class="sec-lede">Which wallets can create a Falcon account, or rekey an existing one to a Falcon key.</p>
+  </header>
     <div class="scroll">
       <table class="t" id="wallets-table">
         <thead><tr><th scope="col">TOOL</th><th scope="col">CREATE FALCON</th><th scope="col">REKEY TO FALCON</th><th scope="col">MULTISIG</th></tr></thead>
@@ -170,13 +238,20 @@
     <p class="muted small" id="wallets-note"></p>
   </div>
   <div aria-labelledby="fasti-h">
-    <h2 id="fasti-h" class="section-h">VI · FASTI: THE PROTOCOL CALENDAR</h2>
+    <header class="sec-head">
+    <p class="kicker">Fasti</p>
+    <h2 id="fasti-h">The protocol calendar</h2>
+    <p class="sec-lede">What has shipped, and what is coming, for post-quantum Algorand.</p>
+  </header>
     <ol class="card fasti" id="roadmap"></ol>
   </div>
 </section>
 
 <section id="ready" class="card ready" aria-labelledby="ready-h">
-  <h2 id="ready-h" class="section-h">VII · HOW TO GET READY</h2>
+  <header class="sec-head">
+    <p class="kicker">Get ready</p>
+    <h2 id="ready-h">How a project gets to Ready</h2>
+  </header>
   <p>An asset is <strong>Ready</strong> when every admin role is held by a Falcon key or is empty. There are two ways to get there, and they can be combined.</p>
   <div class="ready-grid">
     <div>
@@ -211,43 +286,84 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
       <p class="small muted">Before clearing a role, check that nothing depends on it: a stablecoin issuer may need clawback and freeze for compliance.</p>
     </div>
   </div>
-  <p class="small muted">Roles held by a multisig: native post-quantum multisig is not available yet, so rekeying a multisig to a single Falcon key trades shared control for quantum resistance. Roles held by a smart contract are marked <em>Contract</em>: whether they are safe depends on the contract's own logic and on who can update it. The table refreshes once a day.</p>
+  <p class="small muted">Roles held by a multisig: native post-quantum multisig is not available yet, so rekeying a multisig to a single Falcon key trades shared control for quantum resistance. Roles held by a smart contract are checked too: if an ordinary key can replace or delete the contract's program, the role is only as safe as that key. A contract no key can change is <em>Locked</em> and counts as Ready; one not yet settled shows <em>Contract</em>. For a contract you run, make its update and delete paths need a Falcon key, or remove them. The tables refresh once a day.</p>
 </section>
 
-<section class="scanner" aria-labelledby="scan-h">
-  <div class="scanner-text">
-    <h2 id="scan-h">Present your keys, citizen</h2>
-    <p>Paste an address, an ASA ID or an app ID. The Scanner will check every key that controls it and prepare the migration. <strong>Coming soon.</strong></p>
+<section class="censor" id="censor" aria-labelledby="scan-h">
+  <div class="scanner">
+    <div class="scanner-text">
+      <p class="kicker kicker-light">The Censor</p>
+      <h2 id="scan-h">Look up any address, name, token or app</h2>
+      <p>In Rome the censor kept the census. Paste a public address, an NFD name (name.algo), an ASA ID or an app ID: the Censor reads the chain and tells you who controls it, and whether it is ready.</p>
+      <p class="scanner-safe">Public information only. SPQR never asks for a seed phrase, a private key or a signature, and never will: anyone who does is not SPQR.</p>
+    </div>
+    <form class="scanner-form" id="scan-form">
+      <label for="scan" class="visually-hidden">Public address, NFD name, ASA ID or app ID</label>
+      <input id="scan" placeholder="Address, name.algo, ASA ID or app ID" autocomplete="off" spellcheck="false" autocapitalize="off">
+      <button type="submit">Look up</button>
+    </form>
   </div>
-  <form class="scanner-form" onsubmit="return false">
-    <label for="scan" class="visually-hidden">Address, ASA ID or app ID</label>
-    <input id="scan" placeholder="Address, ASA ID or app ID" disabled>
-    <button type="button" disabled aria-disabled="true">SCAN · SOON</button>
-  </form>
+  <div class="card scan-result" id="scan-result" aria-live="polite" hidden></div>
 </section>
 
 <section id="method" class="card method" aria-labelledby="method-h">
-  <h2 id="method-h" class="section-h">METHOD</h2>
-  <p>A small open-source indexer on a server reads Algorand mainnet through Nodely's free public indexer and algod APIs, stores what it finds in SQLite and publishes the JSON files this page reads. Your browser never calls an Algorand API.</p>
+  <header class="sec-head">
+    <p class="kicker">Method</p>
+    <h2 id="method-h">How SPQR reads the chain</h2>
+  </header>
+  <p>A small open-source indexer on a server reads Algorand mainnet through Nodely's free public indexer and algod APIs, stores what it finds in SQLite and publishes the JSON files this page reads. Your browser calls an outside API only when you use the Censor: then it asks Nodely's public API about the address, token or app you typed, and NFD's (api.nf.domains) for names, and nothing else.</p>
   <ul>
     <li><strong>Post-quantum transaction</strong>: a top-level transaction carrying a <code>pqsig</code> with a Falcon scheme (<code>f1</code>, Falcon-1024), or a delegated LogicSig signed with one. The authorising address is derived from the signature itself: SHA-512/256("PQA" ‖ scheme ‖ salt ‖ public key), as in go-algorand. Transactions from the <strong>LogicSig era</strong> (from 25 September 2025, before native accounts) are recognised by the Algorand Foundation's Falcon LogicSig template, which runs <code>falcon_verify</code>.</li>
     <li><strong>Concentration</strong>: a few busy accounts can send most transactions, so the site also shows how many distinct accounts sent them and the share of the ten busiest.</li>
     <li><strong>Native</strong> account: the sender is the Falcon key's own address. <strong>Rekeyed</strong>: an existing account whose authoriser is a Falcon key. Accounts rekeyed to a known Falcon key that has not signed for them yet are counted as rekeyed and dated by the day the indexer found them. Accounts that later rekey to a non-Falcon key are <strong>reverted</strong> and no longer counted.</li>
     <li><strong>ALGO behind Falcon keys</strong>: the balances of those accounts, refreshed daily, as a share of the ledger's total supply.</li>
-    <li><strong>ASA roles</strong>: for each admin role, <em>Falcon</em> if the address is a Falcon account or rekeyed to one; <em>Empty</em> if unset; <em>Contract</em> if it is an application account; <em>Ed25519</em> if it is controlled by an ordinary key; <em>Unknown</em> when that cannot be established. Never a guess.</li>
+    <li><strong>Tokens</strong>: <a href="https://app.pact.fi" target="_blank" rel="noopener noreferrer">Pact</a>'s verified tokens (liquidity tokens left out), read daily from Pact's public API, plus a few added by hand. Their market cap, TVL, holders and logos come from <a href="https://hay.app" rel="noopener">Haystack</a>'s public API, also daily. A market cap is shown and added up only when it is credible: a price that is not too thin, no warning from Haystack, and at most 500 times the token's liquidity (some read in the billions on a few hundred dollars of liquidity); otherwise only the liquidity (TVL) is shown. For each admin role: <em>Falcon</em> if the address is a Falcon account or rekeyed to one; <em>Empty</em> if unset; <em>Ed25519</em> if an ordinary key controls it; <em>Unknown</em> when that cannot be established. Never a guess.</li>
+    <li><strong>Contracts</strong>: when an application holds a role, the indexer reads its program and asks the node to simulate replacing it with a different program, or deleting it, from an address nobody holds, from its creator and from every address the program or its state names. A simulation sends and signs nothing. If an ordinary key could do it, the role counts as that key (<em>Ed25519</em>); if anyone could, <em>Anyone</em>. Otherwise the contract is reviewed by hand and marked <em>Locked</em> when no key can change it, a verdict tied to the program's hash, so a new program is reviewed again. Until then it shows <em>Contract</em>.</li>
+    <li><strong>NFT collections</strong>: those with the most all-time volume on <a href="https://www.statto.xyz" target="_blank" rel="noopener noreferrer">Statto</a> (added in batches, the largest first), and Lumi Rogue Ankhs, with the creator wallets Statto lists for each. Once a week the indexer checks who controls each creator wallet and the four roles of one NFT minted by each wallet. In ARC-19 collections the reserve holds the address of the metadata, not a key (<em>Pointer</em>).</li>
     <li><strong>How a project gets to Ready</strong>: rekey every admin role to a Falcon key, or clear the roles it does not need (an empty manager also makes the other roles permanent). Then it turns green on the next daily refresh.</li>
-    <li><strong>Download the data</strong> (updated hourly, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>: reuse freely, crediting "SPQR (spqr.lumirogue.com), data via Nodely"): CSV <a href="./data/accounts_daily.csv" download>accounts &amp; transactions per day</a>, <a href="./data/weekly_txns.csv" download>transactions per week</a>, <a href="./data/spqr_index.csv" download>SPQR index</a>, <a href="./data/assets.csv" download>ASA roles</a>; or the JSON files the page reads: <a href="./data/summary.json">summary</a>, <a href="./data/timeseries.json">timeseries</a>, <a href="./data/assets.json">assets</a>.</li>
+    <li><strong>Download the data</strong> (updated hourly, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer license">CC BY 4.0</a>: reuse freely, crediting "SPQR (spqr.lumirogue.com), data via Nodely"): CSV <a href="./data/accounts_daily.csv" download>accounts &amp; transactions per day</a>, <a href="./data/weekly_txns.csv" download>transactions per week</a>, <a href="./data/spqr_index.csv" download>SPQR index</a>, <a href="./data/assets.csv" download>token roles</a>, <a href="./data/collections.csv" download>NFT collections</a>; or the JSON files the page reads: <a href="./data/summary.json">summary</a>, <a href="./data/timeseries.json">timeseries</a>, <a href="./data/assets.json">assets</a>, <a href="./data/collections.json">collections</a>.</li>
     <li>History is filled in slowly with spare free-tier capacity: first native Falcon transactions since 22 August 2026 (until then figures are marked partial), then the LogicSig era back to 25 September 2025.</li>
   </ul>
 </section>
 </main>
 
-<footer class="footer">
-  <p class="maintainer">A project maintained by <a href="https://lumirogue.com" rel="noopener"><strong>lumirogue.algo</strong></a> · <a href="https://lumirogue.com" rel="noopener">lumirogue.com</a></p>
-  <div class="footer-row">
-    <span>Method: <a href="#method">read above</a> · Open source on <a href="https://github.com/dapricu/algorand-quantum-readiness" rel="noopener">GitHub</a> · Code <a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener license">Apache-2.0</a>, data &amp; text <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a></span>
-    <span>Powered by <a href="https://nodely.io" rel="noopener">Nodely</a> · Not financial advice</span>
+<footer class="site-footer">
+  <div class="footer-brand">
+    <img class="mark" src="./brand/spqr-logo.png" alt="" width="84" height="73">
+    <div>
+      <p class="wordmark">SPQR</p>
+      <p class="muted">Status of Post-Quantum Readiness, by <a href="https://lumirogue.com" target="_blank" rel="noopener noreferrer">lumirogue.algo</a></p>
+    </div>
   </div>
+  <div class="footer-cols">
+    <div>
+      <h3>Data</h3>
+      <ul>
+        <li><a href="./data/assets.csv" download>Token roles (CSV)</a></li>
+        <li><a href="./data/collections.csv" download>NFT collections (CSV)</a></li>
+        <li><a href="./data/accounts_daily.csv" download>Accounts per day (CSV)</a></li>
+        <li><a href="./data/spqr_index.csv" download>SPQR index (CSV)</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Sources</h3>
+      <ul>
+        <li><a href="https://nodely.io" target="_blank" rel="noopener noreferrer">Nodely</a>, Algorand API</li>
+        <li><a href="https://app.pact.fi" target="_blank" rel="noopener noreferrer">Pact</a>, token list</li>
+        <li><a href="https://hay.app" rel="noopener">Haystack</a>, market data</li>
+        <li><a href="https://www.statto.xyz" target="_blank" rel="noopener noreferrer">Statto</a>, NFT collections</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Project</h3>
+      <ul>
+        <li><a href="#method">Method</a></li>
+        <li><a href="https://github.com/dapricu/algorand-quantum-readiness" target="_blank" rel="noopener noreferrer">Source code</a></li>
+        <li>Code <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer license">Apache-2.0</a> · data <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer license">CC BY 4.0</a></li>
+      </ul>
+    </div>
+  </div>
+  <p class="footer-note">Updated hourly from Algorand mainnet. Not financial advice.</p>
 </footer>
 
 </div>

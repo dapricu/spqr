@@ -13,6 +13,8 @@ import { backfillProgress } from '../progress.js';
 import { log } from '../log.js';
 import { nap, type JobContext } from './context.js';
 import { refreshAssets } from './assets.js';
+import { refreshCollections } from './collections.js';
+import { refreshMarket } from '../sources/haystack.js';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -39,6 +41,8 @@ export async function runRefresher(ctx: JobContext): Promise<void> {
       await discoverRekeyed(ctx, 50);
       await refreshBalances(ctx, 300);
       await refreshAssets(ctx);
+      await refreshMarket(ctx);
+      await refreshCollections(ctx);
     } catch (e) {
       log.error('refresher: cycle failed', { error: (e as Error).message });
     }

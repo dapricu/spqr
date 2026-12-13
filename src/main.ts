@@ -5,7 +5,11 @@
  *   node dist/src/main.js status    budget, progress and counts, then exit
  *   node dist/src/main.js export    write public/data/*.json once
  *   node dist/src/main.js publish   export, then push the site to gh-pages once
+ *   node dist/src/main.js ranges                  (server) processed history ranges, as JSON
+ *   node dist/src/main.js fetch RANGES OUT [MB]   (another machine) fetch missing history into a hand-off file
+ *   node dist/src/main.js ingest FILE             (server) add a hand-off file
  */
+import { readFileSync } from 'node:fs';
 import { loadConfig } from './config.js';
 import { getMeta, openDb, type Stream } from './db.js';
 import { Budget, RateLimiter, type Usage } from './net/budget.js';
@@ -20,6 +24,7 @@ import { runBackfiller } from './jobs/backfiller.js';
 import { exportAll } from './export/exporter.js';
 import { publish } from './export/publish.js';
 
+import { DEFAULT_HANDOFF_MB, fetchHandoff, ingestHandoff, rangesFile, type RangesFile } from './jobs/handoff.js';
 function makeContext(): JobContext {
   const cfg = loadConfig();
   const db = openDb(cfg.dbPath);
@@ -129,7 +134,36 @@ else if (cmd === 'export' || cmd === 'publish') {
   const ctx = makeContext();
   await exportAndMaybePublish(ctx, cmd === 'publish');
   ctx.db.close();
+} else if (cmd === 'ranges') {
+  const ctx = makeContext();
+  console.log(JSON.stringify(rangesFile(ctx)));
+  ctx.db.close();
+} else if (cmd === 'fetch') {
+  const [rangesPath, out, mb] = process.argv.slice(3);
+  if (!rangesPath || !out) {
+    console.error('usage: main.js fetch RANGES.json OUT.jsonl.gz [MB]');
+    process.exit(2);
+  }
+  const ctx = makeContext();
+  const stop = () => (ctx.stopping.stopped = true);
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+  const ranges = JSON.parse(readFileSync(rangesPath, 'utf8')) as RangesFile;
+  const r = await fetchHandoff(ctx, ranges, out, Number(mb ?? DEFAULT_HANDOFF_MB(ctx.cfg)) * 1e6);
+  log.info('handoff: fetched', { ...r, MB: Math.round(r.bytes / 1e6), out });
+  ctx.db.close();
+} else if (cmd === 'ingest') {
+  const file = process.argv[3];
+  if (!file) {
+    console.error('usage: main.js ingest FILE.jsonl.gz');
+    process.exit(2);
+  }
+  const ctx = makeContext();
+  const r = await ingestHandoff(ctx.db, file);
+  const p = backfillProgress(ctx.db, ctx.streams, ctx.cfg);
+  log.info('handoff: ingested', { ...r, backfill: `${p.percent.toFixed(1)}%`, ...Object.fromEntries(p.streams.map((x) => [x.stream, `${x.percent.toFixed(1)}%`])) });
+  ctx.db.close();
 } else {
-  console.error('usage: main.js run|status|export|publish');
+  console.error('usage: main.js run|status|export|publish|ranges|fetch|ingest');
   process.exit(2);
 }

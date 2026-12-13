@@ -126,7 +126,8 @@ CREATE TABLE IF NOT EXISTS assets (
   holders_capped INTEGER NOT NULL DEFAULT 0,
   holders_updated_at INTEGER,
   updated_at INTEGER,
-  data_round INTEGER
+  data_round INTEGER,
+  source TEXT                        -- 'pact' (Pact's verified tokens) or 'curated' (config/assets.json only)
 );
 
 -- One row each time a curated asset's overall status changes (the first check
@@ -145,9 +146,43 @@ CREATE TABLE IF NOT EXISTS role_status (
   asset_id INTEGER NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('manager','reserve','freeze','clawback')),
   address TEXT,
-  status TEXT NOT NULL CHECK (status IN ('falcon','ed25519','contract','empty','unknown')),
+  status TEXT NOT NULL CHECK (status IN ('falcon','locked','pointer','empty','contract','ed25519','open','unknown')),
   detail TEXT,
   PRIMARY KEY (asset_id, role)
+);
+
+-- What was found out about a contract that holds a role: an application ('app:<id>') or a LogicSig account
+-- ('lsig:<address>'). Kept per program, so a new program is checked again.
+CREATE TABLE IF NOT EXISTS contract_checks (
+  key TEXT PRIMARY KEY,
+  program_hash TEXT,
+  checked_at INTEGER NOT NULL,
+  facts TEXT NOT NULL                -- JSON (src/contracts.ts ContractFacts)
+);
+
+-- Market data of the tracked tokens, from Haystack (src/sources/haystack.ts), refreshed daily.
+CREATE TABLE IF NOT EXISTS asset_market (
+  asset_id INTEGER PRIMARY KEY,
+  data TEXT NOT NULL,                -- JSON (MarketData)
+  updated_at INTEGER NOT NULL
+);
+
+-- NFT collections (config/collections.json, read from Statto): who mints them and who holds their NFTs' roles.
+CREATE TABLE IF NOT EXISTS collections (
+  statto_id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  status TEXT NOT NULL,
+  data TEXT NOT NULL,                -- JSON: creator wallets and sample NFTs with their roles
+  updated_at INTEGER NOT NULL,
+  data_round INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS collection_history (
+  statto_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  status TEXT NOT NULL,
+  initial INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (statto_id, day, status)
 );
 `;
 
@@ -176,6 +211,16 @@ function migrate(db: DB): void {
       db.exec('INSERT INTO accounts SELECT * FROM accounts_old');
       db.exec('DROP TABLE accounts_old');
       db.exec('CREATE INDEX IF NOT EXISTS accounts_kind ON accounts(kind)'); // the old index went with the old table
+    })();
+  }
+  if (!cols('assets').includes('source')) db.exec('ALTER TABLE assets ADD COLUMN source TEXT');
+  const roleSql = (db.prepare("SELECT sql FROM sqlite_master WHERE name = 'role_status'").get() as { sql: string }).sql;
+  if (!roleSql.includes("'locked'")) {
+    db.transaction(() => {
+      db.exec('ALTER TABLE role_status RENAME TO role_status_old');
+      db.exec(SCHEMA); // recreates role_status with the new CHECK
+      db.exec('INSERT INTO role_status SELECT * FROM role_status_old');
+      db.exec('DROP TABLE role_status_old');
     })();
   }
   // v0.1 stored one row per transaction: fold them into daily counts.

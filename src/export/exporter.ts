@@ -3,7 +3,7 @@
  * Every file carries generated_at and data_round, and `partial` while the core
  * history (Falcon signatures since v5.0.0) is still being backfilled.
  */
-import { copyFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AVM12_ACTIVATION_DAY, FALCON_ACTIVATION_DAY, FALCON_ACTIVATION_ROUND, type Config } from '../config.js';
 import { getMeta, type DB, type Stream } from '../db.js';
@@ -12,9 +12,11 @@ import { ogPng } from './og.js';
 import { backfillProgress, type StreamProgress } from '../progress.js';
 import { assetsExport } from './assets-export.js';
 import { loadAssetsConfig } from '../jobs/assets.js';
+import { loadCollectionsConfig } from '../jobs/collections.js';
+import { collectionsExport } from './collections-export.js';
 
-export const DATA_FILES = ['summary.json', 'timeseries.json', 'weekly_txns.json', 'assets.json', 'wallets.json', 'roadmap.json'] as const;
-export const CSV_FILES = ['accounts_daily.csv', 'weekly_txns.csv', 'spqr_index.csv', 'assets.csv'] as const;
+export const DATA_FILES = ['summary.json', 'timeseries.json', 'weekly_txns.json', 'assets.json', 'collections.json', 'wallets.json', 'roadmap.json'] as const;
+export const CSV_FILES = ['accounts_daily.csv', 'weekly_txns.csv', 'spqr_index.csv', 'assets.csv', 'collections.csv'] as const;
 
 interface Envelope {
   generated_at: string;
@@ -289,14 +291,16 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
   const today = utcDay(now);
 
   const assets = assetsExport(db, loadAssetsConfig(cfg.configDir).assets.map((a) => a.id));
+  const collections = collectionsExport(db, loadCollectionsConfig(cfg.configDir));
   const summary = buildSummary(db, core, lsig, dataRound, now);
   const timeseries = buildTimeseries(db, today);
   const weeks = buildWeekly(db, today);
   const indexHistory = buildIndexHistory(db);
-  writeJson(cfg.outDir, 'summary.json', { ...env, ...summary, assets: assets.totals });
+  writeJson(cfg.outDir, 'summary.json', { ...env, ...summary, assets: assets.totals, collections: collections.totals });
   writeJson(cfg.outDir, 'timeseries.json', { ...env, ...timeseries, index_history: indexHistory });
   writeJson(cfg.outDir, 'weekly_txns.json', { ...env, weeks });
   writeJson(cfg.outDir, 'assets.json', { ...env, ...assets });
+  writeJson(cfg.outDir, 'collections.json', { ...env, ...collections });
 
   // The same data as CSV, for people who want to analyse it themselves.
   writeCsv(cfg.outDir, 'accounts_daily.csv', ['day', 'native', 'rekeyed', 'logicsig', 'new_native', 'new_rekeyed', 'new_logicsig', 'txns_native', 'txns_rekeyed', 'txns_logicsig'],
@@ -309,6 +313,10 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
     assets.assets.map((a) => [a.id, a.label, a.unit, a.category, a.holders, a.holders_capped, a.status, a.status_since,
       a.roles.manager.status, a.roles.manager.address, a.roles.reserve.status, a.roles.reserve.address,
       a.roles.freeze.status, a.roles.freeze.address, a.roles.clawback.status, a.roles.clawback.address]));
+  writeCsv(cfg.outDir, 'collections.csv', ['statto_id', 'name', 'creator', 'standard', 'size', 'volume_algo', 'status', 'status_since', 'creator_wallets', 'creator_wallets_falcon', 'manager', 'reserve', 'freeze', 'clawback', 'sample_nfts'],
+    collections.collections.map((c) => [c.statto_id, c.name, c.creator, c.standard, c.size, c.volume_algo, c.status, c.status_since,
+      c.wallets.map((w) => `${w.address}:${w.status}`).join(' '), c.wallets_falcon, c.roles.manager, c.roles.reserve, c.roles.freeze, c.roles.clawback,
+      c.samples.map((x) => x.asset_id).join(' ')]));
   // Social preview card with today's figures (a failure here must not stop the export).
   try {
     const png = await ogPng({
@@ -318,6 +326,9 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
       pqTxns: summary.pq_txns.total,
       assetsReady: assets.totals.ready,
       assetsTracked: assets.totals.tracked,
+      logo: existsSync(join(cfg.configDir, 'brand-logo.png')) ? `data:image/png;base64,${readFileSync(join(cfg.configDir, 'brand-logo.png')).toString('base64')}` : undefined,
+      collectionsReady: collections.totals.ready,
+      collectionsTracked: collections.totals.tracked,
       dataRound,
       day: new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
       partial: env.partial,

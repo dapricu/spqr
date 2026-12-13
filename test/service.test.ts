@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { coveredCount, gaps, mergeRanges } from '../src/ranges.js';
 import { addRange, getAccount, getRanges, ingestPage, openDb } from '../src/db.js';
-import { Budget, RateLimiter } from '../src/net/budget.js';
+import { Budget, BudgetSpentError, RateLimiter } from '../src/net/budget.js';
 import { NodelyClient, QueryTimeoutError } from '../src/net/client.js';
 import type { IndexerTxn } from '../src/detect/index.js';
 
@@ -198,6 +198,15 @@ describe('budget', () => {
     const b = new Budget(openDb(':memory:'), limits, () => now);
     b.record('live', 300_000, 100_000);
     expect(b.liveOverProjected()).toBe(false);
+  });
+
+  it('throws instead of waiting for the next day when failFast is set (hand-off runs)', async () => {
+    const now = Date.parse('2026-12-12T12:00:00Z');
+    const b = new Budget(openDb(':memory:'), limits, () => now);
+    b.record('backfill', 900_000, 300_000);
+    b.failFast = true;
+    await expect(b.waitFor('backfill')).rejects.toBeInstanceOf(BudgetSpentError);
+    await expect(b.waitFor('live')).rejects.toBeInstanceOf(BudgetSpentError);
   });
 
   it('records usage in SQLite so a restart keeps counting', () => {

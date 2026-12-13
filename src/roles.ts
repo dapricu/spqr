@@ -12,7 +12,18 @@
  * Ed25519 curve (then no Ed25519 key can control it), and whether it was
  * proven to be an application account (address = SHA512_256("appID"||id)).
  */
-export type RoleStatus = 'falcon' | 'ed25519' | 'contract' | 'empty' | 'unknown';
+/**
+ *   falcon    a Falcon key, or an account rekeyed to one
+ *   locked    a contract that, after review, no key can change
+ *   pointer   not a key at all: an ARC-19 metadata pointer in the reserve role
+ *   empty     role not set
+ *   contract  a contract whose rules have not been settled yet
+ *   ed25519   an ordinary key (or a contract such a key can replace)
+ *   open      a contract anyone can replace or delete
+ *   unknown   the facts do not settle it
+ */
+export type RoleStatus = 'falcon' | 'locked' | 'pointer' | 'empty' | 'contract' | 'ed25519' | 'open' | 'unknown';
+export const ROLE_STATUSES: RoleStatus[] = ['falcon', 'locked', 'pointer', 'empty', 'contract', 'ed25519', 'open', 'unknown'];
 export type AssetStatus = 'ready' | 'partial' | 'exposed' | 'check_contract' | 'unknown';
 export const ROLES = ['manager', 'reserve', 'freeze', 'clawback'] as const;
 export type Role = (typeof ROLES)[number];
@@ -29,6 +40,8 @@ export interface AddressFacts {
   offCurve: boolean;
   /** Application id whose escrow address this is, if proven. */
   appId?: number | null;
+  /** The verdict on the contract behind it (application or LogicSig account), when it was checked. */
+  contract?: RoleVerdict;
 }
 
 export interface RoleVerdict {
@@ -39,14 +52,14 @@ export interface RoleVerdict {
 /** Status of a key that signs for itself (not rekeyed). */
 function ownKey(f: AddressFacts): RoleVerdict {
   if (f.isFalcon) return { status: 'falcon', detail: 'Falcon key' };
-  if (f.appId) return { status: 'contract', detail: `application ${f.appId}` };
+  if (f.appId) return f.contract ? { status: f.contract.status, detail: `application ${f.appId}: ${f.contract.detail}` } : { status: 'contract', detail: `application ${f.appId}` };
   switch (f.sigType) {
     case 'sig':
       return { status: 'ed25519', detail: 'signs with an Ed25519 key' };
     case 'msig':
       return { status: 'ed25519', detail: 'Ed25519 multisig' };
     case 'lsig':
-      return { status: 'contract', detail: 'LogicSig account' };
+      return f.contract ? { status: f.contract.status, detail: `LogicSig account: ${f.contract.detail}` } : { status: 'contract', detail: 'LogicSig account' };
     case 'pqsig':
       return { status: 'unknown', detail: 'post-quantum key of an unrecognised scheme' };
   }
@@ -67,7 +80,10 @@ export function roleStatus(address: string | null | undefined, facts: AddressFac
     if (facts.sigType === 'sig' || facts.sigType === 'msig') {
       return { status: 'ed25519', detail: `rekeyed to ${facts.sigType === 'msig' ? 'an Ed25519 multisig' : 'an Ed25519 key'} ${facts.authAddr}` };
     }
-    if (facts.sigType === 'lsig') return { status: 'contract', detail: `rekeyed to LogicSig ${facts.authAddr}` };
+    if (facts.sigType === 'lsig') {
+      const c = facts.auth?.contract;
+      return c ? { status: c.status, detail: `rekeyed to LogicSig ${facts.authAddr}: ${c.detail}` } : { status: 'contract', detail: `rekeyed to LogicSig ${facts.authAddr}` };
+    }
     if (facts.auth) {
       const v = ownKey(facts.auth);
       return { status: v.status, detail: `rekeyed to ${facts.authAddr}: ${v.detail}` };
@@ -77,18 +93,24 @@ export function roleStatus(address: string | null | undefined, facts: AddressFac
   return ownKey(facts);
 }
 
+/** Roles that no classical key can use: they never stop an asset from being Ready. */
+export const SAFE_ROLE: ReadonlySet<RoleStatus> = new Set(['falcon', 'locked', 'pointer', 'empty']);
+
 /**
- * Overall status:
- *   ready           every role on Falcon or empty
- *   exposed         an Ed25519 key holds a role, and none is on Falcon
- *   partial         some roles on Falcon, some on Ed25519
- *   check_contract  no Ed25519 role, but a contract holds one (its own rules decide)
+ * Overall status of a set of keys and roles:
+ *   ready           every one on Falcon, a locked contract, a pointer or empty
+ *   exposed         an ordinary key (or anyone) holds one, and none is on Falcon
+ *   partial         some on Falcon, some on ordinary keys
+ *   check_contract  no ordinary key, but a contract whose rules are not settled holds one
  *   unknown         otherwise
  */
-export function assetStatus(roles: Record<Role, RoleStatus>): AssetStatus {
-  const s = ROLES.map((r) => roles[r]);
-  if (s.every((x) => x === 'falcon' || x === 'empty')) return 'ready';
-  if (s.includes('ed25519')) return s.includes('falcon') ? 'partial' : 'exposed';
+export function overallStatus(s: readonly RoleStatus[]): AssetStatus {
+  if (s.every((x) => SAFE_ROLE.has(x))) return 'ready';
+  if (s.includes('ed25519') || s.includes('open')) return s.includes('falcon') ? 'partial' : 'exposed';
   if (s.includes('unknown')) return 'unknown';
   return 'check_contract';
+}
+
+export function assetStatus(roles: Record<Role, RoleStatus>): AssetStatus {
+  return overallStatus(ROLES.map((r) => roles[r]));
 }

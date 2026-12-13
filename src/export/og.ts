@@ -13,6 +13,7 @@ import { Resvg } from '@resvg/resvg-js';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import wawoff2 from 'wawoff2';
+import { markSvg } from './mark.js';
 
 const require = createRequire(import.meta.url);
 
@@ -23,6 +24,10 @@ export interface OgFigures {
   pqTxns: number;
   assetsReady: number;
   assetsTracked: number;
+  collectionsReady?: number;
+  collectionsTracked?: number;
+  /** The SPQR logo as a data: URI (PNG); without it the drawn emblem is used. */
+  logo?: string;
   dataRound: number;
   day: string;
   partial: boolean;
@@ -46,30 +51,41 @@ function pct(p: number | null): string {
 export function ogSvg(f: OgFigures): string {
   const stats = [
     { v: int(f.falconAccounts), l: 'Falcon accounts' },
-    { v: compact(f.pqTxns), l: 'post-quantum transactions' },
-    { v: f.assetsTracked ? `${f.assetsReady} / ${f.assetsTracked}` : '–', l: 'major ASAs fully ready' },
+    { v: compact(f.pqTxns), l: 'Falcon transactions' },
+    { v: f.assetsTracked ? `${f.assetsReady} / ${f.assetsTracked}` : '–', l: 'Pact tokens ready' },
+    ...(f.collectionsTracked ? [{ v: `${f.collectionsReady ?? 0} / ${f.collectionsTracked}`, l: 'NFT collections ready' }] : []),
   ];
+  const colW = 1040 / stats.length;
   const barW = 1040;
-  const fill = Math.max(10, Math.min(barW, (barW * (f.sharePct ?? 0)) / 100));
+  const fill = Math.max(12, Math.min(barW, (barW * (f.sharePct ?? 0)) / 100));
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#F5F0E6"/>
-  <rect x="24" y="24" width="1152" height="582" fill="none" stroke="#A67C1E" stroke-width="3"/>
-  <rect x="32" y="32" width="1136" height="566" fill="none" stroke="#A67C1E" stroke-width="1"/>
-  <text x="80" y="140" font-family="Cinzel" font-weight="700" font-size="88" letter-spacing="7" fill="#8B1E1E">SPQR</text>
-  <text x="80" y="186" font-family="Cinzel" font-weight="600" font-size="30" fill="#211C17">Status of Post-Quantum Readiness · Algorand</text>
-  <text x="1120" y="100" text-anchor="end" font-family="Cinzel" font-weight="600" font-size="28" fill="#8B1E1E">spqr.lumirogue.com</text>
-  <text x="1120" y="134" text-anchor="end" font-family="EB Garamond" font-size="24" fill="#5E5548">by lumirogue.algo</text>
-  <text x="80" y="300" font-family="Cinzel" font-weight="700" font-size="96" fill="#8B1E1E">${esc(pct(f.sharePct))}</text>
-  <text x="80" y="346" font-family="EB Garamond" font-size="34" fill="#5E5548">of all ALGO is controlled by a Falcon key (${esc(compact(f.protectedAlgo))} ALGO)</text>
-  <rect x="80" y="372" width="${barW}" height="20" rx="3" fill="#EFE7D7" stroke="#D9CFBC"/>
-  <rect x="80" y="372" width="${fill}" height="20" rx="3" fill="#B0362E"/>
+  <defs>
+    <pattern id="lattice" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="1.6" fill="#A67C1E" opacity="0.32"/></pattern>
+    <radialGradient id="fade" cx="0.82" cy="0.3" r="0.62"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="fadeMask"><rect width="1200" height="630" fill="url(#fade)"/></mask>
+    <linearGradient id="bar" x1="0" x2="1"><stop offset="0" stop-color="#6A1414"/><stop offset="1" stop-color="#B0362E"/></linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#F4EEE2"/>
+  <rect width="1200" height="630" fill="url(#lattice)" mask="url(#fadeMask)"/>
+  <rect x="22" y="22" width="1156" height="586" rx="6" fill="none" stroke="#A67C1E" stroke-width="3"/>
+  <rect x="31" y="31" width="1138" height="568" rx="3" fill="none" stroke="#A67C1E" stroke-width="1"/>
+  ${f.logo ? `<image href="${f.logo}" x="58" y="38" width="172" height="149"/>` : `<g transform="translate(76 58) scale(2.05)">${markSvg()}</g>`}
+  <text x="250" y="128" font-family="Cinzel" font-weight="700" font-size="82" letter-spacing="9" fill="#8B1E1E">SPQR</text>
+  <text x="252" y="172" font-family="Cinzel" font-weight="600" font-size="26" letter-spacing="1" fill="#1F1A15">Status of Post-Quantum Readiness · Algorand</text>
+  <text x="1124" y="96" text-anchor="end" font-family="Cinzel" font-weight="600" font-size="26" fill="#8B1E1E">spqr.lumirogue.com</text>
+  <text x="1124" y="130" text-anchor="end" font-family="EB Garamond" font-size="25" fill="#5E5548">by lumirogue.algo</text>
+  <text x="80" y="306" font-family="Cinzel" font-weight="700" font-size="104" fill="#8B1E1E">${esc(pct(f.sharePct))}</text>
+  <text x="80" y="352" font-family="EB Garamond" font-size="34" fill="#5E5548">of all ALGO is controlled by a Falcon key (${esc(compact(f.protectedAlgo))} ALGO)</text>
+  <rect x="80" y="376" width="${barW}" height="18" rx="9" fill="#ECE3D1" stroke="#DACFBA"/>
+  <rect x="80" y="376" width="${fill}" height="18" rx="9" fill="url(#bar)"/>
+  <rect x="80" y="430" width="1040" height="1" fill="#DACFBA"/>
   ${stats
     .map(
-      (s, i) => `<text x="${80 + i * 360}" y="480" font-family="Cinzel" font-weight="600" font-size="52" fill="#211C17">${esc(s.v)}</text>
-  <text x="${80 + i * 360}" y="516" font-family="EB Garamond" font-size="28" fill="#5E5548">${esc(s.l)}</text>`,
+      (s, i) => `<text x="${80 + i * colW}" y="494" font-family="Cinzel" font-weight="600" font-size="${stats.length > 3 ? 46 : 52}" fill="#1F1A15">${esc(s.v)}</text>
+  <text x="${80 + i * colW}" y="530" font-family="EB Garamond" font-size="26" fill="#5E5548">${esc(s.l)}</text>`,
     )
     .join('\n  ')}
-  <text x="80" y="572" font-family="EB Garamond" font-size="24" fill="#5E5548">Mainnet round ${esc(int(f.dataRound))} · ${esc(f.day)}${f.partial ? ' · history still filling in' : ''} · data via Nodely · CC BY 4.0</text>
+  <text x="80" y="580" font-family="EB Garamond" font-size="22" fill="#5E5548">Mainnet round ${esc(int(f.dataRound))} · ${esc(f.day)}${f.partial ? ' · history still filling in' : ''} · data via Nodely · CC BY 4.0</text>
 </svg>`;
 }
 

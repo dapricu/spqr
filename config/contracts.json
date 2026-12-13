@@ -1,0 +1,102 @@
+{
+  "note": "Contracts reviewed by hand (src/contracts.ts). A review applies only while the program's sha256 matches 'hash'; without 'key' it covers every contract running that program. Statuses: locked (no key can change it), ed25519 (an ordinary key controls it; 'ECDSA' in the detail shows ECDSA), contract (reviewed, not settled).",
+  "reviews": [
+    {
+      "hash": "02f9e5f1999f9c285e25faaf60efdb81f04a443cc28afadbc47e26c63bf19755",
+      "status": "ed25519",
+      "detail": "ECDSA: Wormhole's token bridge. Its upgrades and every release of the wrapped tokens it issued need a message signed by Wormhole's guardians, a set of secp256k1 (ECDSA) keys; no one else can replace or delete it",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "d5185d0e9c47b1740037b7db334a2e8c5efb9f192274ab080b92a8fd98c4b551",
+      "status": "locked",
+      "detail": "Orange's mining contract: it rejects updates and deletes, has no administrator, and only pays mining rewards by its own rules",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "c8159a3e1ae6ceb5cf8bbe8623bf4cb729ce862a7e4e8fc5f3e30d811ff4b219",
+      "status": "ed25519",
+      "detail": "xALGO (Folks Finance): its admin functions check the caller against Q5Q5FC5PTYQIUX5PGNTEW22UJHJHVVUEMMWV2LSG6MGT33YQ54ST7FEIGA, an Ed25519 multisig",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "96f3431245e091134e424f0028f0511f06577be5477d1d6e17dc347720011fd6",
+      "status": "ed25519",
+      "detail": "a Folks Finance V2 pool: its admin roles (ad, pad, cad, lad) all belong to Q5Q5FC5PTYQIUX5PGNTEW22UJHJHVVUEMMWV2LSG6MGT33YQ54ST7FEIGA, an Ed25519 multisig, and the program checks them against the caller",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "d2064c230feb6b9a8bc0e5be6e56c78f9f6577eaf5fb3ed3c381d279f9d228cf",
+      "status": "ed25519",
+      "detail": "a Folks Finance V2 pool: its admin roles belong to Q5Q5FC5PTYQIUX5PGNTEW22UJHJHVVUEMMWV2LSG6MGT33YQ54ST7FEIGA, an Ed25519 multisig",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "e97ad395138ac698229613b9d4d27a400c5f59b186ddff1a71f576282c9d6f3c",
+      "status": "ed25519",
+      "detail": "a Folks Finance V2 pool: its admin roles belong to Q5Q5FC5PTYQIUX5PGNTEW22UJHJHVVUEMMWV2LSG6MGT33YQ54ST7FEIGA, an Ed25519 multisig",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "141cc96fc622af53b814435bdb5a8cfb1d8ac7dc87e49a048c2960923cd9fc6d",
+      "status": "ed25519",
+      "detail": "a Folks Finance V2 pool: its admin roles belong to Q5Q5FC5PTYQIUX5PGNTEW22UJHJHVVUEMMWV2LSG6MGT33YQ54ST7FEIGA, an Ed25519 multisig",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "8cb63ad09dac70668750689d97cc9d6094e113476e541fa6855330ff96eface4",
+      "status": "ed25519",
+      "detail": "a Folks Finance V1 contract: its code names admin XQEOICBG6FMMBBWTBOWCMVJX5IQEDUSBF6L4MTSIALWRWODSOV2THX6GTU, an Ed25519 multisig, and checks it against the caller",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "b19db96de003229cd8058876a4e75e027d485f22de8ac6416a604e36d6ab9a84",
+      "status": "ed25519",
+      "detail": "a creator-only method takes an address and an amount (the program checks the caller is its creator); the creator RKBPWO3MXTHHMK2IZQSZK63XQQSWR7LCUCP4GXKD3T6WT5GZNNZI5XZUQE signs with an Ed25519 key",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "5782ca97d5ed3b19cce618e2d20ca026b5d36b32e87f05ff521409cdc57b9cb4",
+      "status": "ed25519",
+      "detail": "a liquid-staking pool: its admin functions check the caller against MYTHICALLDZTWY6UG5VDDLRUCP3DYFAYP2NXAEN7QEBBYJXY5LNC4UMCNM, an account rekeyed to an Ed25519 key",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "1996e015c5a0ddd48a761ab4ca09fccfbf7b64c5af4299a7e43e6d42705a7545",
+      "status": "ed25519",
+      "detail": "tALGO (Tinyman): its manager functions check the caller against 45GGYVYRIDWBTVI7KZK3JDWPBGQ7LF2E3R2BZSRVFO2ZCCCECD2QPFO5L4, an Ed25519 key",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "f07808916f1c7ac8dc63a7d85f0158d7969448b3698af2dcbde1db1fb1d2cac1",
+      "status": "ed25519",
+      "detail": "STBL2's reserve contract: its admin (global \"a\") is LYIOQCWNGT6H4G7FRTKVTI7VNK3GW26KD6LI4IXNXWV4VDFU7URWZMPCEU, rekeyed to an Ed25519 multisig, and the program checks it against the caller",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "0b9350fc704eec0455b8f9b24409ee78d4824154a1347e7ad5212c3d847a3c29",
+      "status": "ed25519",
+      "detail": "a token launchpad: five creator-only paths check the caller against its creator 5ENOS6PIT4LKLUKO4OMVKXDBLZ3VN2YQ3MQBMGY73JSYLRBHKJIBAIEZHY, which is rekeyed to an Ed25519 multisig",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "b703ef5b034b42f52f074a889b3110b68fc17faafba4313b5004e19ce9a2be27",
+      "status": "contract",
+      "detail": "an ARC-58 smart wallet run by the AKITA DAO (application 3569556034 is its admin); who controls the DAO itself is not settled yet",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "438be18114e7086d7c8d490a6da83f6ecad687f5efa25bc36c8a32424bb9fb79",
+      "status": "contract",
+      "detail": "a sale listing; its owner B2TWTYVQV5 is an Ed25519 key, but whether the owner can withdraw the tokens is not settled yet",
+      "reviewed": "2026-12-12"
+    },
+    {
+      "key": "lsig:3L74UCTDGKRPV5FTON2AAU2ITY4GPC2QAHYCRATBLGQX7WZ4B7CUE66WWY",
+      "hash": "b8af8f88adde52c3661dd9bd2f6405feeaecff9bb924d4c4fad10157c971fdb2",
+      "status": "contract",
+      "detail": "a LogicSig that only releases Jim together with application 551903720 (lock and unlock) and the account QJO5F5YSWWSM7AYKFVNSDQWXKKSQQVA36NRR6WV22ZI3HAZUGP2X5K4AMM; not settled yet",
+      "reviewed": "2026-12-12"
+    }
+  ]
+}

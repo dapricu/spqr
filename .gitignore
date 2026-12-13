@@ -9,3 +9,6 @@ public/data/
 .env
 *.key
 deploy_key*
+
+# the server address for deploy/ship.sh
+deploy/server.local.env
