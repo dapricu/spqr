@@ -10,6 +10,17 @@ export const FALCON_ACTIVATION_DAY = '2026-08-22';
 /** First mainnet round of consensus v41 (AVM v12, falcon_verify), 2025-09-25 11:59 UTC. */
 export const AVM12_ACTIVATION_ROUND = 54_012_570;
 export const AVM12_ACTIVATION_DAY = '2025-09-25';
+/**
+ * All the ALGO there is, in microALGO: 10 billion, created in the genesis block, and the protocol makes no more. The
+ * node's own total (/v2/ledger/supply) leaves out the accounts marked as not participating, about 156M ALGO, most of it
+ * in ordinary wallets, so it is not "all ALGO".
+ */
+export const TOTAL_ALGO = 10_000_000_000_000_000;
+/**
+ * The first day whose daily snapshot counts every Falcon account: until 15 Dec 2026 the history was still being read, so
+ * the snapshots of 12 to 14 Dec miss accounts, and measuring from them would show growth that never happened.
+ */
+export const SNAPSHOTS_FROM = '2026-12-15';
 
 function env(name: string, fallback: string): string {
   const v = process.env[name];
@@ -52,6 +63,8 @@ export interface Config {
   haystackApi: string;
   /** Its key: by default Haystack's public free-tier key (1,000 requests a day per address). */
   haystackKey: string;
+  /** NFD's API, for the names of the addresses the site shows; 'off' leaves names out. */
+  nfdApi: string;
   publish: {
     enabled: boolean;
     /** e.g. git@github.com:owner/algorand-quantum-readiness.git */
@@ -89,6 +102,7 @@ export function loadConfig(): Config {
     pactApi: env('AQR_PACT_API', 'https://api.pact.fi/api').replace(/\/$/, ''),
     haystackApi: env('AQR_HAYSTACK_API', 'https://api.hay.app/api').replace(/\/$/, ''),
     haystackKey: env('AQR_HAYSTACK_KEY', 'hay_pk_s5ltqlgh6i44npsb2m2qarpolc'),
+    nfdApi: env('AQR_NFD_API', 'https://api.nf.domains').replace(/\/$/, ''),
     publish: {
       enabled: env('AQR_PUBLISH', '0') === '1',
       remote: env('AQR_PAGES_REMOTE', ''),

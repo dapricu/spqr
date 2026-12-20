@@ -3,6 +3,24 @@ import type { DB } from '../db.js';
 import { ROLES, type AssetStatus, type Role, type RoleStatus } from '../roles.js';
 import { collectionStatus, type CollectionData, type CollectionsConfig } from '../jobs/collections.js';
 
+/** How many detail files the collections are split into: a row's evidence is fetched with its file, about 10 kB. */
+export const DETAIL_CHUNKS = 16;
+
+/**
+ * The site's light list (about a fifth of collections.json): no evidence, the creator wallets counted by kind of key
+ * and named where they have an NFD. The evidence goes to collection_details/<statto_id % 16>.json.
+ */
+export function collectionsList(full: ReturnType<typeof collectionsExport>, names: Record<string, string>) {
+  const list = full.collections.map(({ wallets, samples: _samples, ...c }) => {
+    const keys: Record<string, number> = {};
+    for (const w of wallets) keys[w.status] = (keys[w.status] ?? 0) + 1;
+    return { ...c, wallet_count: wallets.length, wallet_keys: keys, wallet_names: wallets.flatMap((w) => (w.address && names[w.address] ? [names[w.address]!] : [])) };
+  });
+  const details: Record<number, Record<number, { wallets: unknown; samples: unknown }>> = {};
+  for (const c of full.collections) (details[c.statto_id % DETAIL_CHUNKS] ??= {})[c.statto_id] = { wallets: c.wallets, samples: c.samples };
+  return { list, details };
+}
+
 export function collectionsExport(db: DB, conf: CollectionsConfig) {
   const rows = db.prepare('SELECT statto_id, name, status, data, updated_at FROM collections').all() as {
     statto_id: number;

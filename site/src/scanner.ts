@@ -5,7 +5,9 @@
  * Public data only. Anything that looks like a seed phrase or a private key is refused before it leaves the page.
  */
 import { sha512_256 } from 'js-sha512';
+import { isEd25519Point } from '../../src/detect/curve';
 import { algos, esc, fmtCompact, fmtInt } from './format';
+import { REKEY_PACKAGES, rekeyScript } from './rekey-script';
 
 const ALGOD = 'https://mainnet-api.4160.nodely.dev';
 const INDEXER = 'https://mainnet-idx.4160.nodely.dev';
@@ -162,10 +164,21 @@ async function checkKey(address: string): Promise<KeyCheck> {
   const via = rekeyed ? `rekeyed to ${controller}, which signs with ` : 'signs with ';
   const k = signedWith(seen?.signature);
   if (k) return { address, status: k.status, detail: `${via}${k.what} (seen in round ${fmtInt(seen!['confirmed-round'])})`, algo };
+  // No signature to read, but a Falcon address is built off the Ed25519 curve: a key ON the curve is never Falcon.
+  // Only for the key an account is rekeyed to (an account that never signed for itself may be an application).
+  const ctl = rekeyed ? decodeAddress(controller) : null;
+  if (ctl && isEd25519Point(ctl)) {
+    return {
+      address,
+      status: 'ed25519',
+      detail: `rekeyed to ${controller}, an address on the Ed25519 curve, so not a Falcon key`,
+      algo,
+    };
+  }
   return {
     address,
     status: 'unknown',
-    detail: rekeyed ? `rekeyed to ${controller}, which has not signed anything recently: its key type cannot be read` : 'no recent signature: its key type cannot be read (an application account looks like this too)',
+    detail: rekeyed ? `rekeyed to ${controller}, which has not signed recently, so its key type cannot be read` : 'no recent signature, so its key type cannot be read',
     algo,
   };
 }
@@ -189,12 +202,11 @@ const pill = (o: ReturnType<typeof overall>) => `<span class="pill ${o.cls}">${i
 
 const rekeyHelp = (address: string) => `<div class="scan-next">
   <h4>How to make it Ready</h4>
-  <p>Rekey the account to a Falcon key: one transaction to itself, signed with its current key, that hands its authority to the Falcon key. The address stays the same. Wallets with Falcon support do it without code (see the <a href="#armoury">Armoury</a>); with code:</p>
-<pre><code>const falcon = algosdk.addressFromPQKey(algosdk.FALCON_1024_SCHEME, falconPublicKey).address;
-const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
-  sender: '${esc(address)}', receiver: '${esc(address)}', amount: 0, rekeyTo: falcon, suggestedParams,
-});</code></pre>
-  <p class="small muted">Try it on a small account first: after the rekey only the Falcon key can sign for it.</p>
+  <p>Rekey the account to a Falcon key. The address and its contents stay the same; only whoever holds the current key can do it.</p>
+  <p><strong>In a wallet:</strong> Pera and Lute do it without code (see the <a href="#armoury">Armoury</a>). For large accounts, or ones that control a token or a collection, keep the Falcon key offline with <a href="https://airgap.lute.app/" rel="noopener">Lute Airgap</a>.</p>
+  <p><strong>With code:</strong> run this with Node.js on the key holder's computer, never in a web page. Save it as <code>rekey.mjs</code>, run <code>npm i ${esc(REKEY_PACKAGES)}</code>, then <code>node rekey.mjs</code>. It saves nothing.</p>
+<pre><code>${esc(rekeyScript(address))}</code></pre>
+  <p class="small muted">Try it on TestNet first (change <code>mainnet-api</code> to <code>testnet-api</code>). Afterwards only the Falcon key can sign for the account.</p>
 </div>`;
 
 interface TrackedAsset {
@@ -215,7 +227,7 @@ async function inspectAddress(a: string, nfd?: { name: string; owner: string | n
     <ul class="role-list"><li><span class="role-name">controlled by</span> ${tag(k.status)}<span class="why">${esc(k.detail)}</span></li>
     ${owner ? `<li><span class="role-name">name owner</span> ${tag(owner.status)} ${acctLink(owner.address)}<span class="why">whoever owns the name can point it elsewhere: ${esc(owner.detail)}</span></li>` : ''}
     ${k.algo !== null ? `<li><span class="role-name">balance</span> ${fmtCompact(k.algo)} ALGO</li>` : ''}</ul>
-    ${k.status === 'falcon' ? '<p class="scan-ok">Ready: a quantum computer could not forge the signature that controls this account.</p>' : k.status === 'ed25519' ? rekeyHelp(a) : ''}`;
+    ${k.status === 'falcon' ? '<p class="scan-ok">Ready: this account is signed for by a Falcon key.</p>' : k.status === 'ed25519' ? rekeyHelp(a) : ''}`;
 }
 
 async function inspectAsset(id: number, tracked: TrackedAsset[]): Promise<string | null> {
@@ -242,8 +254,8 @@ async function inspectAsset(id: number, tracked: TrackedAsset[]): Promise<string
   return `<div class="scan-head">${pill(o)}<h3>${name} <span class="muted small">ASA ${id}</span></h3></div>
     <ul class="role-list">${rows.map((r) => `<li><span class="role-name">${r.role}</span> ${tag(r.status)} ${r.addr ? acctLink(r.addr) : ''}<span class="why">${esc(r.detail)}</span></li>`).join('')}</ul>
     ${spqr ? `<p class="scan-note">SPQR tracks this token: its daily check, which also reviews contracts, says <strong>${esc(spqr.status.replace('_', ' '))}</strong>. <a href="#treasury">See it in the Treasury</a> · <a href="https://app.pact.fi/analytics/tokens/${id}">on Pact</a></p>` : ''}
-    ${rows.some((r) => r.status === 'contract' || r.status === 'unknown') ? '<p class="small muted">A role held by a contract is only as safe as whoever can change that contract; this quick look cannot tell. SPQR checks contracts in depth for the tokens it tracks.</p>' : ''}
-    ${o.word !== 'READY' ? `<div class="scan-next"><h4>How to make it Ready</h4><p>Rekey every role account to a Falcon key, or clear the roles you do not need with one asset configuration from the manager. <a href="#ready">Both, step by step</a>.</p></div>` : '<p class="scan-ok">Ready: no ordinary key can change this asset.</p>'}`;
+    ${rows.some((r) => r.status === 'contract' || r.status === 'unknown') ? '<p class="small muted">A contract is as safe as whoever can change it. This quick look cannot tell; SPQR checks that for the tokens it tracks.</p>' : ''}
+    ${o.word !== 'READY' ? `<div class="scan-next"><h4>How to make it Ready</h4><p>Rekey every role account to a Falcon key, or clear the roles you do not need. <a href="#ready">Step by step</a>.</p></div>` : '<p class="scan-ok">Ready: no ordinary key can change this asset.</p>'}`;
 }
 
 async function inspectApp(id: number, tracked: TrackedAsset[]): Promise<string | null> {
@@ -293,7 +305,7 @@ export function initScanner(getTracked: () => TrackedAsset[]): void {
     if (looksSecret(q)) {
       input.value = '';
       out.innerHTML = `<div class="scan-warn"><h3>That looks like a secret. Nothing was sent.</h3>
-        <p>A seed phrase or a private key gives full control of an account. SPQR never needs one, and no one who asks for it is honest. If it was real, move the funds to a new account now.</p></div>`;
+        <p>A seed phrase or private key gives full control of an account. SPQR never needs one. If it was real, move the funds to a new account now.</p></div>`;
       return;
     }
     out.innerHTML = '<p class="muted">Reading the chain…</p>';

@@ -17,7 +17,7 @@ never call an Algorand API.
 Nodely indexer + algod (free tier)
    ├─ follower    newest rounds, every minute             ─┐
    ├─ backfiller  history, spare budget only               ├─ SQLite ─ exporter ─ public/data/*.json ─┐
-   └─ refresher   balances, rekeys, supply, ASA roles      ─┘                                          ├─ gh-pages
+   └─ refresher   balances, rekeys, ASA roles              ─┘                                          ├─ gh-pages
                                                                             site/ (Vite build) ────────┘
 ```
 

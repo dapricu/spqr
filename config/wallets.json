@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-12",
-  "note": "Hand-maintained. Values: yes, no, not_yet, planned, not_advised, unverified. Multisig: the protocol has no post-quantum multisig yet (multisig accounts are Ed25519 only), so no tool can offer it. Corrections welcome by pull request, with a source.",
+  "updated": "2026-12-15",
+  "note": "Hand-maintained. Values: yes, no, not_yet, planned, not_advised, unverified. Multisig: the protocol has no post-quantum multisig yet (multisig accounts are Ed25519 only), so no tool can offer it. Corrections welcome on our Discord, with a source.",
   "tools": [
     {
       "name": "Pera Wallet",
@@ -13,10 +13,18 @@
     {
       "name": "Lute",
       "create_falcon": "yes",
-      "rekey_to_falcon": "unverified",
+      "rekey_to_falcon": "yes",
       "multisig": "not_yet",
-      "source": "",
-      "notes": "Native post-quantum accounts reported for version 1.26.0 (one source)"
+      "source": "https://lute.app",
+      "notes": "Falcon25 accounts (post-quantum): create one, or rekey an existing account to one; accounts rekeyed to it import automatically. Seen in the app on 15 Dec 2026"
+    },
+    {
+      "name": "Lute Airgap",
+      "create_falcon": "yes",
+      "rekey_to_falcon": "yes",
+      "multisig": "not_yet",
+      "source": "https://airgap.lute.app/user-guide",
+      "notes": "Cold storage: Falcon-1024 keys made and kept on a computer started from a USB stick with no network, or on an offline Android phone; Lute carries each request over a transfer stick. Its guide advises creating the account offline and rekeying the old one to it"
     },
     {
       "name": "Biatec Wallet",
@@ -48,7 +56,7 @@
       "rekey_to_falcon": "not_advised",
       "multisig": "not_yet",
       "source": "https://github.com/LedgerHQ/app-algorand/releases",
-      "notes": "Latest Algorand app (v2.6.0, Dec 2025) predates native Falcon; a rekey would move control off the device"
+      "notes": "Latest Algorand app (v2.6.0, Dec 2025) predates native Falcon; a rekey would move control off the device. For a Falcon key kept offline, see Lute Airgap"
     },
     {
       "name": "AlgoKit & SDKs",

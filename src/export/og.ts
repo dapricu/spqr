@@ -26,7 +26,7 @@ export interface OgFigures {
   assetsTracked: number;
   collectionsReady?: number;
   collectionsTracked?: number;
-  /** The SPQR logo as a data: URI (PNG); without it the drawn emblem is used. */
+  /** The SPQR logo without the laurel (config/brand-logo.png, 270x298) as a data: URI; without it the drawn emblem is used. */
   logo?: string;
   dataRound: number;
   day: string;
@@ -36,7 +36,8 @@ export interface OgFigures {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const int = (n: number) => new Intl.NumberFormat('en-US').format(Math.round(n));
 function compact(n: number): string {
-  const f = (v: number, s: string) => `${v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)}`.replace(/\.?0+$/, '') + s;
+  // Zeros dropped only after a decimal point (100 once read 1).
+  const f = (v: number, s: string) => `${v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)}`.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') + s;
   if (n >= 1e9) return f(n / 1e9, 'B');
   if (n >= 1e6) return f(n / 1e6, 'M');
   if (n >= 1e4) return f(n / 1e3, 'k');
@@ -69,7 +70,7 @@ export function ogSvg(f: OgFigures): string {
   <rect width="1200" height="630" fill="url(#lattice)" mask="url(#fadeMask)"/>
   <rect x="22" y="22" width="1156" height="586" rx="6" fill="none" stroke="#A67C1E" stroke-width="3"/>
   <rect x="31" y="31" width="1138" height="568" rx="3" fill="none" stroke="#A67C1E" stroke-width="1"/>
-  ${f.logo ? `<image href="${f.logo}" x="58" y="38" width="172" height="149"/>` : `<g transform="translate(76 58) scale(2.05)">${markSvg()}</g>`}
+  ${f.logo ? `<image href="${f.logo}" x="76" y="34" width="141" height="156"/>` : `<g transform="translate(76 58) scale(2.05)">${markSvg()}</g>`}
   <text x="250" y="128" font-family="Cinzel" font-weight="700" font-size="82" letter-spacing="9" fill="#8B1E1E">SPQR</text>
   <text x="252" y="172" font-family="Cinzel" font-weight="600" font-size="26" letter-spacing="1" fill="#1F1A15">Status of Post-Quantum Readiness · Algorand</text>
   <text x="1124" y="96" text-anchor="end" font-family="Cinzel" font-weight="600" font-size="26" fill="#8B1E1E">spqr.lumirogue.com</text>
@@ -91,7 +92,8 @@ export function ogSvg(f: OgFigures): string {
 
 let fontCache: string[] | null = null;
 
-async function fonts(): Promise<string[]> {
+/** The site's fonts as TTF files for resvg (also used by the badges). */
+export async function fonts(): Promise<string[]> {
   if (fontCache) return fontCache;
   const cacheDir = join(tmpdir(), 'aqr-fonts');
   mkdirSync(cacheDir, { recursive: true });

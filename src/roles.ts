@@ -68,7 +68,7 @@ function ownKey(f: AddressFacts): RoleVerdict {
   if (!f.exists) return { status: 'unknown', detail: 'has never signed anything on-chain: its key type cannot be read' };
   return f.offCurve
     ? { status: 'unknown', detail: 'has never signed; not a single Ed25519 key, but could be a multisig, a contract or an unused key' }
-    : { status: 'unknown', detail: 'has never signed; its key type cannot be read' };
+    : { status: 'unknown', detail: 'has never signed, so its key type cannot be read; its address is on the Ed25519 curve, which a Falcon key never is, so it is not on Falcon' };
 }
 
 export function roleStatus(address: string | null | undefined, facts: AddressFacts | undefined): RoleVerdict {
@@ -86,6 +86,16 @@ export function roleStatus(address: string | null | undefined, facts: AddressFac
     }
     if (facts.auth) {
       const v = ownKey(facts.auth);
+      // A key that has never signed cannot show its type, but its address still tells one thing: a Falcon address is
+      // built off the Ed25519 curve, so one ON the curve is never a Falcon key. The account is then not on Falcon:
+      // an ordinary key, or a multisig or contract not used yet. (Only for the key an account is rekeyed to: an
+      // address that holds a role or mints by itself and never signed may be an application account.)
+      if (v.status === 'unknown' && !facts.auth.sigType && !facts.auth.appId && !facts.auth.offCurve) {
+        return {
+          status: 'ed25519',
+          detail: `rekeyed to ${facts.authAddr}, which has never signed; its address is on the Ed25519 curve, which a Falcon key never is, so it is not on Falcon`,
+        };
+      }
       return { status: v.status, detail: `rekeyed to ${facts.authAddr}: ${v.detail}` };
     }
     return { status: 'unknown', detail: `rekeyed to ${facts.authAddr}` };

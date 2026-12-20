@@ -24,6 +24,15 @@ describe('role status', () => {
     expect(roleStatus('A', base({})).status).toBe('unknown');
     expect(roleStatus('A', base({ exists: false })).detail).toMatch(/never signed/);
   });
+  it('rekeyed to a key that never signed: not on Falcon when that address is on the Ed25519 curve', () => {
+    const onCurve = roleStatus('A', base({ authAddr: 'K', auth: base({ address: 'K', exists: false }) }));
+    expect(onCurve.status).toBe('ed25519');
+    expect(onCurve.detail).toMatch(/never signed.*not on Falcon/);
+    // Off the curve it could be an unused Falcon key: still unknown.
+    expect(roleStatus('A', base({ authAddr: 'K', auth: base({ address: 'K', exists: false, offCurve: true }) })).status).toBe('unknown');
+    // An address that never signed for itself may be an application account: still unknown.
+    expect(roleStatus('A', base({})).status).toBe('unknown');
+  });
 });
 
 describe('asset status', () => {

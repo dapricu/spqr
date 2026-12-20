@@ -7,7 +7,8 @@ export const fmtInt = (n: number) => int.format(n);
 /** 3,412 · 41.2k · 2.71M · 1.2B */
 export function fmtCompact(n: number): string {
   const a = Math.abs(n);
-  const f = (v: number, s: string) => `${v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)}`.replace(/\.?0+$/, '') + s;
+  // Trailing zeros are dropped only after a decimal point: 930 stays 930 (it once read 93), 1.50 becomes 1.5.
+  const f = (v: number, s: string) => `${v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)}`.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') + s;
   if (a >= 1e9) return f(n / 1e9, 'B');
   if (a >= 1e6) return f(n / 1e6, 'M');
   if (a >= 1e4) return f(n / 1e3, 'k');

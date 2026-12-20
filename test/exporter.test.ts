@@ -63,7 +63,6 @@ describe('exports', () => {
     const db = seeded();
     setMeta(db, 'follower_cursor_pqsig', 67_817_000);
     setMeta(db, 'follower_start_pqsig', 67_816_000);
-    setMeta(db, 'supply_total_microalgos', 10_000_000_000_000_000);
     const out = mkdtempSync(join(tmpdir(), 'aqr-'));
     const cfg = { ...loadConfig(), outDir: out };
     await exportAll(db, cfg, ['pqsig'], Date.parse('2026-12-12T12:00:00Z'));
@@ -76,7 +75,38 @@ describe('exports', () => {
     const s = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
     expect(s.accounts).toMatchObject({ falcon_total: 2, native: 1, rekeyed: 1 });
     expect(s.pq_txns.total).toBe(2);
+    expect(s.algo.total_supply_microalgos).toBe(10_000_000_000_000_000); // 10 billion ALGO
     expect(s.backfill.percent).toBe(0);
+  });
+});
+
+describe('new Falcon accounts per day', () => {
+  it('counts each day and lists the largest first, rekeyed_pending as rekeyed, reverted left out', async () => {
+    const { buildNewAccounts } = await import('../src/export/exporter.js');
+    const db = openDb(':memory:');
+    const ins = db.prepare('INSERT INTO accounts(address, kind, first_round, first_day, state_round, microalgos) VALUES (?, ?, 1, ?, 1, ?)');
+    ins.run('SMALL', 'native', '2026-12-14', 5_000_000);
+    ins.run('WHALE', 'rekeyed_pending', '2026-12-14', 900_000_000_000);
+    ins.run('NOBAL', 'native', '2026-12-14', null);
+    ins.run('GONE', 'reverted', '2026-12-14', 1_000_000_000_000);
+    ins.run('OLD', 'native', '2026-12-01', 7);
+    ins.run('TODAY', 'logicsig', '2026-12-15', 1);
+    const days = buildNewAccounts(db, '2026-12-15', 3);
+    expect(days.map((d) => [d.day, d.count])).toEqual([['2026-12-13', 0], ['2026-12-14', 3], ['2026-12-15', 1]]);
+    expect(days[1]!.top.map((t) => [t.address, t.kind])).toEqual([['WHALE', 'rekeyed'], ['SMALL', 'native'], ['NOBAL', 'native']]);
+  });
+});
+
+describe('the weekly change', () => {
+  it('never starts from a day whose snapshot was incomplete', async () => {
+    const { buildSummary } = await import('../src/export/exporter.js');
+    const db = openDb(':memory:');
+    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos) VALUES (?, ?)').run('2026-12-12', 19);
+    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos) VALUES (?, ?)').run('2026-12-15', 60);
+    db.prepare("INSERT INTO accounts(address, kind, first_round, state_round, microalgos) VALUES ('A', 'native', 1, 1, 70)").run();
+    const delta = (iso: string) => buildSummary(db, undefined, undefined, 0, Date.parse(iso)).algo.week_delta_microalgos;
+    expect(delta('2026-12-19T12:00:00Z')).toBeNull(); // only 12 Dec is a week back
+    expect(delta('2026-12-22T12:00:00Z')).toBe(10);
   });
 });
 
@@ -89,12 +119,12 @@ describe('new exports', () => {
   it('SPQR index history and ALGO concentration', async () => {
     const { buildIndexHistory, algoConcentration } = await import('../src/export/exporter.js');
     const db = openDb(':memory:');
-    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos, supply_microalgos) VALUES (?, ?, ?)').run('2026-12-11', 1_000_000, 100_000_000);
-    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos, supply_microalgos) VALUES (?, ?, ?)').run('2026-12-12', 2_000_000, 100_000_000);
-    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos) VALUES (?, ?)').run('2026-12-10', 5); // no supply: skipped
+    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos) VALUES (?, ?)').run('2026-12-15', 1e14);
+    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos) VALUES (?, ?)').run('2026-12-16', 2e14);
+    db.prepare('INSERT INTO daily_snapshot(day, protected_microalgos) VALUES (?, ?)').run('2026-12-14', 5); // the history was not complete yet: skipped
     expect(buildIndexHistory(db)).toEqual([
-      { day: '2026-12-11', share_pct: 1, protected_microalgos: 1_000_000 },
-      { day: '2026-12-12', share_pct: 2, protected_microalgos: 2_000_000 },
+      { day: '2026-12-15', share_pct: 1, protected_microalgos: 1e14 },
+      { day: '2026-12-16', share_pct: 2, protected_microalgos: 2e14 },
     ]);
     const ins = db.prepare("INSERT INTO accounts(address, kind, first_round, state_round, microalgos) VALUES (?, ?, 1, 1, ?)");
     ins.run('WHALE', 'native', 800);

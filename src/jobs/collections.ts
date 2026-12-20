@@ -108,10 +108,23 @@ export async function refreshCollections(ctx: JobContext, force = false): Promis
       recordCollectionStatus(ctx.db, c.statto_id, status);
     })();
   }
-  const ids = conf.collections.map((c) => c.statto_id);
-  ctx.db.prepare(`DELETE FROM collections WHERE statto_id NOT IN (${ids.map(() => '?').join(',')})`).run(...ids);
+  pruneCollections(ctx.db, conf.collections.map((c) => c.statto_id));
   setMeta(ctx.db, 'collections_updated_at', Date.now());
   log.info('collections: refreshed', { checked: todo.length, of: conf.collections.length, addressesChecked: fc.facts.size });
+}
+
+/**
+ * A collection that left the list (it fell out of Statto's top 1000, owner 2026-12-15) leaves SPQR entirely: its row
+ * and its status history (its badge goes in the export, src/export/badges.ts). The ids go as one JSON value, so the
+ * list's length never meets SQLite's limit on bound parameters. Returns how many collections were removed.
+ */
+export function pruneCollections(db: DB, keep: number[]): number {
+  const ids = JSON.stringify(keep);
+  return db.transaction(() => {
+    const gone = db.prepare('DELETE FROM collections WHERE statto_id NOT IN (SELECT value FROM json_each(?))').run(ids).changes;
+    db.prepare('DELETE FROM collection_history WHERE statto_id NOT IN (SELECT value FROM json_each(?))').run(ids);
+    return gone;
+  })();
 }
 
 /** Append to collection_history when the overall status differs from the last one recorded. */

@@ -82,7 +82,8 @@ export function assetsExport(db: DB, order: number[] = []) {
     totals: {
       tracked: assets.length,
       ready: assets.filter((a) => a.status === 'ready').length,
-      exposed: assets.filter((a) => ['ed25519', 'open'].includes(a.roles.manager.status) || ['ed25519', 'open'].includes(a.roles.clawback.status)).length,
+      // The same count as the table's Exposed and Partial filters (and as the collections').
+      exposed: assets.filter((a) => a.status === 'exposed' || a.status === 'partial').length,
       check_contract: assets.filter((a) => a.status === 'check_contract').length,
       from_pact: assets.filter((a) => a.source === 'pact').length,
       /** Market cap in USD (Haystack; thin or flagged prices left out), by status. */

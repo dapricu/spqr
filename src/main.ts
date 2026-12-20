@@ -20,11 +20,16 @@ import type { JobContext } from './jobs/context.js';
 import { nap } from './jobs/context.js';
 import { runFollower } from './jobs/follower.js';
 import { runRefresher } from './jobs/refresher.js';
+import { refreshHolders } from './jobs/holders.js';
+import { refreshNetworkDays } from './jobs/network.js';
+import { rebuild, saveRebuilt, type RebuiltRow } from './jobs/rebuild.js';
+import { writeFileSync } from 'node:fs';
 import { runBackfiller } from './jobs/backfiller.js';
 import { exportAll } from './export/exporter.js';
 import { publish } from './export/publish.js';
 
 import { DEFAULT_HANDOFF_MB, fetchHandoff, ingestHandoff, rangesFile, type RangesFile } from './jobs/handoff.js';
+import { refreshNfdNames } from './sources/nfd.js';
 function makeContext(): JobContext {
   const cfg = loadConfig();
   const db = openDb(cfg.dbPath);
@@ -134,6 +139,37 @@ else if (cmd === 'export' || cmd === 'publish') {
   const ctx = makeContext();
   await exportAndMaybePublish(ctx, cmd === 'publish');
   ctx.db.close();
+} else if (cmd === 'names') {
+  // Check the NFD names of every address the site shows now, instead of waiting for the refresher.
+  const ctx = makeContext();
+  await refreshNfdNames(ctx, true, Infinity);
+  ctx.db.close();
+} else if (cmd === 'holders') {
+  // Read the largest accounts and the consensus now, instead of waiting for the refresher.
+  const ctx = makeContext();
+  await refreshHolders(ctx, true);
+  ctx.db.close();
+} else if (cmd === 'rebuild') {
+  // Read back from the chain the daily history SPQR did not keep (src/jobs/rebuild.ts); OUT keeps a copy of the rows.
+  const ctx = makeContext();
+  const stop = () => (ctx.stopping.stopped = true);
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+  const rows = await rebuild(ctx);
+  if (process.argv[3]) writeFileSync(process.argv[3], JSON.stringify(rows));
+  ctx.db.close();
+} else if (cmd === 'load-metrics') {
+  // Add rebuilt rows made on another machine (the JSON `rebuild OUT` writes).
+  const ctx = makeContext();
+  const rows = JSON.parse(readFileSync(process.argv[3]!, 'utf8')) as RebuiltRow[];
+  saveRebuilt(ctx.db, rows.filter((r) => /^[a-z]+:rebuilt$/.test(r.metric) && /^\d{4}-\d{2}-\d{2}$/.test(r.day) && Number.isFinite(r.value)));
+  log.info('metrics loaded', { rows: rows.length });
+  ctx.db.close();
+} else if (cmd === 'network') {
+  // Read the transactions per day still missing now, instead of waiting for the refresher.
+  const ctx = makeContext();
+  await refreshNetworkDays(ctx, Infinity);
+  ctx.db.close();
 } else if (cmd === 'ranges') {
   const ctx = makeContext();
   console.log(JSON.stringify(rangesFile(ctx)));
@@ -164,6 +200,6 @@ else if (cmd === 'export' || cmd === 'publish') {
   log.info('handoff: ingested', { ...r, backfill: `${p.percent.toFixed(1)}%`, ...Object.fromEntries(p.streams.map((x) => [x.stream, `${x.percent.toFixed(1)}%`])) });
   ctx.db.close();
 } else {
-  console.error('usage: main.js run|status|export|publish|ranges|fetch|ingest');
+  console.error('usage: main.js run|status|export|publish|names|holders|network|rebuild|load-metrics|ranges|fetch|ingest');
   process.exit(2);
 }

@@ -164,20 +164,33 @@ async function lastSigTypeVia(ctx: JobContext, address: string, authAddr: string
   }
 }
 
-/** Look through the address's latest transactions for an app whose escrow address it is. */
+/**
+ * Look through the address's latest transactions for an app whose escrow address it is; then through its latest
+ * application calls only, since a staking pool's latest movements can be nothing but payments.
+ */
 async function findOwnApp(ctx: JobContext, address: string): Promise<number | null> {
-  try {
-    const page = await ctx.client.get<{ transactions: IndexerTxnLite[] }>('indexer', `/v2/accounts/${address}/transactions`, { limit: 25 }, 'live');
-    const ids = new Set<number>();
-    const walk = (t: IndexerTxnLite) => {
-      const id = t['application-transaction']?.['application-id'] || t['created-application-index'];
-      if (id) ids.add(id);
-      t['inner-txns']?.forEach(walk);
-    };
-    page.transactions?.forEach(walk);
-    for (const id of ids) if (applicationAddress(id) === address) return id;
-  } catch (e) {
-    if (!(e instanceof HttpError)) throw e;
+  for (const type of [undefined, 'appl']) {
+    try {
+      const page = await ctx.client.get<{ transactions: IndexerTxnLite[] }>('indexer', `/v2/accounts/${address}/transactions`, { limit: 25, 'tx-type': type }, 'live');
+      const id = ownAppAmong(address, page.transactions ?? []);
+      if (id) return id;
+      if ((page.transactions?.length ?? 0) < 25) return null; // that was all of them
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+    }
   }
+  return null;
+}
+
+/** The app named in these transactions (inner ones included) whose escrow address is `address`. */
+export function ownAppAmong(address: string, txns: IndexerTxnLite[]): number | null {
+  const ids = new Set<number>();
+  const walk = (t: IndexerTxnLite) => {
+    const id = t['application-transaction']?.['application-id'] || t['created-application-index'];
+    if (id) ids.add(id);
+    t['inner-txns']?.forEach(walk);
+  };
+  txns.forEach(walk);
+  for (const id of ids) if (applicationAddress(id) === address) return id;
   return null;
 }

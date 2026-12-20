@@ -5,7 +5,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AVM12_ACTIVATION_DAY, FALCON_ACTIVATION_DAY, FALCON_ACTIVATION_ROUND, type Config } from '../config.js';
+import { AVM12_ACTIVATION_DAY, FALCON_ACTIVATION_DAY, FALCON_ACTIVATION_ROUND, SNAPSHOTS_FROM, TOTAL_ALGO, type Config } from '../config.js';
 import { getMeta, type DB, type Stream } from '../db.js';
 import { log, utcDay } from '../log.js';
 import { ogPng } from './og.js';
@@ -13,10 +13,15 @@ import { backfillProgress, type StreamProgress } from '../progress.js';
 import { assetsExport } from './assets-export.js';
 import { loadAssetsConfig } from '../jobs/assets.js';
 import { loadCollectionsConfig } from '../jobs/collections.js';
-import { collectionsExport } from './collections-export.js';
+import { collectionsExport, collectionsList } from './collections-export.js';
+import { badgeLogo, writeBadges } from './badges.js';
+import { holdersExport } from './holders-export.js';
+import { firstTimeSenders, networkDaily, networkShare, usageExport } from './usage-export.js';
+import { buildHistory, lastDays, METRICS, points, recordMetrics } from '../metrics.js';
+import { loadNfdNames } from '../sources/nfd.js';
 
-export const DATA_FILES = ['summary.json', 'timeseries.json', 'weekly_txns.json', 'assets.json', 'collections.json', 'wallets.json', 'roadmap.json'] as const;
-export const CSV_FILES = ['accounts_daily.csv', 'weekly_txns.csv', 'spqr_index.csv', 'assets.csv', 'collections.csv'] as const;
+export const DATA_FILES = ['summary.json', 'timeseries.json', 'history.json', 'weekly_txns.json', 'assets.json', 'collections.json', 'collections_list.json', 'new_accounts.json', 'holders.json', 'wallets.json', 'roadmap.json'] as const;
+export const CSV_FILES = ['accounts_daily.csv', 'history.csv', 'weekly_txns.csv', 'network_daily.csv', 'spqr_index.csv', 'assets.csv', 'collections.csv'] as const;
 
 interface Envelope {
   generated_at: string;
@@ -24,9 +29,9 @@ interface Envelope {
   partial: boolean;
 }
 
-function writeJson(dir: string, name: string, data: unknown): void {
+function writeJson(dir: string, name: string, data: unknown, compact = false): void {
   const tmp = join(dir, `.${name}.tmp`);
-  writeFileSync(tmp, JSON.stringify(data, null, 1) + '\n');
+  writeFileSync(tmp, JSON.stringify(data, null, compact ? undefined : 1) + '\n');
   renameSync(tmp, join(dir, name)); // atomic: the publisher never copies a half-written file
 }
 
@@ -166,6 +171,7 @@ export function buildWeekly(db: DB, today: string, weeks = 12) {
     .prepare('SELECT day, kind, SUM(txns) AS n FROM txn_counts WHERE day >= ? GROUP BY day, kind')
     .all(starts[0]) as { day: string; kind: string; n: number }[];
   const byWeek = new Map(starts.map((w) => [w, emptySplit()]));
+  const firstTime = firstTimeSenders(db, starts[0]!, weekStart);
   for (const r of rows) {
     const w = byWeek.get(weekStart(r.day));
     if (w) addTxns(w, r.kind, r.n);
@@ -173,7 +179,14 @@ export function buildWeekly(db: DB, today: string, weeks = 12) {
   return starts.map((week_start) => {
     const c = byWeek.get(week_start)!;
     const end = utcDay(Date.parse(week_start + 'T00:00:00Z') + 6 * DAY_MS);
-    return { week_start, ...c, total: c.native + c.rekeyed + c.logicsig, ...concentration(db, week_start, end), complete: week_start !== thisWeek };
+    const complete = week_start !== thisWeek;
+    const net = networkShare(db, week_start, end);
+    return {
+      week_start, ...c, total: c.native + c.rekeyed + c.logicsig, ...concentration(db, week_start, end), complete,
+      first_time_senders: firstTime.get(week_start) ?? 0,
+      // Whole days only: a past week with days still to read has no share yet.
+      network: net && (!complete || net.days === 7) ? net : null,
+    };
   });
 }
 
@@ -202,11 +215,42 @@ export function algoConcentration(db: DB): { accounts_with_balance: number; top_
 }
 
 /** The SPQR index (share of supply behind Falcon keys) per day, from the daily snapshots. */
+export interface NewAccountsDay {
+  day: string;
+  count: number;
+  /** The largest by balance (null balance last): who moved to Falcon that day. */
+  top: { address: string; kind: 'native' | 'rekeyed' | 'logicsig'; microalgos: number | null }[];
+}
+
+/**
+ * The Falcon accounts first seen on each of the last `days` UTC days (today included, still filling in), with the
+ * largest by balance. Osiris's daily post in Discord names the biggest one ("whale of the day").
+ */
+export function buildNewAccounts(db: DB, today: string, days = 8, top = 5): NewAccountsDay[] {
+  const from = utcDay(Date.parse(`${today}T00:00:00Z`) - (days - 1) * DAY_MS);
+  const rows = db
+    .prepare(
+      `SELECT first_day AS day, address, kind, microalgos FROM accounts
+       WHERE kind IN ('native','rekeyed','rekeyed_pending','logicsig') AND first_day >= ? AND first_day <= ?
+       ORDER BY first_day, microalgos IS NULL, microalgos DESC, address`,
+    )
+    .all(from, today) as { day: string; address: string; kind: string; microalgos: number | null }[];
+  const out = new Map<string, NewAccountsDay>();
+  for (const d of dayRange(from, today)) out.set(d, { day: d, count: 0, top: [] });
+  for (const r of rows) {
+    const d = out.get(r.day);
+    if (!d) continue;
+    d.count++;
+    if (d.top.length < top) d.top.push({ address: r.address, kind: r.kind === 'rekeyed_pending' ? 'rekeyed' : (r.kind as 'native' | 'rekeyed' | 'logicsig'), microalgos: r.microalgos });
+  }
+  return [...out.values()];
+}
+
 export function buildIndexHistory(db: DB): { day: string; share_pct: number; protected_microalgos: number }[] {
   const rows = db
-    .prepare('SELECT day, protected_microalgos AS p, supply_microalgos AS s FROM daily_snapshot WHERE supply_microalgos > 0 AND protected_microalgos IS NOT NULL ORDER BY day')
-    .all() as { day: string; p: number; s: number }[];
-  return rows.map((r) => ({ day: r.day, share_pct: (100 * r.p) / r.s, protected_microalgos: r.p }));
+    .prepare('SELECT day, protected_microalgos AS p FROM daily_snapshot WHERE day >= ? AND protected_microalgos IS NOT NULL ORDER BY day')
+    .all(SNAPSHOTS_FROM) as { day: string; p: number }[];
+  return rows.map((r) => ({ day: r.day, share_pct: (100 * r.p) / TOTAL_ALGO, protected_microalgos: r.p }));
 }
 
 function progressJson(p: StreamProgress | undefined) {
@@ -220,11 +264,13 @@ function progressJson(p: StreamProgress | undefined) {
   };
 }
 
+/** A share over every one of `n` days, or null while some are still to read. */
+const wholeDays = <T extends { days: number }>(s: T | null, n: number): T | null => (s && s.days === n ? s : null);
+
 export function buildSummary(db: DB, core: StreamProgress | undefined, lsig: StreamProgress | undefined, dataRound: number, now: number) {
   const today = utcDay(now);
   const kinds = kindCounts(db);
   const algo = protectedMicroalgos(db);
-  const supply = Number(getMeta(db, 'supply_total_microalgos') ?? 0);
 
   db.prepare(
     `INSERT INTO daily_snapshot(day, protected_microalgos, native, rekeyed, rekeyed_pending, reverted, logicsig, supply_microalgos, data_round)
@@ -232,14 +278,16 @@ export function buildSummary(db: DB, core: StreamProgress | undefined, lsig: Str
      native = excluded.native, rekeyed = excluded.rekeyed, rekeyed_pending = excluded.rekeyed_pending,
      reverted = excluded.reverted, logicsig = excluded.logicsig, supply_microalgos = excluded.supply_microalgos,
      data_round = excluded.data_round`,
-  ).run(today, algo.sum, kinds.native, kinds.rekeyed, kinds.rekeyed_pending, kinds.reverted, kinds.logicsig, supply || null, dataRound);
-  const weekAgo = db.prepare('SELECT * FROM daily_snapshot WHERE day <= ? ORDER BY day DESC LIMIT 1').get(utcDay(now - 7 * DAY_MS)) as
+  ).run(today, algo.sum, kinds.native, kinds.rekeyed, kinds.rekeyed_pending, kinds.reverted, kinds.logicsig, TOTAL_ALGO, dataRound);
+  const weekAgo = db.prepare('SELECT * FROM daily_snapshot WHERE day <= ? AND day >= ? ORDER BY day DESC LIMIT 1').get(utcDay(now - 7 * DAY_MS), SNAPSHOTS_FROM) as
     | { protected_microalgos: number }
     | undefined;
 
-  const weekFrom = utcDay(now - 6 * DAY_MS); // the last 7 days, today included
+  const week = lastDays(now, 7);
+  const weekBefore = lastDays(now - 7 * DAY_MS, 7);
+  const month = lastDays(now, 30);
   const newAccountsWeek = (
-    db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE first_day >= ? AND kind != 'reverted'").get(weekFrom) as { n: number }
+    db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE first_day >= ? AND first_day <= ? AND kind != 'reverted'").get(week.from, week.to) as { n: number }
   ).n;
   const tx = emptySplit();
   for (const r of db.prepare('SELECT kind, SUM(txns) AS n FROM txn_counts GROUP BY kind').all() as { kind: string; n: number }[]) addTxns(tx, r.kind, r.n);
@@ -259,22 +307,25 @@ export function buildSummary(db: DB, core: StreamProgress | undefined, lsig: Str
     },
     algo: {
       protected_microalgos: algo.sum,
-      total_supply_microalgos: supply,
-      share_of_supply_pct: supply > 0 ? (100 * algo.sum) / supply : null,
+      total_supply_microalgos: TOTAL_ALGO,
+      share_of_supply_pct: (100 * algo.sum) / TOTAL_ALGO,
       week_delta_microalgos: weekAgo ? algo.sum - weekAgo.protected_microalgos : null,
       balances_known: algo.withBalance,
       balances_total: algo.total,
-      supply_round: Number(getMeta(db, 'supply_round') ?? 0),
       concentration: algoConcentration(db),
     },
     pq_txns: {
       total: tx.native + tx.rekeyed + tx.logicsig,
       ...tx,
       since_day: firstTxnDay,
-      last_7_days: sum(weekFrom, today),
-      previous_7_days: sum(utcDay(now - 13 * DAY_MS), utcDay(now - 7 * DAY_MS)),
-      last_7_days_concentration: concentration(db, weekFrom, today),
+      last_7_days: sum(week.from, week.to),
+      previous_7_days: sum(weekBefore.from, weekBefore.to),
+      last_7_days_concentration: concentration(db, week.from, week.to),
+      network_30_days: wholeDays(networkShare(db, month.from, month.to), 30),
+      network_30_days_concentration: concentration(db, month.from, month.to),
+      network_7_days: wholeDays(networkShare(db, week.from, week.to), 7),
     },
+    usage: usageExport(db, now),
     backfill: progressJson(core),
     logicsig_backfill: progressJson(lsig),
     activation: { round: FALCON_ACTIVATION_ROUND, day: FALCON_ACTIVATION_DAY },
@@ -301,22 +352,53 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
   writeJson(cfg.outDir, 'weekly_txns.json', { ...env, weeks });
   writeJson(cfg.outDir, 'assets.json', { ...env, ...assets });
   writeJson(cfg.outDir, 'collections.json', { ...env, ...collections });
+  writeJson(cfg.outDir, 'new_accounts.json', { ...env, days: buildNewAccounts(db, today) });
+  const holders = holdersExport(db);
+  writeJson(cfg.outDir, 'holders.json', { ...env, ...holders });
+  // Figures kept nowhere else, so they too can be shown over time.
+  const lg = holders.large_groups;
+  const largeTotal = lg.falcon.microalgos + lg.ordinary.microalgos + lg.contract.microalgos + lg.unknown.microalgos;
+  recordMetrics(db, today, {
+    large: holders.updated_at && largeTotal ? (100 * lg.falcon.microalgos) / largeTotal : null,
+    value: assets.totals.value_usd.tracked ? assets.totals.value_usd.ready : null,
+  });
+  const history = buildHistory(db, now, timeseries.days[0]?.day ?? today);
+  writeJson(cfg.outDir, 'history.json', { ...env, series: history }, true);
+  writeCsv(cfg.outDir, 'history.csv', ['day', 'metric', 'value', 'unit'],
+    (Object.keys(history) as (keyof typeof history)[]).flatMap((k) => points(history[k]).map(([d, v]) => [d, k, v, METRICS[k].unit])));
+  // Verified NFD names of the addresses shown (address → name); the site puts them in place of the addresses.
+  const names = loadNfdNames(db);
+  writeJson(cfg.outDir, 'names.json', { ...env, names });
+  const nfd = (a: string | null | undefined) => (a ? names[a] ?? '' : '');
+  // The site's light list of collections, and each row's evidence in small files fetched when a row is opened.
+  const light = collectionsList(collections, names);
+  const { collections: _all, ...rest } = collections;
+  writeJson(cfg.outDir, 'collections_list.json', { ...env, ...rest, collections: light.list }, true);
+  mkdirSync(join(cfg.outDir, 'collection_details'), { recursive: true });
+  for (const [k, v] of Object.entries(light.details)) writeJson(join(cfg.outDir, 'collection_details'), `${k}.json`, v, true);
 
   // The same data as CSV, for people who want to analyse it themselves.
+  writeCsv(cfg.outDir, 'largest_accounts.csv', ['rank', 'address', 'nfd', 'algo', 'share_of_supply_pct', 'in_consensus', 'status', 'key', 'detail'],
+    holders.accounts.map((a) => [a.rank, a.address, nfd(a.address), a.algo, a.share_pct, a.online, a.status, a.key, a.detail]));
+  writeCsv(cfg.outDir, 'consensus.csv', ['day', 'falcon_share_pct', 'falcon_accounts', 'accounts'],
+    holders.consensus_history.map((h) => [h.day, h.falcon_share_pct, h.falcon_accounts, h.accounts]));
   writeCsv(cfg.outDir, 'accounts_daily.csv', ['day', 'native', 'rekeyed', 'logicsig', 'new_native', 'new_rekeyed', 'new_logicsig', 'txns_native', 'txns_rekeyed', 'txns_logicsig'],
     timeseries.days.map((d) => [d.day, d.native, d.rekeyed, d.logicsig, d.new_native, d.new_rekeyed, d.new_logicsig, d.pq_txns.native, d.pq_txns.rekeyed, d.pq_txns.logicsig]));
-  writeCsv(cfg.outDir, 'weekly_txns.csv', ['week_start', 'native', 'rekeyed', 'logicsig', 'total', 'senders', 'top10_share_pct', 'complete'],
-    weeks.map((w) => [w.week_start, w.native, w.rekeyed, w.logicsig, w.total, w.senders, w.top10_share_pct, w.complete]));
+  writeCsv(cfg.outDir, 'weekly_txns.csv', ['week_start', 'native', 'rekeyed', 'logicsig', 'total', 'senders', 'top10_share_pct', 'complete', 'first_time_senders', 'network_txns', 'share_of_network_pct'],
+    weeks.map((w) => [w.week_start, w.native, w.rekeyed, w.logicsig, w.total, w.senders, w.top10_share_pct, w.complete, w.first_time_senders, w.network?.txns, w.network?.share_pct]));
+  writeCsv(cfg.outDir, 'network_daily.csv', ['day', 'network_txns', 'pq_txns', 'share_of_network_pct'],
+    networkDaily(db).map((d) => [d.day, d.txns, d.pq, (100 * d.pq) / d.txns]));
   writeCsv(cfg.outDir, 'spqr_index.csv', ['day', 'share_of_supply_pct', 'protected_microalgos'],
     indexHistory.map((h) => [h.day, h.share_pct, h.protected_microalgos]));
-  writeCsv(cfg.outDir, 'assets.csv', ['asset_id', 'label', 'unit', 'category', 'holders', 'holders_capped', 'status', 'status_since', 'manager', 'manager_address', 'reserve', 'reserve_address', 'freeze', 'freeze_address', 'clawback', 'clawback_address'],
+  writeCsv(cfg.outDir, 'assets.csv', ['asset_id', 'label', 'unit', 'category', 'holders', 'holders_capped', 'status', 'status_since', 'manager', 'manager_address', 'reserve', 'reserve_address', 'freeze', 'freeze_address', 'clawback', 'clawback_address', 'manager_nfd', 'reserve_nfd', 'freeze_nfd', 'clawback_nfd'],
     assets.assets.map((a) => [a.id, a.label, a.unit, a.category, a.holders, a.holders_capped, a.status, a.status_since,
       a.roles.manager.status, a.roles.manager.address, a.roles.reserve.status, a.roles.reserve.address,
-      a.roles.freeze.status, a.roles.freeze.address, a.roles.clawback.status, a.roles.clawback.address]));
-  writeCsv(cfg.outDir, 'collections.csv', ['statto_id', 'name', 'creator', 'standard', 'size', 'volume_algo', 'status', 'status_since', 'creator_wallets', 'creator_wallets_falcon', 'manager', 'reserve', 'freeze', 'clawback', 'sample_nfts'],
+      a.roles.freeze.status, a.roles.freeze.address, a.roles.clawback.status, a.roles.clawback.address,
+      nfd(a.roles.manager.address), nfd(a.roles.reserve.address), nfd(a.roles.freeze.address), nfd(a.roles.clawback.address)]));
+  writeCsv(cfg.outDir, 'collections.csv', ['statto_id', 'name', 'creator', 'standard', 'size', 'volume_algo', 'status', 'status_since', 'creator_wallets', 'creator_wallets_falcon', 'manager', 'reserve', 'freeze', 'clawback', 'sample_nfts', 'creator_wallets_nfd'],
     collections.collections.map((c) => [c.statto_id, c.name, c.creator, c.standard, c.size, c.volume_algo, c.status, c.status_since,
       c.wallets.map((w) => `${w.address}:${w.status}`).join(' '), c.wallets_falcon, c.roles.manager, c.roles.reserve, c.roles.freeze, c.roles.clawback,
-      c.samples.map((x) => x.asset_id).join(' ')]));
+      c.samples.map((x) => x.asset_id).join(' '), c.wallets.map((w) => nfd(w.address)).filter(Boolean).join(' ')]));
   // Social preview card with today's figures (a failure here must not stop the export).
   try {
     const png = await ogPng({
@@ -338,6 +420,21 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
     renameSync(tmp, join(cfg.outDir, 'og.png'));
   } catch (e) {
     log.warn('social card not rendered', { error: (e as Error).message });
+  }
+  // Live badges for projects to embed (only the ones whose status changed are redrawn).
+  try {
+    const small = join(cfg.configDir, 'brand-logo-small.png');
+    const drawn = await writeBadges(
+      cfg.outDir,
+      [
+        ...assets.assets.map((a) => ({ kind: 'token' as const, id: a.id, status: a.status })),
+        ...collections.collections.map((c) => ({ kind: 'collection' as const, id: c.statto_id, status: c.status })),
+      ],
+      existsSync(small) ? badgeLogo(readFileSync(small)) : undefined,
+    );
+    if (drawn) log.info('badges drawn', { drawn });
+  } catch (e) {
+    log.warn('badges not drawn', { error: (e as Error).message });
   }
   for (const name of ['wallets.json', 'roadmap.json']) {
     const src = join(cfg.configDir, name);

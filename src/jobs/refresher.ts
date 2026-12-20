@@ -1,11 +1,13 @@
 /**
  * Refresher: slow, daily upkeep inside the live budget.
- *   - ledger supply (hourly)                    algod GET /v2/ledger/supply
  *   - discovery: accounts rekeyed to each known Falcon key, which may not have
  *     signed yet ("rekeyed_pending")            indexer GET /v2/accounts?auth-addr=X
  *   - each tracked account's balance and current authoriser, which also
  *     detects reverts (daily)                   algod GET /v2/accounts/{addr}?exclude=all
+ *   - every transaction on Algorand per day (daily, see network.ts)
  *   - ASA admin roles (daily, see assets.ts)
+ *   - the largest ALGO accounts and those online in consensus (daily, see holders.ts)
+ *   - NFD names of the addresses the site shows (weekly, see sources/nfd.ts)
  */
 import { FALCON_SCHEMES_SQL, falconLookup, getAccount, getMeta, saveAccount, setMeta, type DB } from '../db.js';
 import { applyAuth, isOffCurveAddress, pendingAccount, type AccountState } from '../detect/index.js';
@@ -14,10 +16,12 @@ import { log } from '../log.js';
 import { nap, type JobContext } from './context.js';
 import { refreshAssets } from './assets.js';
 import { refreshCollections } from './collections.js';
+import { refreshHolders } from './holders.js';
+import { refreshNetworkDays } from './network.js';
 import { refreshMarket } from '../sources/haystack.js';
+import { refreshNfdNames } from '../sources/nfd.js';
 
 const DAY = 86_400_000;
-const HOUR = 3_600_000;
 const TICK = 5 * 60_000;
 
 interface AlgodAccount {
@@ -37,32 +41,19 @@ export async function runRefresher(ctx: JobContext): Promise<void> {
   log.info('refresher: started');
   while (!ctx.stopping.stopped) {
     try {
-      await refreshSupply(ctx);
       await discoverRekeyed(ctx, 50);
       await refreshBalances(ctx, 300);
+      await refreshNetworkDays(ctx);
+      await refreshHolders(ctx);
       await refreshAssets(ctx);
       await refreshMarket(ctx);
       await refreshCollections(ctx);
+      await refreshNfdNames(ctx);
     } catch (e) {
       log.error('refresher: cycle failed', { error: (e as Error).message });
     }
     await nap(ctx, TICK);
   }
-}
-
-export async function refreshSupply(ctx: JobContext, force = false): Promise<void> {
-  const last = Number(getMeta(ctx.db, 'supply_updated_at') ?? 0);
-  if (!force && Date.now() - last < HOUR) return;
-  const s = await ctx.client.get<{ current_round: number; 'online-money': number; 'total-money': number }>(
-    'algod',
-    '/v2/ledger/supply',
-    {},
-    'live',
-  );
-  setMeta(ctx.db, 'supply_total_microalgos', s['total-money']);
-  setMeta(ctx.db, 'supply_online_microalgos', s['online-money']);
-  setMeta(ctx.db, 'supply_round', s.current_round);
-  setMeta(ctx.db, 'supply_updated_at', Date.now());
 }
 
 async function algodAccount(ctx: JobContext, address: string): Promise<AlgodAccount> {

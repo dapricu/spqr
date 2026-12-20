@@ -107,7 +107,7 @@ CREATE TABLE IF NOT EXISTS daily_snapshot (
   rekeyed_pending INTEGER,
   reverted INTEGER,
   logicsig INTEGER,
-  supply_microalgos INTEGER,         -- ledger total, for the SPQR index history
+  supply_microalgos INTEGER,         -- unused: the index uses TOTAL_ALGO (src/config.ts)
   data_round INTEGER
 );
 
@@ -167,6 +167,16 @@ CREATE TABLE IF NOT EXISTS asset_market (
   updated_at INTEGER NOT NULL
 );
 
+-- NFD names of the addresses the site shows (src/sources/nfd.ts): only names the address has verified; name is
+-- NULL when it has none. Rechecked weekly (no name: every two days). misses: answers in a row that left a known
+-- name out (it is dropped at the second).
+CREATE TABLE IF NOT EXISTS nfd_names (
+  address TEXT PRIMARY KEY,
+  name TEXT,
+  checked_at INTEGER NOT NULL,
+  misses INTEGER NOT NULL DEFAULT 0
+);
+
 -- NFT collections (config/collections.json, read from Statto): who mints them and who holds their NFTs' roles.
 CREATE TABLE IF NOT EXISTS collections (
   statto_id INTEGER PRIMARY KEY,
@@ -183,6 +193,44 @@ CREATE TABLE IF NOT EXISTS collection_history (
   status TEXT NOT NULL,
   initial INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (statto_id, day, status)
+);
+
+-- The largest ALGO accounts and every account online in consensus (src/jobs/holders.ts), replaced daily.
+-- judged_at: when an account the accounts page does not settle was last looked at one by one.
+CREATE TABLE IF NOT EXISTS holders (
+  address TEXT PRIMARY KEY,
+  microalgos INTEGER NOT NULL,
+  online INTEGER NOT NULL,
+  sig_type TEXT,
+  auth_addr TEXT,
+  status TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  judged_at INTEGER
+);
+
+-- The ALGO in consensus and the part of it in Falcon accounts, one row a day.
+CREATE TABLE IF NOT EXISTS consensus_snapshot (
+  day TEXT PRIMARY KEY,
+  accounts INTEGER NOT NULL,
+  microalgos INTEGER NOT NULL,
+  falcon_accounts INTEGER NOT NULL,
+  falcon_microalgos INTEGER NOT NULL
+);
+
+-- The ledger's transaction counter at the last block of each whole UTC day (src/jobs/network.ts): the difference
+-- between two days is every transaction Algorand carried in between.
+-- Figures with no other history (src/metrics.ts), one value a day, written at export.
+CREATE TABLE IF NOT EXISTS metrics_daily (
+  day TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  value REAL NOT NULL,
+  PRIMARY KEY (day, metric)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS network_days (
+  day TEXT PRIMARY KEY,
+  last_round INTEGER NOT NULL,
+  counter INTEGER NOT NULL
 );
 `;
 
@@ -214,6 +262,7 @@ function migrate(db: DB): void {
     })();
   }
   if (!cols('assets').includes('source')) db.exec('ALTER TABLE assets ADD COLUMN source TEXT');
+  if (!cols('nfd_names').includes('misses')) db.exec('ALTER TABLE nfd_names ADD COLUMN misses INTEGER NOT NULL DEFAULT 0');
   const roleSql = (db.prepare("SELECT sql FROM sqlite_master WHERE name = 'role_status'").get() as { sql: string }).sql;
   if (!roleSql.includes("'locked'")) {
     db.transaction(() => {
