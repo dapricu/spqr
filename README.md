@@ -129,7 +129,7 @@ curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-ge
 
 # 1. User, code and build
 sudo useradd --system --home-dir /opt/algorand-quantum-readiness --no-create-home --shell /usr/sbin/nologin aqr
-sudo git clone https://github.com/OWNER/algorand-quantum-readiness /opt/algorand-quantum-readiness
+sudo git clone https://github.com/dapricu/spqr /opt/algorand-quantum-readiness
 cd /opt/algorand-quantum-readiness
 sudo npm ci                 # npm ≥ 11 may skip install scripts: then also run
                             #   sudo npm approve-scripts better-sqlite3 esbuild && sudo npm rebuild

@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-15",
-  "note": "Hand-maintained. Values: yes, no, not_yet, planned, not_advised, unverified. Multisig: the protocol has no post-quantum multisig yet (multisig accounts are Ed25519 only), so no tool can offer it. Corrections welcome on our Discord, with a source.",
+  "note": "Hand-maintained. Values: yes, no, not_yet, planned, not_advised, unverified. Multisig: the protocol has no post-quantum multisig yet (multisig accounts are Ed25519 only), so no tool can offer it. Corrections welcome on our Discord or by pull request, with a source.",
   "tools": [
     {
       "name": "Pera Wallet",
