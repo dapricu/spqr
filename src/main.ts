@@ -22,6 +22,7 @@ import { runFollower } from './jobs/follower.js';
 import { runRefresher } from './jobs/refresher.js';
 import { refreshHolders } from './jobs/holders.js';
 import { refreshNetworkDays } from './jobs/network.js';
+import { refreshActivity } from './jobs/activity.js';
 import { rebuild, saveRebuilt, type RebuiltRow } from './jobs/rebuild.js';
 import { writeFileSync } from 'node:fs';
 import { runBackfiller } from './jobs/backfiller.js';
@@ -149,6 +150,11 @@ else if (cmd === 'export' || cmd === 'publish') {
   const ctx = makeContext();
   await refreshHolders(ctx, true);
   ctx.db.close();
+} else if (cmd === 'activity') {
+  // Look now at when each large account on an ordinary key last signed, instead of waiting for the refresher.
+  const ctx = makeContext();
+  await refreshActivity(ctx);
+  ctx.db.close();
 } else if (cmd === 'rebuild') {
   // Read back from the chain the daily history SPQR did not keep (src/jobs/rebuild.ts); OUT keeps a copy of the rows.
   const ctx = makeContext();
@@ -200,6 +206,6 @@ else if (cmd === 'export' || cmd === 'publish') {
   log.info('handoff: ingested', { ...r, backfill: `${p.percent.toFixed(1)}%`, ...Object.fromEntries(p.streams.map((x) => [x.stream, `${x.percent.toFixed(1)}%`])) });
   ctx.db.close();
 } else {
-  console.error('usage: main.js run|status|export|publish|names|holders|network|rebuild|load-metrics|ranges|fetch|ingest');
+  console.error('usage: main.js run|status|export|publish|names|holders|activity|network|rebuild|load-metrics|ranges|fetch|ingest');
   process.exit(2);
 }

@@ -6,7 +6,8 @@
  *     detects reverts (daily)                   algod GET /v2/accounts/{addr}?exclude=all
  *   - every transaction on Algorand per day (daily, see network.ts)
  *   - ASA admin roles (daily, see assets.ts)
- *   - the largest ALGO accounts and those online in consensus (daily, see holders.ts)
+ *   - the largest ALGO accounts and those online in consensus (daily, see holders.ts), and how long the large
+ *     ones on an ordinary key have gone without signing (weekly each, see activity.ts)
  *   - NFD names of the addresses the site shows (weekly, see sources/nfd.ts)
  */
 import { FALCON_SCHEMES_SQL, falconLookup, getAccount, getMeta, saveAccount, setMeta, type DB } from '../db.js';
@@ -18,6 +19,7 @@ import { refreshAssets } from './assets.js';
 import { refreshCollections } from './collections.js';
 import { refreshHolders } from './holders.js';
 import { refreshNetworkDays } from './network.js';
+import { refreshActivity } from './activity.js';
 import { refreshMarket } from '../sources/haystack.js';
 import { refreshNfdNames } from '../sources/nfd.js';
 
@@ -45,6 +47,7 @@ export async function runRefresher(ctx: JobContext): Promise<void> {
       await refreshBalances(ctx, 300);
       await refreshNetworkDays(ctx);
       await refreshHolders(ctx);
+      await refreshActivity(ctx);
       await refreshAssets(ctx);
       await refreshMarket(ctx);
       await refreshCollections(ctx);

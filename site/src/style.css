@@ -384,7 +384,7 @@ section { display: flex; flex-direction: column; gap: 16px; }
 
 /* ---------------------------------------------------------------- senate */
 
-.senate { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; }
+.senate { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; }
 .senate-card { position: relative; overflow: hidden; }
 .senate-card h3 { margin: 0 0 4px; font-family: Cinzel, serif; font-weight: 600; font-size: 18px; color: var(--head); }
 .senate-value { margin: 0; font-family: Cinzel, serif; font-weight: 700; font-size: clamp(38px, 4.6vw, 54px); line-height: 1.1; color: var(--crimson); }
@@ -402,6 +402,12 @@ section { display: flex; flex-direction: column; gap: 16px; }
 .split-ordinary { background: var(--pole); }
 .split-contract { background: var(--s-delegated); }
 .split-unknown { background: color-mix(in srgb, var(--ink-2) 38%, var(--surface)); }
+/* Dormant ALGO: one hue, darker for longer silence */
+.split-silent_1y { background: color-mix(in srgb, var(--pole) 45%, var(--surface)); }
+.split-silent_2y { background: color-mix(in srgb, var(--pole) 75%, var(--surface)); }
+.split-never { background: var(--ink-2); }
+.last-signed { white-space: nowrap; }
+.last-signed.dormant { color: var(--warn); font-weight: 600; }
 #senate-filters { margin-bottom: 2px; }
 #senate-table .rank { display: inline-block; min-width: 2.2em; margin-right: 6px; color: var(--ink-2); font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 400; }
 #senate-table .sub { padding-left: calc(2.2em + 8px); }
@@ -504,7 +510,7 @@ tr.target > th, tr.target > td { background: var(--gold-soft); transition: backg
 .spark { position: absolute; right: 18px; top: 46px; width: 34%; height: 36px; pointer-events: none; }
 .spark-line { fill: none; stroke: var(--s-native); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .spark-area { fill: var(--s-native); opacity: .09; }
-.senate-card .spark { top: 22px; width: 30%; }
+.senate-card .spark { top: 64px; width: 32%; }
 .has-trend .open { position: absolute; inset: 0; z-index: 1; background: none; border: 0; border-radius: inherit; cursor: pointer; }
 .has-trend .open:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
 .tile, .senate-card { transition: transform .2s ease, border-color .2s ease, opacity .25s ease, filter .25s ease; }

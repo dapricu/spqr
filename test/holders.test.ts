@@ -84,3 +84,24 @@ describe('application accounts', () => {
     expect(ownAppAmong(key(), [call])).toBe(null);
   });
 });
+
+describe('dormant ALGO', () => {
+  it('counts the large accounts on an ordinary key that have not signed for a year or more, or ever', async () => {
+    const { holdersExport } = await import('../src/export/holders-export.js');
+    const db = openDb(':memory:');
+    const put = db.prepare('INSERT INTO holders(address, microalgos, online, sig_type, auth_addr, status, detail) VALUES (?, ?, 0, NULL, NULL, ?, ?)');
+    put.run('ACTIVE', 50 * M, 'ed25519', '');
+    put.run('SLEEPY', 30 * M, 'ed25519', '');
+    put.run('NEVER', 20 * M, 'unknown', '');
+    put.run('FALCON', 10 * M, 'falcon', '');
+    put.run('SMALL', 1, 'ed25519', ''); // under 1M ALGO: not a large account
+    const act = db.prepare('INSERT INTO holder_activity(address, activity, checked_at) VALUES (?, ?, 1)');
+    act.run('ACTIVE', 'active');
+    act.run('SLEEPY', 'silent_2y');
+    expect(holdersExport(db).dormant).toMatchObject({ accounts: 1, microalgos: 30 * M, checked: 2, of: 3 });
+    act.run('NEVER', 'never');
+    const d = holdersExport(db).dormant!;
+    expect(d).toMatchObject({ accounts: 2, microalgos: 50 * M, checked: 3, of: 3, share_pct: 0.5 });
+    expect(holdersExport(db).accounts.find((a) => a.address === 'FALCON')!.activity).toBeNull();
+  });
+});

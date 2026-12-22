@@ -208,6 +208,13 @@ CREATE TABLE IF NOT EXISTS holders (
   judged_at INTEGER
 );
 
+-- When each large account on an ordinary key last signed (src/jobs/activity.ts), looked at again weekly.
+CREATE TABLE IF NOT EXISTS holder_activity (
+  address TEXT PRIMARY KEY,
+  activity TEXT NOT NULL,
+  checked_at INTEGER NOT NULL
+);
+
 -- The ALGO in consensus and the part of it in Falcon accounts, one row a day.
 CREATE TABLE IF NOT EXISTS consensus_snapshot (
   day TEXT PRIMARY KEY,

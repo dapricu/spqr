@@ -243,19 +243,25 @@
       <p class="senate-sub" id="sen-con-sub"></p>
       <div class="split" id="sen-con-split"></div>
     </article>
+    <article class="card senate-card reveal" data-metric="dormant" id="sen-dor-card" hidden>
+      <h3>Dormant ALGO</h3>
+      <p class="senate-value skel" id="sen-dor">0.0%</p>
+      <p class="senate-sub" id="sen-dor-sub"></p>
+      <div class="split" id="sen-dor-split"></div>
+    </article>
   </div>
   <p class="caveat">Falcon protects an account and its stake. The participation keys that vote on blocks are separate, and not post-quantum yet (see <a href="#roadmap">the calendar</a>).</p>
   <div class="toolbar">
     <label class="search"><span class="visually-hidden">Search accounts</span><input type="search" id="senate-search" placeholder="Search address or NFD" autocomplete="off" spellcheck="false"></label>
     <label class="sort"><span>Sort</span><select id="senate-sort">
-      <option value="algo">Most ALGO</option><option value="consensus">In consensus first</option><option value="status">Most exposed first</option>
+      <option value="algo">Most ALGO</option><option value="consensus">In consensus first</option><option value="status">Most exposed first</option><option value="silent">Longest silent first</option>
     </select></label>
   </div>
   <div class="seg" id="senate-filters" role="group" aria-label="Filter accounts by status"></div>
   <div class="scroll">
     <table class="t" id="senate-table">
-      <thead><tr><th scope="col">ACCOUNT</th><th scope="col">ALGO</th><th scope="col">SHARE OF ALL ALGO</th><th scope="col">IN CONSENSUS</th><th scope="col">KEY</th><th scope="col">STATUS</th></tr></thead>
-      <tbody class="skel-rows"><tr><td colspan="6"></td></tr><tr><td colspan="6"></td></tr><tr><td colspan="6"></td></tr></tbody>
+      <thead><tr><th scope="col">ACCOUNT</th><th scope="col">ALGO</th><th scope="col">SHARE OF ALL ALGO</th><th scope="col">IN CONSENSUS</th><th scope="col">KEY</th><th scope="col">LAST SIGNED</th><th scope="col">STATUS</th></tr></thead>
+      <tbody class="skel-rows"><tr><td colspan="7"></td></tr><tr><td colspan="7"></td></tr><tr><td colspan="7"></td></tr></tbody>
     </table>
   </div>
   <nav class="pager" id="senate-pager" aria-label="Pages of accounts"></nav>

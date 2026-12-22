@@ -148,7 +148,9 @@ interface HolderRow {
   status: AssetStatus;
   key: RoleStatus;
   detail: string;
+  activity?: Activity | null;
 }
+type Activity = 'active' | 'silent_1y' | 'silent_2y' | 'never';
 type HolderGroups = Record<'falcon' | 'ordinary' | 'contract' | 'unknown', { accounts: number; microalgos: number }>;
 interface Holders extends Envelope {
   updated_at: string | null;
@@ -156,6 +158,7 @@ interface Holders extends Envelope {
   consensus: { accounts: number; microalgos: number; share_of_supply_pct: number; falcon_share_pct: number; groups: HolderGroups } | null;
   large_groups: HolderGroups;
   accounts: HolderRow[];
+  dormant?: { share_pct: number; accounts: number; microalgos: number; checked: number; of: number; groups: Record<'silent_1y' | 'silent_2y' | 'never', { accounts: number; microalgos: number }> } | null;
 }
 
 type BadgeKind = 'token' | 'collection';
@@ -460,7 +463,7 @@ function initTrends(h: History): void {
 const HUB_GROUPS: [string, string[]][] = [
   ['Accounts', ['accounts', 'native', 'rekeyed', 'new', 'signers', 'active']],
   ['Activity', ['txns', 'network']],
-  ['ALGO', ['algo', 'index', 'consensus', 'large']],
+  ['ALGO', ['algo', 'index', 'consensus', 'large', 'dormant']],
   ['Projects', ['tokens', 'collections', 'value']],
 ];
 /** Daily flows, which a 7-day average makes readable. */
@@ -1042,6 +1045,10 @@ function renderCollections(c: Collections): void {
 
 // ---------------------------------------------------------------- senate
 
+const ACTIVITY_WORD: Record<Activity, string> = { active: 'This year', silent_1y: '1–2 years ago', silent_2y: 'Over 2 years ago', never: 'Never' };
+const SILENCE: Record<Activity, number> = { never: 0, silent_2y: 1, silent_1y: 2, active: 3 };
+const DORMANT_GROUPS: ['never' | 'silent_2y' | 'silent_1y', string][] = [['never', 'Never signed'], ['silent_2y', 'Silent 2+ years'], ['silent_1y', 'Silent 1–2 years']];
+
 const GROUPS: [keyof HolderGroups, string][] = [['falcon', 'Falcon'], ['ordinary', 'Ed25519'], ['contract', 'Contract'], ['unknown', 'Unknown']];
 
 /** A bar split by the kind of key that controls the ALGO, with its legend. */
@@ -1067,9 +1074,10 @@ function holderRow(r: HolderRow): string {
       <td class="num">${fmtPct(r.share_pct)}</td>
       <td>${r.online ? 'Yes' : '<span class="muted">No</span>'}</td>
       <td class="role role-${r.key}">${roleTag(r.key)}</td>
+      <td class="last-signed${r.activity && r.activity !== 'active' ? ' dormant' : ''}">${r.activity ? ACTIVITY_WORD[r.activity] : '<span class="muted">–</span>'}</td>
       <td><span class="pill ${cls}">${ico(`s-${r.status}`)}${word}</span>
         <button type="button" class="more" aria-expanded="false" aria-controls="${id}">Why <span aria-hidden="true">▾</span><span class="visually-hidden">(${esc(NAMES[r.address] ?? short(r.address))})</span></button></td></tr>
-    <tr class="asset-detail" id="${id}" hidden><td colspan="6"><div class="detail-box">
+    <tr class="asset-detail" id="${id}" hidden><td colspan="7"><div class="detail-box">
       <ul class="role-list">${roleItem('key', { status: r.key, address: r.address, detail: r.detail })}</ul>
     </div></td></tr>`;
 }
@@ -1086,11 +1094,26 @@ function renderSenate(h: Holders): void {
   val('sen-con', fmtPct(c.falcon_share_pct));
   $('sen-con-sub').innerHTML = `of the ALGO in consensus is on Falcon: <strong>${fmtInt(c.groups.falcon.accounts)}</strong> of ${fmtInt(c.accounts)} accounts, ${fmtCompact(algos(c.groups.falcon.microalgos))} of ${fmtCompact(algos(c.microalgos))} ALGO.`;
   $('sen-con-split').innerHTML = `<p class="split-title">All the ALGO in consensus</p>${splitBar(c.groups, 'ALGO in consensus')}`;
+  const d = h.dormant;
+  if (d && d.checked) {
+    $('sen-dor-card').hidden = false;
+    val('sen-dor', fmtPct(d.share_pct));
+    $('sen-dor-sub').innerHTML = `of all ALGO is in <strong>${fmtInt(d.accounts)}</strong> accounts of 1M ALGO or more, on an ordinary key, that have not signed anything for a year or more, or ever. Only their owners can move them to Falcon.${d.checked < d.of ? ` (${fmtInt(d.checked)} of ${fmtInt(d.of)} accounts looked at so far.)` : ''}`;
+    const total = DORMANT_GROUPS.reduce((n, [k]) => n + d.groups[k].microalgos, 0);
+    const shown = DORMANT_GROUPS.filter(([k]) => d.groups[k].accounts > 0);
+    $('sen-dor-split').innerHTML = total
+      ? `<p class="split-title">How long they have been silent</p><div class="split-bar" role="img" aria-label="${esc(shown.map(([k, l]) => `${l} ${fmtPct((100 * d.groups[k].microalgos) / total)}`).join(', '))}">${shown
+          .map(([k]) => `<i class="split-${k}" style="flex-grow:${(100 * d.groups[k].microalgos) / total}"></i>`)
+          .join('')}</div><ul class="split-legend">${shown
+          .map(([k, l]) => `<li><i class="split-${k}"></i><span>${l}</span><b>${fmtCompact(algos(d.groups[k].microalgos))}</b><small>${fmtInt(d.groups[k].accounts)} ${d.groups[k].accounts === 1 ? 'account' : 'accounts'}</small></li>`)
+          .join('')}</ul>`
+      : '';
+  }
   const byAlgo = (x: HolderRow, y: HolderRow) => x.rank - y.rank;
   mountTable<HolderRow>({
     rows: h.accounts,
     ids: { table: 'senate-table', filters: 'senate-filters', search: 'senate-search', sort: 'senate-sort', pager: 'senate-pager' },
-    cols: 6,
+    cols: 7,
     pageSize: 25,
     statusOf: (r) => r.status,
     text: (r) => `${r.address} ${NAMES[r.address] ?? ''}`.toLowerCase(),
@@ -1098,6 +1121,7 @@ function renderSenate(h: Holders): void {
       algo: byAlgo,
       consensus: (x, y) => Number(y.online) - Number(x.online) || byAlgo(x, y),
       status: (x, y) => STATUS_RANK[x.status] - STATUS_RANK[y.status] || byAlgo(x, y),
+      silent: (x, y) => (x.activity ? SILENCE[x.activity] : 9) - (y.activity ? SILENCE[y.activity] : 9) || byAlgo(x, y),
     },
     row: holderRow,
     noun: 'accounts',
@@ -1303,7 +1327,7 @@ async function main(): Promise<void> {
     Promise.all([load<Holders>('holders.json'), names]).then(([h]) => {
       // Until the server has read the accounts once there is nothing to show.
       if (h?.accounts.length && h.consensus) renderSenate(h);
-      else empty('senate-table', 6, 'The first reading of the largest accounts has not run yet.');
+      else empty('senate-table', 7, 'The first reading of the largest accounts has not run yet.');
     }),
   );
   const assets = lazy('treasury', () =>

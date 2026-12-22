@@ -361,6 +361,8 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
   recordMetrics(db, today, {
     large: holders.updated_at && largeTotal ? (100 * lg.falcon.microalgos) / largeTotal : null,
     value: assets.totals.value_usd.tracked ? assets.totals.value_usd.ready : null,
+    // Only once (nearly) every large account on an ordinary key has been looked at.
+    dormant: holders.dormant && holders.dormant.checked >= 0.95 * holders.dormant.of ? holders.dormant.share_pct : null,
   });
   const history = buildHistory(db, now, timeseries.days[0]?.day ?? today);
   writeJson(cfg.outDir, 'history.json', { ...env, series: history }, true);
@@ -378,8 +380,8 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
   for (const [k, v] of Object.entries(light.details)) writeJson(join(cfg.outDir, 'collection_details'), `${k}.json`, v, true);
 
   // The same data as CSV, for people who want to analyse it themselves.
-  writeCsv(cfg.outDir, 'largest_accounts.csv', ['rank', 'address', 'nfd', 'algo', 'share_of_supply_pct', 'in_consensus', 'status', 'key', 'detail'],
-    holders.accounts.map((a) => [a.rank, a.address, nfd(a.address), a.algo, a.share_pct, a.online, a.status, a.key, a.detail]));
+  writeCsv(cfg.outDir, 'largest_accounts.csv', ['rank', 'address', 'nfd', 'algo', 'share_of_supply_pct', 'in_consensus', 'status', 'key', 'detail', 'last_signed'],
+    holders.accounts.map((a) => [a.rank, a.address, nfd(a.address), a.algo, a.share_pct, a.online, a.status, a.key, a.detail, a.activity ?? '']));
   writeCsv(cfg.outDir, 'consensus.csv', ['day', 'falcon_share_pct', 'falcon_accounts', 'accounts'],
     holders.consensus_history.map((h) => [h.day, h.falcon_share_pct, h.falcon_accounts, h.accounts]));
   writeCsv(cfg.outDir, 'accounts_daily.csv', ['day', 'native', 'rekeyed', 'logicsig', 'new_native', 'new_rekeyed', 'new_logicsig', 'txns_native', 'txns_rekeyed', 'txns_logicsig'],
