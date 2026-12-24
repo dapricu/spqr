@@ -36,14 +36,16 @@ interface NetworkShare {
   logicsig_pct: number;
 }
 
-type PqType = 'falcon' | 'ml-dsa';
+type PqType = 'falcon' | 'ml-dsa' | 'multisig';
 interface TypeSplit {
   accounts: number;
   microalgos: number;
   txns: number;
   last_7_days_txns: number;
 }
-const PQ_TYPES: [PqType, string][] = [['falcon', 'Falcon'], ['ml-dsa', 'ML-DSA']];
+const PQ_TYPES: [PqType, string][] = [['falcon', 'Falcon'], ['ml-dsa', 'ML-DSA'], ['multisig', 'Multisig']];
+/** Falcon and ML-DSA always show; a post-quantum multisig (version 2, mixed members) only once there is one. */
+const ALWAYS_SHOWN: ReadonlySet<PqType> = new Set(['falcon', 'ml-dsa']);
 
 interface Summary extends Envelope {
   accounts: { falcon_total: number; native: number; rekeyed: number; rekeyed_pending: number; logicsig: number; reverted: number; new_this_week: number };
@@ -70,7 +72,7 @@ interface Summary extends Envelope {
     network_7_days?: NetworkShare | null;
   };
   /** Split by type of post-quantum key (Falcon, ML-DSA from AVM 14); absent in data from before the split. */
-  by_type?: Record<PqType, TypeSplit>;
+  by_type?: Partial<Record<PqType, TypeSplit>>;
   usage?: {
     window_days: number;
     accounts: number;
@@ -301,9 +303,11 @@ function renderHeader(s: Summary): void {
 /** The split of a figure by type of post-quantum key: "Falcon 6,236  ML-DSA 0". */
 function typeSplit(id: string, s: Summary, fmt: (x: TypeSplit) => string): void {
   const el = $(id);
-  if (!s.by_type) return;
-  el.innerHTML = PQ_TYPES.map(([k, name]) => `<span><b>${name}</b> ${esc(fmt(s.by_type![k]))}</span>`).join('');
-  el.setAttribute('aria-label', PQ_TYPES.map(([k, name]) => `${name}: ${fmt(s.by_type![k])}`).join(', '));
+  const t = s.by_type;
+  if (!t) return;
+  const shown = PQ_TYPES.filter(([k]) => t[k] && (ALWAYS_SHOWN.has(k) || t[k]!.accounts > 0 || t[k]!.txns > 0));
+  el.innerHTML = shown.map(([k, name]) => `<span><b>${name}</b> ${esc(fmt(t[k]!))}</span>`).join('');
+  el.setAttribute('aria-label', shown.map(([k, name]) => `${name}: ${fmt(t[k]!)}`).join(', '));
 }
 
 /** Sets a figure that was waiting with a placeholder. */

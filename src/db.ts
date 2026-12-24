@@ -23,7 +23,8 @@ import {
 } from './detect/index.js';
 import { log } from './log.js';
 
-export type Stream = 'pqsig' | 'lsig';
+/** pqsig: salted-key signatures; lsig: LogicSigs; msig: multisigs, for version 2 (off until it reaches MainNet). */
+export type Stream = 'pqsig' | 'lsig' | 'msig';
 
 /** Authoriser schemes that count as post-quantum keys (SQL list): Falcon and, from AVM 14, ML-DSA. */
 export { PQ_SCHEMES_SQL };
@@ -47,7 +48,7 @@ CREATE TABLE IF NOT EXISTS txn_counts (
 -- the same SQLite transaction as txn_counts; rows from before ML-DSA were all Falcon.
 CREATE TABLE IF NOT EXISTS txn_family_counts (
   day TEXT NOT NULL,
-  family TEXT NOT NULL CHECK (family IN ('falcon','ml-dsa')),
+  family TEXT NOT NULL CHECK (family IN ('falcon','ml-dsa','multisig')),
   txns INTEGER NOT NULL,
   PRIMARY KEY (day, family)
 ) WITHOUT ROWID;
@@ -301,6 +302,16 @@ function migrate(db: DB): void {
     })();
     db.exec('VACUUM');
   }
+  // Version 2 multisigs are a third family: widen the CHECK of a table made before them (24 Dec 2026).
+  const famSql = (db.prepare("SELECT sql FROM sqlite_master WHERE name = 'txn_family_counts'").get() as { sql: string }).sql;
+  if (!famSql.includes("'multisig'")) {
+    db.transaction(() => {
+      db.exec('ALTER TABLE txn_family_counts RENAME TO txn_family_counts_old');
+      db.exec(SCHEMA);
+      db.exec('INSERT INTO txn_family_counts SELECT * FROM txn_family_counts_old');
+      db.exec('DROP TABLE txn_family_counts_old');
+    })();
+  }
   // AVM 14 brings ML-DSA: daily counts by family start from the existing ones, which are all Falcon.
   const hasFamilies = db.prepare('SELECT 1 FROM txn_family_counts LIMIT 1').get();
   if (!hasFamilies && db.prepare('SELECT 1 FROM txn_counts LIMIT 1').get()) {
@@ -465,6 +476,8 @@ export function applyWindow(db: DB, pages: ClassifiedPage[]): IngestResult {
       addFamily.run(day, family);
       res.newTxns++;
       insAuth.run(obs.authorizer, obs.scheme, obs.round);
+      // A version 2 multisig's post-quantum members that signed are post-quantum keys too.
+      for (const m of obs.members ?? []) if (isPqScheme(m.scheme)) insAuth.run(m.address, m.scheme, obs.round);
       const prev = getAccount(db, obs.sender);
       // A rekey to an unknown off-curve address may be to a Falcon key not seen yet:
       // left undecided here; the refresher settles it from the current on-chain state.

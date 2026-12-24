@@ -45,6 +45,7 @@ const MAX_PAGES = 40;
 const LIMITS: Record<Stream, { initial: number; min: number; max: number }> = {
   pqsig: { initial: 20_000, min: 200, max: 500_000 },
   lsig: { initial: 2_000, min: 100, max: 50_000 },
+  msig: { initial: 2_000, min: 100, max: 50_000 },
 };
 
 /** Server side: the processed ranges of every stream. */
@@ -150,7 +151,7 @@ export async function ingestHandoff(db: DB, path: string): Promise<{ windows: nu
   for await (const line of lines) {
     if (!line.trim()) continue;
     const w = JSON.parse(line) as HandoffWindow;
-    if (w.stream !== 'pqsig' && w.stream !== 'lsig') throw new Error(`unknown stream ${String(w.stream)}`);
+    if (w.stream !== 'pqsig' && w.stream !== 'lsig' && w.stream !== 'msig') throw new Error(`unknown stream ${String(w.stream)}`);
     if (!Number.isSafeInteger(w.min) || !Number.isSafeInteger(w.max) || w.max < w.min) throw new Error(`bad window ${w.min}-${w.max}`);
     const r = commitWindow(db, w.stream, w.min, w.max, w.pages, 'handoff', 0);
     windows++;

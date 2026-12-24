@@ -120,11 +120,44 @@ async function resolveNfd(name: string): Promise<{ name: string; address: string
   return address ? { name: r.name, address, owner: r.owner ?? null } : null;
 }
 
+/** A multisig as the indexer gives it; the version 2 fields are guesses until it is live (src/detect/multisig.ts). */
+interface Msig {
+  version?: number;
+  threshold?: number;
+  subsignature?: { 'public-key'?: string; 'extra-weight'?: number; pqsig?: { scheme?: string }; 'salted-key-signature'?: { scheme?: string }; sksig?: { scheme?: string } }[];
+}
 interface Sig {
   sig?: string;
-  multisig?: unknown;
+  multisig?: Msig;
   pqsig?: { scheme?: string };
-  logicsig?: { logic?: string; signature?: string; 'multisig-signature'?: unknown; 'logic-multisig-signature'?: unknown };
+  logicsig?: { logic?: string; signature?: string; 'multisig-signature'?: unknown; 'logic-multisig-signature'?: Msig };
+}
+
+/**
+ * A multisig. Version 1 holds Ed25519 keys only. Version 2 (mixed members, expected with or after the January 2027
+ * release) is post-quantum only if its classical members, with those not seen signing counted as classical, cannot
+ * reach the threshold on their own: SPQR's rule, as on the server.
+ */
+function multisigWith(m: Msig): { status: Status; what: string } {
+  if (m.version !== 2) return { status: 'ed25519', what: 'an Ed25519 multisig' };
+  const subs = m.subsignature ?? [];
+  const seen = new Map<string, boolean>(); // member key -> post-quantum?
+  for (const x of subs) {
+    const sch = (x.pqsig ?? x['salted-key-signature'] ?? x.sksig)?.scheme;
+    if (sch && x['public-key']) seen.set(x['public-key'], !!PQ_SCHEME[sch]);
+  }
+  const weight = (x: (typeof subs)[number]) => Number(x['extra-weight'] ?? 0) + 1;
+  let classical = 0;
+  let unknown = 0;
+  for (const x of subs) {
+    const pq = seen.get(x['public-key'] ?? '');
+    if (pq === false) classical += weight(x);
+    else if (pq === undefined) unknown += weight(x);
+  }
+  const thr = Number(m.threshold ?? 0);
+  if (classical >= thr) return { status: 'ed25519', what: `a multisig whose classical members can reach its threshold of ${thr} alone` };
+  if (classical + unknown < thr) return { status: 'falcon', what: `a post-quantum multisig: its classical members cannot reach its threshold of ${thr} alone` };
+  return { status: 'unknown', what: 'a mixed multisig with members not seen signing yet, so its keys cannot all be read' };
 }
 interface Txn {
   sender: string;
@@ -147,9 +180,13 @@ function signedWith(s: Sig | undefined): { status: Status; what: string } | null
     if (sch === 'ls') return { status: 'contract', what: 'a salted LogicSig program' };
     return { status: 'unknown', what: `a key of scheme ${sch}` };
   }
-  if (s.multisig) return { status: 'ed25519', what: 'an Ed25519 multisig' };
+  if (s.multisig) return multisigWith(s.multisig);
   if (s.logicsig) {
     const ls = s.logicsig;
+    if (ls['logic-multisig-signature']?.version === 2) {
+      const m = multisigWith(ls['logic-multisig-signature']);
+      return { ...m, what: `a LogicSig delegated by ${m.what}` };
+    }
     if (ls.signature || ls['multisig-signature'] || ls['logic-multisig-signature']) return { status: 'ed25519', what: 'a LogicSig delegated by an ordinary key' };
     if (ls.logic && isFalconTemplate(b64(ls.logic))) return { status: 'falcon', what: "the Falcon LogicSig template (falcon_verify)" };
     return { status: 'contract', what: 'a LogicSig program' };

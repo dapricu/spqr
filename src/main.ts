@@ -37,6 +37,7 @@ function makeContext(): JobContext {
   const budget = new Budget(db, cfg);
   const client = new NodelyClient({ algodUrl: cfg.algodUrl, indexerUrl: cfg.indexerUrl }, new RateLimiter(cfg.requestsPerSecond), budget);
   const streams: Stream[] = cfg.scanLogicSigs ? ['pqsig', 'lsig'] : ['pqsig'];
+  if (cfg.msigStartRound !== null) streams.push('msig');
   return { cfg, db, client, streams, stopping: { stopped: false } };
 }
 

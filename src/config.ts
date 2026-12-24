@@ -56,6 +56,11 @@ export interface Config {
   followerPollSeconds: number;
   /** Scan the LogicSig stream (Falcon LogicSig template, delegated LogicSigs signed by a Falcon key)? */
   scanLogicSigs: boolean;
+  /**
+   * First round of version 2 multisigs on this network, which turns on the multisig stream (src/detect/multisig.ts);
+   * null keeps it off. Off until v2 reaches MainNet: every multisig before it is Ed25519 only.
+   */
+  msigStartRound: number | null;
   exportEveryMinutes: number;
   /** Pact's public API (the ASA list is Pact's verified tokens); 'off' uses config/assets.json alone. */
   pactApi: string;
@@ -98,6 +103,7 @@ export function loadConfig(): Config {
     lsigStartRound: num('AQR_LSIG_START_ROUND', AVM12_ACTIVATION_ROUND),
     followerPollSeconds: num('AQR_POLL_SECONDS', 60),
     scanLogicSigs: env('AQR_SCAN_LSIG', '1') !== '0',
+    msigStartRound: env('AQR_MSIG_FROM', '') ? num('AQR_MSIG_FROM', 0) : null,
     exportEveryMinutes: num('AQR_EXPORT_MINUTES', 60),
     pactApi: env('AQR_PACT_API', 'https://api.pact.fi/api').replace(/\/$/, ''),
     haystackApi: env('AQR_HAYSTACK_API', 'https://api.hay.app/api').replace(/\/$/, ''),
@@ -116,6 +122,7 @@ export function loadConfig(): Config {
 }
 
 /** Where each stream's history starts. */
-export function streamStart(cfg: Pick<Config, 'startRound' | 'lsigStartRound'>, stream: 'pqsig' | 'lsig'): number {
+export function streamStart(cfg: Pick<Config, 'startRound' | 'lsigStartRound'> & { msigStartRound?: number | null }, stream: 'pqsig' | 'lsig' | 'msig'): number {
+  if (stream === 'msig') return cfg.msigStartRound ?? Number.MAX_SAFE_INTEGER;
   return stream === 'lsig' ? cfg.lsigStartRound : cfg.startRound;
 }

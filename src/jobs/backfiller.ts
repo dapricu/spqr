@@ -26,6 +26,8 @@ const LIMITS: Record<Stream, { initial: number; min: number; max: number }> = {
   pqsig: { initial: 20_000, min: 200, max: 500_000 },
   // ~1,000 LogicSig txns per 2–4k rounds: smaller windows
   lsig: { initial: 2_000, min: 100, max: 50_000 },
+  // Multisigs: dense like LogicSigs until measured
+  msig: { initial: 2_000, min: 100, max: 50_000 },
 };
 
 const PROGRESS_EVERY = 15 * 60_000;

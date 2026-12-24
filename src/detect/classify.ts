@@ -20,6 +20,7 @@
  */
 import { encodeAddress, saltedAddress, sha512_256 } from './address.js';
 import { schemeInfo, type SchemeFamily } from './schemes.js';
+import { memberKinds, multisigV2AddressOf, multisigVerdict, readMultisigV2, type IndexerMultisig } from './multisig.js';
 
 /** The subset of the indexer's transaction JSON that detection reads. */
 export interface IndexerPQSig {
@@ -39,9 +40,9 @@ export interface IndexerTxn {
   'tx-type'?: string;
   signature?: {
     sig?: string;
-    multisig?: unknown;
+    multisig?: IndexerMultisig;
     pqsig?: IndexerPQSig;
-    logicsig?: { logic?: string; pqsig?: IndexerPQSig; signature?: string; 'multisig-signature'?: unknown; 'logic-multisig-signature'?: unknown };
+    logicsig?: { logic?: string; pqsig?: IndexerPQSig; signature?: string; 'multisig-signature'?: unknown; 'logic-multisig-signature'?: IndexerMultisig };
   };
 }
 
@@ -63,6 +64,8 @@ export interface PqObservation {
   senderIsAuthorizer: boolean;
   /** Set when the transaction itself rekeys the sender. */
   rekeyTo: string | null;
+  /** For a version 2 multisig: its post-quantum members that signed, which are post-quantum keys in their own right. */
+  members?: { address: string; scheme: string }[];
 }
 
 export class DetectionError extends Error {}
@@ -76,7 +79,7 @@ export function classifyTxn(txn: IndexerTxn): PqObservation | null {
   const top = txn.signature?.pqsig;
   const delegated = txn.signature?.logicsig?.pqsig;
   const sig = top ?? delegated;
-  if (!sig) return classifyTemplateLsig(txn);
+  if (!sig) return classifyMultisigV2(txn) ?? classifyTemplateLsig(txn);
 
   const pk = Buffer.from(sig['public-key'], 'base64');
   const authorizer = saltedAddress(sig.scheme, sig.salt ?? 0, pk);
@@ -144,5 +147,48 @@ function classifyTemplateLsig(txn: IndexerTxn): PqObservation | null {
     kind: 'lsig',
     senderIsAuthorizer,
     rekeyTo: txn['rekey-to'] || null,
+  };
+}
+
+/** Our scheme tag for a version 2 multisig found post-quantum (src/detect/multisig.ts). */
+export const MULTISIG_V2_SCHEME = 'msig-v2';
+
+/**
+ * A version 2 multisig, at the top level or delegating a LogicSig: an observation only when SPQR's rule finds it
+ * post-quantum from what this transaction shows (its classical members, and the ones that did not sign, cannot reach
+ * the threshold). Version 1 multisigs (Ed25519 only) and undecided or exposed ones give null.
+ */
+function classifyMultisigV2(txn: IndexerTxn): PqObservation | null {
+  const top = txn.signature?.multisig;
+  const delegated = txn.signature?.logicsig?.['logic-multisig-signature'];
+  let m;
+  try {
+    m = readMultisigV2(top?.version === 2 ? top : delegated);
+  } catch (e) {
+    throw new DetectionError(`txn ${txn.id}: ${(e as Error).message}`);
+  }
+  if (!m) return null;
+  const authorizer = multisigV2AddressOf(m);
+  const authAddr = txn['auth-addr'] || txn.sender;
+  if (authorizer !== authAddr) {
+    throw new DetectionError(`txn ${txn.id}: multisig v2 address ${authorizer}, but the authorising address is ${authAddr}`);
+  }
+  const kinds = memberKinds(m.members);
+  if (multisigVerdict(m.threshold, m.members.map((x, i) => ({ weight: x.weight, kind: kinds[i]! }))) !== 'ready') return null;
+  const signers = new Map<string, string>();
+  for (const x of m.members) if (x.scheme && schemeInfo(x.scheme).postQuantum) signers.set(x.address, x.scheme);
+  const senderIsAuthorizer = authorizer === txn.sender;
+  return {
+    txid: txn.id,
+    round: txn['confirmed-round'],
+    time: txn['round-time'] ?? null,
+    sender: txn.sender,
+    authorizer,
+    scheme: MULTISIG_V2_SCHEME,
+    family: 'multisig',
+    kind: top?.version === 2 ? (senderIsAuthorizer ? 'native' : 'rekeyed') : 'delegated',
+    senderIsAuthorizer,
+    rekeyTo: txn['rekey-to'] || null,
+    members: [...signers].map(([address, scheme]) => ({ address, scheme })),
   };
 }

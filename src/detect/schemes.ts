@@ -13,10 +13,13 @@
  * 'falcon', the falcon_* columns) from before ML-DSA; there it means "a
  * post-quantum key", Falcon or ML-DSA.
  */
-export type SchemeFamily = 'falcon' | 'ml-dsa' | 'classical' | 'logicsig' | 'unknown';
+export type SchemeFamily = 'falcon' | 'ml-dsa' | 'multisig' | 'classical' | 'logicsig' | 'unknown';
 
-/** The families that count as post-quantum, in the order the site shows them. */
-export const PQ_FAMILIES = ['falcon', 'ml-dsa'] as const;
+/**
+ * The families that count as post-quantum, in the order the site shows them. 'multisig': a version 2 multisig
+ * (mixed members, src/detect/multisig.ts) whose classical members cannot reach the threshold on their own.
+ */
+export const PQ_FAMILIES = ['falcon', 'ml-dsa', 'multisig'] as const;
 export type PqFamily = (typeof PQ_FAMILIES)[number];
 
 export interface SchemeInfo {
@@ -38,6 +41,8 @@ const SCHEMES: Record<string, SchemeInfo> = {
   ls: { id: 'ls', label: 'LogicSig program', family: 'logicsig', postQuantum: false },
   // Not a wire scheme: our tag for the Falcon-1024 LogicSig template (falcon_verify).
   'lsig-f1': { id: 'lsig-f1', label: 'Falcon-1024 LogicSig', family: 'falcon', postQuantum: true },
+  // Not a wire scheme either: our tag for a version 2 multisig that SPQR's rule finds post-quantum.
+  'msig-v2': { id: 'msig-v2', label: 'Post-quantum multisig', family: 'multisig', postQuantum: true },
 };
 
 export function schemeInfo(id: string): SchemeInfo {
@@ -64,6 +69,8 @@ export const PQ_SCHEMES_SQL = Object.values(SCHEMES)
   .map((s) => `'${s.id}'`)
   .join(',');
 
-/** SQL expression giving the family ('falcon' / 'ml-dsa') of a scheme column. */
+const idsOf = (f: SchemeFamily) => Object.values(SCHEMES).filter((s) => s.family === f).map((s) => `'${s.id}'`).join(',');
+
+/** SQL expression giving the family ('falcon' / 'ml-dsa' / 'multisig') of a scheme column; anything else is Falcon, as before ML-DSA. */
 export const familySql = (col: string) =>
-  `CASE WHEN ${col} IN (${Object.values(SCHEMES).filter((s) => s.family === 'ml-dsa').map((s) => `'${s.id}'`).join(',')}) THEN 'ml-dsa' ELSE 'falcon' END`;
+  `CASE WHEN ${col} IN (${idsOf('ml-dsa')}) THEN 'ml-dsa' WHEN ${col} IN (${idsOf('multisig')}) THEN 'multisig' ELSE 'falcon' END`;

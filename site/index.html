@@ -358,7 +358,7 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
       <p class="small muted">Check first that nothing depends on the role: a stablecoin issuer may need clawback and freeze.</p>
     </div>
   </div>
-  <p class="small muted"><strong>Multisig:</strong> Algorand has no post-quantum multisig yet, so rekeying one to a single Falcon key gives up shared control. <strong>Contracts:</strong> a role held by a contract is as safe as whoever can update or delete it; a contract nobody can change counts as <em>Locked</em>.</p>
+  <p class="small muted"><strong>Multisig:</strong> today's multisigs hold Ed25519 keys only, so rekeying one to a single post-quantum key gives up shared control. The new multisig expected in early 2027 can mix Falcon, ML-DSA and classical keys: SPQR will count one as post-quantum only if its classical members cannot sign on their own. <strong>Contracts:</strong> a role held by a contract is as safe as whoever can update or delete it; a contract nobody can change counts as <em>Locked</em>.</p>
   <p><strong>Once Ready,</strong> press <em>Badge</em> beside your project in the tables for a live badge to put on your site.</p>
 </section>
 
@@ -419,6 +419,7 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
     <li><strong>Post-quantum signatures</strong>: a top-level transaction with a <code>pqsig</code> of a Falcon scheme (<code>f1</code> Falcon-1024, <code>f5</code> Falcon-512) or an ML-DSA one (<code>m4</code>, <code>m6</code>, <code>m8</code>, from the January 2027 release), or a LogicSig signed with one. The same field also carries ECDSA (<code>k1</code>, <code>r1</code>) and salted Ed25519 (<code>ed</code>) signatures: they are not post-quantum and are not counted. The signer's address comes from the signature: SHA-512/256("PQA" ‖ scheme ‖ salt ‖ public key). Before native accounts, from 25 September 2025, Falcon was used through the Algorand Foundation's LogicSig template.</li>
     <li><strong>Time windows</strong>: "the last 7 days" are the 7 whole UTC days before today. Weeks start on Monday (UTC).</li>
     <li><strong>The network total</strong>: the ledger's transaction counter at the last block of each UTC day.</li>
+    <li><strong>Multisigs</strong>: today's (version 1) hold Ed25519 keys only and never count. The mixed multisig expected in early 2027 (version 2, weighted, members of any scheme) counts as post-quantum only if its classical members, with those not yet seen signing counted as classical, cannot reach its threshold on their own. Counted apart, as Multisig.</li>
     <li><strong>Contracts</strong>: when an app holds a role, SPQR simulates replacing or deleting its program from its creator, from every address it names and from an address nobody holds. Nothing is sent. If an ordinary key could do it, the role counts as that key.</li>
     <li><strong>Tokens</strong>: Pact's verified tokens, read daily. Market data from <a href="https://hay.app" rel="noopener">Haystack</a>; a market cap counts only when the price is not thin and it is at most 500 times the token's liquidity.</li>
     <li><strong>Collections</strong>: the 1,000 most traded on <a href="https://www.statto.xyz" target="_blank" rel="noopener noreferrer">Statto</a>, plus Lumi Rogue Ankhs. Each week SPQR checks every creator wallet and one NFT minted by each.</li>

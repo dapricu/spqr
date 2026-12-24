@@ -39,8 +39,8 @@ export interface Progress {
 export type ProgressConfig = Pick<Config, 'startRound' | 'lsigStartRound' | 'bytesPerDay' | 'safetyShare'>;
 
 /** Bytes per round before a stream has been sampled (measured on mainnet, Dec 2026). */
-const DEFAULT_BYTES_PER_ROUND: Record<Stream, number> = { pqsig: 7_600, lsig: 1_700 };
-const ORDER: Stream[] = ['pqsig', 'lsig'];
+const DEFAULT_BYTES_PER_ROUND: Record<Stream, number> = { pqsig: 7_600, lsig: 1_700, msig: 120 /* sampled Dec 2026: ~150 multisig txns per 3,000 rounds */ };
+const ORDER: Stream[] = ['pqsig', 'lsig', 'msig'];
 
 export function backfillProgress(db: DB, streams: Stream[], cfg: ProgressConfig): Progress {
   const since = Date.now() - 6 * 3600_000;
