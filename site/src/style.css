@@ -203,7 +203,7 @@ section { display: flex; flex-direction: column; gap: 16px; }
 .acronym dd { margin: 4px 0 0; font-family: Cinzel, serif; font-weight: 600; font-size: 12.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-ink); }
 .lead strong { color: var(--ink); font-weight: 600; }
 .hero h1 { margin: 0; font-family: Cinzel, serif; font-weight: 700; font-size: clamp(36px, 5.2vw, 62px); line-height: 1.06; letter-spacing: .005em; color: var(--ink); }
-.hero h1 em { font-style: normal; color: var(--crimson); }
+.hero h1 em { font-style: normal; color: var(--crimson); white-space: nowrap; }
 .lead { margin: 0; font-size: 21px; color: var(--ink-2); max-width: 58ch; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 .hero-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 15px; color: var(--ink-2); }
@@ -629,3 +629,8 @@ dialog[open] { animation: rise .26s cubic-bezier(.2, .8, .2, 1); }
 @media (forced-colors: active) {
   .index-fill, .legend i, .tooltip i { forced-color-adjust: none; }
 }
+
+/* Split of a figure by type of post-quantum key (Falcon, ML-DSA). */
+.tile-split { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tile-split:empty { display: none; }
+.tile-split b { font-family: Cinzel, serif; font-weight: 600; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--head); margin-right: 5px; }

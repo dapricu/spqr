@@ -16,7 +16,7 @@
  * Writes metrics_daily rows "<figure>:rebuilt" for the days before SPQR kept the figure itself, and returns them.
  */
 import { FALCON_ACTIVATION_DAY, FALCON_ACTIVATION_ROUND, SNAPSHOTS_FROM } from '../config.js';
-import { falconLookup, type DB } from '../db.js';
+import { pqKeyLookup, type DB } from '../db.js';
 import { QueryTimeoutError } from '../net/client.js';
 import { log, utcDay } from '../log.js';
 import { overallStatus, ROLES, type RoleStatus } from '../roles.js';
@@ -300,7 +300,7 @@ export async function rebuild(ctx: JobContext, now = Date.now()): Promise<Rebuil
   const yesterday = utcDay(now - DAY);
   const first = (db.prepare('SELECT MIN(first_day) AS d FROM accounts WHERE first_day IS NOT NULL').get() as { d: string }).d;
   const days = dayList(first, yesterday);
-  const isFalcon = falconLookup(db);
+  const isFalcon = pqKeyLookup(db);
   const accts = db
     .prepare(
       `SELECT a.address, a.kind, a.first_round, a.first_day, COALESCE(t.tx, 0) AS tx FROM accounts a

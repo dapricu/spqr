@@ -51,8 +51,8 @@ function pct(p: number | null): string {
 
 export function ogSvg(f: OgFigures): string {
   const stats = [
-    { v: int(f.falconAccounts), l: 'Falcon accounts' },
-    { v: compact(f.pqTxns), l: 'Falcon transactions' },
+    { v: int(f.falconAccounts), l: 'Post-quantum accounts' },
+    { v: compact(f.pqTxns), l: 'Post-quantum transactions' },
     { v: f.assetsTracked ? `${f.assetsReady} / ${f.assetsTracked}` : '–', l: 'Pact tokens ready' },
     ...(f.collectionsTracked ? [{ v: `${f.collectionsReady ?? 0} / ${f.collectionsTracked}`, l: 'NFT collections ready' }] : []),
   ];
@@ -76,14 +76,14 @@ export function ogSvg(f: OgFigures): string {
   <text x="1124" y="96" text-anchor="end" font-family="Cinzel" font-weight="600" font-size="26" fill="#8B1E1E">spqr.lumirogue.com</text>
   <text x="1124" y="130" text-anchor="end" font-family="EB Garamond" font-size="25" fill="#5E5548">by lumirogue.algo</text>
   <text x="80" y="306" font-family="Cinzel" font-weight="700" font-size="104" fill="#8B1E1E">${esc(pct(f.sharePct))}</text>
-  <text x="80" y="352" font-family="EB Garamond" font-size="34" fill="#5E5548">of all ALGO is controlled by a Falcon key (${esc(compact(f.protectedAlgo))} ALGO)</text>
+  <text x="80" y="352" font-family="EB Garamond" font-size="34" fill="#5E5548">of all ALGO is controlled by a post-quantum key (${esc(compact(f.protectedAlgo))} ALGO)</text>
   <rect x="80" y="376" width="${barW}" height="18" rx="9" fill="#ECE3D1" stroke="#DACFBA"/>
   <rect x="80" y="376" width="${fill}" height="18" rx="9" fill="url(#bar)"/>
   <rect x="80" y="430" width="1040" height="1" fill="#DACFBA"/>
   ${stats
     .map(
       (s, i) => `<text x="${80 + i * colW}" y="494" font-family="Cinzel" font-weight="600" font-size="${stats.length > 3 ? 46 : 52}" fill="#1F1A15">${esc(s.v)}</text>
-  <text x="${80 + i * colW}" y="530" font-family="EB Garamond" font-size="26" fill="#5E5548">${esc(s.l)}</text>`,
+  <text x="${80 + i * colW}" y="530" font-family="EB Garamond" font-size="${stats.length > 3 ? 23 : 26}" fill="#5E5548">${esc(s.l)}</text>`,
     )
     .join('\n  ')}
   <text x="80" y="580" font-family="EB Garamond" font-size="22" fill="#5E5548">Mainnet round ${esc(int(f.dataRound))} · ${esc(f.day)}${f.partial ? ' · history still filling in' : ''} · data via Nodely · CC BY 4.0</text>

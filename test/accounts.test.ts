@@ -94,7 +94,9 @@ describe('account state', () => {
     expect(applyAuth(s, OTHER, isFalcon, 200).kind).toBe('reverted');
   });
 
-  it('non-Falcon PQ schemes are not counted', () => {
-    expect(applyObservation(undefined, obs({ scheme: 'm6', family: 'ml-dsa' }), isFalcon)).toBeUndefined();
+  it('ML-DSA keys count like Falcon (AVM 14); classical salted keys do not', () => {
+    expect(applyObservation(undefined, obs({ scheme: 'm6', family: 'ml-dsa' }), isFalcon)).toMatchObject({ kind: 'native', authPqAddr: FALCON_A });
+    for (const scheme of ['k1', 'r1', 'ed']) expect(applyObservation(undefined, obs({ scheme, family: 'classical' }), isFalcon)).toBeUndefined();
+    expect(applyObservation(undefined, obs({ scheme: 'ls', family: 'logicsig' }), isFalcon)).toBeUndefined();
   });
 });

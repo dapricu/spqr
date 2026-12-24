@@ -186,7 +186,7 @@ describe('Falcon LogicSig template (pre-v5 era)', () => {
 });
 
 describe('schemes', () => {
-  it('only the Falcon family counts', () => {
+  it('Falcon and ML-DSA are post-quantum; ECDSA, salted Ed25519 and LogicSigs are not', () => {
     expect(schemeInfo('f1')).toMatchObject({ family: 'falcon', postQuantum: true });
     expect(schemeInfo('f5')).toMatchObject({ family: 'falcon', postQuantum: true });
     expect(schemeInfo('m6')).toMatchObject({ family: 'ml-dsa', postQuantum: true });

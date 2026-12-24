@@ -39,14 +39,18 @@ const LIKELY = new Set(LIKELY_METHODS.map(selectorOf));
 /** An address whose key nobody holds (a hash, not a public key): stands for "anyone". */
 export const ANYONE = encodeAddress(sha512_256(new TextEncoder().encode('SPQR: an address nobody holds the key to')));
 
-const SIG_OPS = ['ed25519verify_bare', 'ed25519verify', 'ecdsa_verify', 'ecdsa_pk_recover', 'falcon_verify'] as const;
+// AVM 14 (TEAL v14) adds mldsa_verify, and falcon_verify takes a field for Falcon-512 (same name either way).
+const SIG_OPS = ['ed25519verify_bare', 'ed25519verify', 'ecdsa_verify', 'ecdsa_pk_recover', 'falcon_verify', 'mldsa_verify'] as const;
 const SIG_OP_NAME: Record<string, string> = {
   ed25519verify_bare: 'Ed25519',
   ed25519verify: 'Ed25519',
   ecdsa_verify: 'ECDSA',
   ecdsa_pk_recover: 'ECDSA',
   falcon_verify: 'Falcon',
+  mldsa_verify: 'ML-DSA',
 };
+/** Signature checks that are post-quantum: a program using only these does not check classical signatures. */
+const PQ_SIG_OPS: ReadonlySet<string> = new Set(['falcon_verify', 'mldsa_verify']);
 
 export interface ContractFacts {
   kind: 'app' | 'lsig';
@@ -142,7 +146,7 @@ export function contractVerdict(f: ContractFacts, verdictOf: (address: string) =
   else if (f.simulated) facts.push('neither its creator, the keys it names nor anyone else can replace or delete its program');
   else facts.push(f.note ?? 'its program could not be simulated');
   if (f.unanswered?.length) facts.push(`the simulation gave no clear answer for ${f.unanswered.join(', ')}`);
-  const classicalOps = [...new Set(f.sigOps.filter((o) => o !== 'falcon_verify').map((o) => SIG_OP_NAME[o]))];
+  const classicalOps = [...new Set(f.sigOps.filter((o) => !PQ_SIG_OPS.has(o)).map((o) => SIG_OP_NAME[o]))];
   if (classicalOps.length) facts.push(`it checks ${classicalOps.join(' and ')} signatures itself`);
   const ordinary = f.named.filter((a) => verdictOf(a).status === 'ed25519');
   if (ordinary.length) facts.push(`it names ${plural(ordinary.length, 'ordinary key')} ${ordinary.join(', ')}`);

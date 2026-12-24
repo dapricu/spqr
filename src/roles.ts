@@ -51,7 +51,7 @@ export interface RoleVerdict {
 
 /** Status of a key that signs for itself (not rekeyed). */
 function ownKey(f: AddressFacts): RoleVerdict {
-  if (f.isFalcon) return { status: 'falcon', detail: 'Falcon key' };
+  if (f.isFalcon) return { status: 'falcon', detail: 'post-quantum key' };
   if (f.appId) return f.contract ? { status: f.contract.status, detail: `application ${f.appId}: ${f.contract.detail}` } : { status: 'contract', detail: `application ${f.appId}` };
   switch (f.sigType) {
     case 'sig':
@@ -68,14 +68,14 @@ function ownKey(f: AddressFacts): RoleVerdict {
   if (!f.exists) return { status: 'unknown', detail: 'has never signed anything on-chain: its key type cannot be read' };
   return f.offCurve
     ? { status: 'unknown', detail: 'has never signed; not a single Ed25519 key, but could be a multisig, a contract or an unused key' }
-    : { status: 'unknown', detail: 'has never signed, so its key type cannot be read; its address is on the Ed25519 curve, which a Falcon key never is, so it is not on Falcon' };
+    : { status: 'unknown', detail: 'has never signed, so its key type cannot be read; its address is on the Ed25519 curve, which a post-quantum key never is, so it is not on one' };
 }
 
 export function roleStatus(address: string | null | undefined, facts: AddressFacts | undefined): RoleVerdict {
   if (!address) return { status: 'empty', detail: 'role not set' };
   if (!facts) return { status: 'unknown', detail: 'not checked yet' };
   if (facts.authAddr && facts.authAddr !== facts.address) {
-    if (facts.auth?.isFalcon) return { status: 'falcon', detail: `rekeyed to Falcon key ${facts.authAddr}` };
+    if (facts.auth?.isFalcon) return { status: 'falcon', detail: `rekeyed to post-quantum key ${facts.authAddr}` };
     // A rekeyed account's own sig-type is the signature its authoriser produced.
     if (facts.sigType === 'sig' || facts.sigType === 'msig') {
       return { status: 'ed25519', detail: `rekeyed to ${facts.sigType === 'msig' ? 'an Ed25519 multisig' : 'an Ed25519 key'} ${facts.authAddr}` };
@@ -93,7 +93,7 @@ export function roleStatus(address: string | null | undefined, facts: AddressFac
       if (v.status === 'unknown' && !facts.auth.sigType && !facts.auth.appId && !facts.auth.offCurve) {
         return {
           status: 'ed25519',
-          detail: `rekeyed to ${facts.authAddr}, which has never signed; its address is on the Ed25519 curve, which a Falcon key never is, so it is not on Falcon`,
+          detail: `rekeyed to ${facts.authAddr}, which has never signed; its address is on the Ed25519 curve, which a post-quantum key never is, so it is not on one`,
         };
       }
       return { status: v.status, detail: `rekeyed to ${facts.authAddr}: ${v.detail}` };

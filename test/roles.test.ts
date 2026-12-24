@@ -27,7 +27,7 @@ describe('role status', () => {
   it('rekeyed to a key that never signed: not on Falcon when that address is on the Ed25519 curve', () => {
     const onCurve = roleStatus('A', base({ authAddr: 'K', auth: base({ address: 'K', exists: false }) }));
     expect(onCurve.status).toBe('ed25519');
-    expect(onCurve.detail).toMatch(/never signed.*not on Falcon/);
+    expect(onCurve.detail).toMatch(/never signed.*a post-quantum key never is, so it is not on one/);
     // Off the curve it could be an unused Falcon key: still unknown.
     expect(roleStatus('A', base({ authAddr: 'K', auth: base({ address: 'K', exists: false, offCurve: true }) })).status).toBe('unknown');
     // An address that never signed for itself may be an application account: still unknown.

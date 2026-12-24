@@ -4,8 +4,8 @@
  *   indexer GET /v2/accounts/{addr}/transactions         prove an application account; the authoriser's signature
  * plus, for contracts, src/contracts.ts. One FactsContext per refresh run caches every address and contract.
  */
-import { falconLookup } from '../db.js';
-import { applicationAddress, classifyTxn, isOffCurveAddress, ZERO_ADDRESS, type IndexerTxn } from '../detect/index.js';
+import { pqKeyLookup } from '../db.js';
+import { applicationAddress, classifyTxn, isOffCurveAddress, pqFamily, ZERO_ADDRESS, type IndexerTxn } from '../detect/index.js';
 import { HttpError } from '../net/client.js';
 import { contractVerdictFor, loadContractReviews, type ContractReview } from '../contracts.js';
 import { ROLES, roleStatus, type AddressFacts, type Role, type RoleVerdict } from '../roles.js';
@@ -21,7 +21,7 @@ export interface FactsContext {
 }
 
 export function newFactsContext(ctx: JobContext, declared: Record<string, number> = {}): FactsContext {
-  return { isFalcon: falconLookup(ctx.db), declared, reviews: loadContractReviews(ctx.cfg.configDir), facts: new Map(), verdicts: new Map() };
+  return { isFalcon: pqKeyLookup(ctx.db), declared, reviews: loadContractReviews(ctx.cfg.configDir), facts: new Map(), verdicts: new Map() };
 }
 
 interface IndexerAccount {
@@ -131,7 +131,7 @@ export async function judgeRoles(ctx: JobContext, fc: FactsContext, p: AssetPara
 }
 
 /**
- * Whether `address`'s latest transaction signed by `authorizer` carries a Falcon signature whose key derives
+ * Whether `address`'s latest transaction signed by `authorizer` carries a post-quantum (Falcon or ML-DSA) signature whose key derives
  * `authorizer` (the scanner's own check, src/detect/classify.ts).
  */
 async function falconBySignature(ctx: JobContext, address: string, authorizer: string): Promise<boolean> {
@@ -142,7 +142,7 @@ async function falconBySignature(ctx: JobContext, address: string, authorizer: s
       .sort((a, b) => b['confirmed-round'] - a['confirmed-round'])[0];
     if (!mine) return false;
     const o = classifyTxn(mine);
-    return !!o && o.family === 'falcon' && o.authorizer === authorizer;
+    return !!o && pqFamily(o.family) !== null && o.authorizer === authorizer; // Falcon or ML-DSA
   } catch {
     return false;
   }

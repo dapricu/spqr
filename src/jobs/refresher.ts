@@ -10,7 +10,7 @@
  *     ones on an ordinary key have gone without signing (weekly each, see activity.ts)
  *   - NFD names of the addresses the site shows (weekly, see sources/nfd.ts)
  */
-import { FALCON_SCHEMES_SQL, falconLookup, getAccount, getMeta, saveAccount, setMeta, type DB } from '../db.js';
+import { PQ_SCHEMES_SQL, pqKeyLookup, getAccount, getMeta, saveAccount, setMeta, type DB } from '../db.js';
 import { applyAuth, isOffCurveAddress, pendingAccount, type AccountState } from '../detect/index.js';
 import { backfillProgress } from '../progress.js';
 import { log } from '../log.js';
@@ -77,7 +77,7 @@ export async function refreshBalances(ctx: JobContext, limit: number): Promise<n
   const rows = ctx.db
     .prepare('SELECT address FROM accounts WHERE balance_updated_at IS NULL OR balance_updated_at < ? ORDER BY balance_updated_at IS NOT NULL, balance_updated_at LIMIT ?')
     .all(Date.now() - DAY, limit) as { address: string }[];
-  const isFalcon = falconLookup(ctx.db);
+  const isFalcon = pqKeyLookup(ctx.db);
   // Until the history is complete, an unknown off-curve authoriser may be a Falcon
   // key whose first signature the backfiller has not reached: leave it undecided.
   const complete = backfillProgress(ctx.db, ctx.streams, ctx.cfg).complete;
@@ -105,7 +105,7 @@ export async function refreshBalances(ctx: JobContext, limit: number): Promise<n
 export async function discoverRekeyed(ctx: JobContext, limit: number): Promise<number> {
   const auths = ctx.db
     .prepare(
-      `SELECT address, scheme, first_round FROM authorizers WHERE scheme IN (${FALCON_SCHEMES_SQL}) AND (discovered_at IS NULL OR discovered_at < ?) ORDER BY discovered_at IS NOT NULL, discovered_at LIMIT ?`,
+      `SELECT address, scheme, first_round FROM authorizers WHERE scheme IN (${PQ_SCHEMES_SQL}) AND (discovered_at IS NULL OR discovered_at < ?) ORDER BY discovered_at IS NOT NULL, discovered_at LIMIT ?`,
     )
     .all(Date.now() - DAY, limit) as { address: string; scheme: string; first_round: number }[];
   let found = 0;

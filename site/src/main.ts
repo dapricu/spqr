@@ -26,7 +26,7 @@ interface Concentration {
   top_sender_share_pct: number | null;
 }
 
-/** Falcon's share of every transaction on Algorand over some whole days. */
+/** The post-quantum share of every transaction on Algorand over some whole days. */
 interface NetworkShare {
   days: number;
   txns: number;
@@ -35,6 +35,15 @@ interface NetworkShare {
   rekeyed_pct: number;
   logicsig_pct: number;
 }
+
+type PqType = 'falcon' | 'ml-dsa';
+interface TypeSplit {
+  accounts: number;
+  microalgos: number;
+  txns: number;
+  last_7_days_txns: number;
+}
+const PQ_TYPES: [PqType, string][] = [['falcon', 'Falcon'], ['ml-dsa', 'ML-DSA']];
 
 interface Summary extends Envelope {
   accounts: { falcon_total: number; native: number; rekeyed: number; rekeyed_pending: number; logicsig: number; reverted: number; new_this_week: number };
@@ -60,6 +69,8 @@ interface Summary extends Envelope {
     network_30_days_concentration?: Concentration;
     network_7_days?: NetworkShare | null;
   };
+  /** Split by type of post-quantum key (Falcon, ML-DSA from AVM 14); absent in data from before the split. */
+  by_type?: Record<PqType, TypeSplit>;
   usage?: {
     window_days: number;
     accounts: number;
@@ -203,7 +214,7 @@ async function load<T>(name: string): Promise<T | null> {
 
 const SERIES_ACCOUNTS: Series[] = [
   { key: 'native', label: 'Native', color: 'var(--s-native)' },
-  { key: 'rekeyed', label: 'Rekeyed to Falcon', color: 'var(--s-rekeyed)' },
+  { key: 'rekeyed', label: 'Rekeyed', color: 'var(--s-rekeyed)' },
   { key: 'logicsig', label: 'Falcon LogicSig', color: 'var(--s-delegated)' },
 ];
 const SERIES_TXNS: Series[] = [
@@ -287,6 +298,14 @@ function renderHeader(s: Summary): void {
   }
 }
 
+/** The split of a figure by type of post-quantum key: "Falcon 6,236  ML-DSA 0". */
+function typeSplit(id: string, s: Summary, fmt: (x: TypeSplit) => string): void {
+  const el = $(id);
+  if (!s.by_type) return;
+  el.innerHTML = PQ_TYPES.map(([k, name]) => `<span><b>${name}</b> ${esc(fmt(s.by_type![k]))}</span>`).join('');
+  el.setAttribute('aria-label', PQ_TYPES.map(([k, name]) => `${name}: ${fmt(s.by_type![k])}`).join(', '));
+}
+
 /** Sets a figure that was waiting with a placeholder. */
 function val(id: string, text: string): void {
   const el = $(id);
@@ -299,10 +318,12 @@ function renderTiles(s: Summary): void {
   const a = s.accounts;
   val('t-accounts', fmtInt(a.falcon_total));
   $('t-accounts-sub').textContent = `${fmtInt(a.native)} native · ${fmtInt(a.rekeyed + a.rekeyed_pending)} rekeyed` + (a.logicsig ? ` · ${fmtInt(a.logicsig)} LogicSig` : '');
+  typeSplit('t-accounts-split', s, (x) => fmtInt(x.accounts));
   delta($('t-accounts-delta'), `▲ ${fmtInt(a.new_this_week)} in the last 7 days${p}`, a.new_this_week > 0 ? 'up' : 'none');
 
   val('t-algo', fmtCompact(algos(s.algo.protected_microalgos)));
   $('t-algo-sub').textContent = `${fmtPct(s.algo.share_of_supply_pct)} of all ALGO`;
+  typeSplit('t-algo-split', s, (x) => fmtCompact(algos(x.microalgos)));
   if (s.algo.week_delta_microalgos === null) delta($('t-algo-delta'), 'weekly change from 22 Dec', 'none');
   else {
     const d = algos(s.algo.week_delta_microalgos);
@@ -314,6 +335,7 @@ function renderTiles(s: Summary): void {
   const t = s.pq_txns;
   val('t-txns', fmtCompact(t.total));
   $('t-txns-sub').textContent = `since ${fmtDay(t.since_day ?? s.activation.day)}${p}`;
+  typeSplit('t-txns-split', s, (x) => fmtCompact(x.txns));
   delta($('t-txns-delta'), `▲ ${fmtCompact(t.last_7_days)} in the last 7 days`, t.last_7_days > 0 ? 'up' : 'none');
   const c = t.last_7_days_concentration;
   $('t-txns-note').textContent = c.senders > 10 ? `From ${fmtInt(c.senders)} accounts; the 10 busiest sent ${fmtPct(c.top10_share_pct)}.` : '';
@@ -325,7 +347,7 @@ function renderTiles(s: Summary): void {
     if (t.network_7_days) delta($('t-net-delta'), `${fmtPct(t.network_7_days.share_pct)} in the last 7 days`, 'none');
     // A bulk sender's busy week moves this a lot: say so.
     const nc = t.network_30_days_concentration;
-    $('t-net-note').textContent = nc && nc.senders > 10 ? `The 10 busiest accounts sent ${fmtPct(nc.top10_share_pct)} of the Falcon ones.` : '';
+    $('t-net-note').textContent = nc && nc.senders > 10 ? `The 10 busiest accounts sent ${fmtPct(nc.top10_share_pct)} of the post-quantum ones.` : '';
   } else {
     val('t-net', '–');
     delta($('t-net-delta'), 'first reading pending', 'none');
@@ -351,7 +373,7 @@ function renderTiles(s: Summary): void {
 
   val('index-value', fmtPct(s.algo.share_of_supply_pct));
   ($('index-fill') as HTMLElement).style.width = `${Math.min(100, s.algo.share_of_supply_pct ?? 0)}%`;
-  $('index-bar').setAttribute('aria-label', `${fmtPct(s.algo.share_of_supply_pct)} of all ALGO is on Falcon`);
+  $('index-bar').setAttribute('aria-label', `${fmtPct(s.algo.share_of_supply_pct)} of all ALGO is on a post-quantum key`);
 }
 
 // ---------------------------------------------------------------- links and images
@@ -598,7 +620,7 @@ function renderAccountsChart(t: Timeseries, s: Summary | null): void {
     const series = SERIES_ACCOUNTS.filter((x) => x.key !== 'logicsig' || hasLsig);
     legend($('accounts-legend'), series);
     if (view === 'total') {
-      $('accounts-title').textContent = 'Falcon accounts';
+      $('accounts-title').textContent = 'Post-quantum accounts';
       const markers = [{ day: t.v5_day, label: 'v5.0.0 · native Falcon-1024' }];
       if (t.first_rekeyed_day && t.first_rekeyed_day !== t.v5_day) markers.push({ day: t.first_rekeyed_day, label: 'First rekey to Falcon' });
       stackedArea(
@@ -608,13 +630,13 @@ function renderAccountsChart(t: Timeseries, s: Summary | null): void {
         markers,
       );
     } else {
-      $('accounts-title').textContent = 'New Falcon accounts per week';
+      $('accounts-title').textContent = 'New post-quantum accounts per week';
       stackedBars(
         $('accounts-chart'),
         weekly.map((w) => ({ label: `Week of ${fmtDay(w.week_start)}`, native: w.native, rekeyed: w.rekeyed, logicsig: w.logicsig })),
         series,
         [weekly[0] ? fmtDay(weekly[0].week_start) : '', 'this wk'],
-        { width: 720, ariaLabel: 'New Falcon accounts per week' },
+        { width: 720, ariaLabel: 'New post-quantum accounts per week' },
       );
     }
   };
@@ -626,7 +648,7 @@ function renderAccountsChart(t: Timeseries, s: Summary | null): void {
   if (s?.logicsig_backfill && !s.logicsig_backfill.complete) {
     parts.push(`LogicSig era (since 25 Sep 2025): ${s.logicsig_backfill.percent.toFixed(1)}% scanned, ${fmtEta(s.logicsig_backfill.eta_hours)} to go.`);
   }
-  parts.push('By the day of each account\'s first Falcon signature. Accounts that went back to an ordinary key are left out.');
+  parts.push('By the day of each account\'s first post-quantum signature. Accounts that went back to an ordinary key are left out.');
   $('accounts-caveat').textContent = parts.join(' ');
   const rows = t.days
     .filter((d, i) => i === t.days.length - 1 || d.new_native + d.new_rekeyed + d.new_logicsig > 0)
@@ -644,7 +666,7 @@ function renderWeekly(w: Weekly): void {
   const show = (view: 'count' | 'share') => {
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.view === view));
     if (view === 'count') {
-      $('weekly-title').textContent = 'Falcon transactions per week';
+      $('weekly-title').textContent = 'Post-quantum transactions per week';
       const data = w.weeks.map((wk) => ({
         label: label(wk),
         native: wk.native,
@@ -652,7 +674,7 @@ function renderWeekly(w: Weekly): void {
         logicsig: wk.logicsig,
         extra: wk.senders > 0 ? [`Senders: ${fmtInt(wk.senders)}`, `Top 10 sent: ${fmtPct(wk.top10_share_pct)}`] : [],
       }));
-      stackedBars($('weekly-chart'), data, series, [`${w.weeks.length} wk ago`, 'this wk'], { width: wide(), ariaLabel: `Falcon transactions per week, last ${w.weeks.length} weeks` });
+      stackedBars($('weekly-chart'), data, series, [`${w.weeks.length} wk ago`, 'this wk'], { width: wide(), ariaLabel: `Post-quantum transactions per week, last ${w.weeks.length} weeks` });
       $('weekly-caveat').textContent = `Weeks start on Monday (UTC). The last bar is this week so far.${w.partial ? ' Older weeks are partial until the history is read.' : ''}`;
     } else {
       $('weekly-title').textContent = 'Share of the network per week';
@@ -666,7 +688,7 @@ function renderWeekly(w: Weekly): void {
       const last = shares[shares.length - 1]!;
       stackedBars($('weekly-chart'), data, series, [fmtDay(shares[0]!.week_start), last.complete ? 'last wk' : 'this wk'], {
         width: wide(),
-        ariaLabel: `Share of all Algorand transactions signed with Falcon, per week, last ${shares.length} weeks`,
+        ariaLabel: `Share of all Algorand transactions signed with a post-quantum key, per week, last ${shares.length} weeks`,
         format: fmtPct,
       });
       $('weekly-caveat').textContent = 'Share of every transaction on Algorand, inner transactions included.';
@@ -683,7 +705,7 @@ function renderWeekly(w: Weekly): void {
   );
 }
 
-/** Falcon accounts in use: who signed each week, new or not, and how many of the earlier accounts still do. */
+/** Post-quantum accounts in use: who signed each week, new or not, and how many of the earlier accounts still do. */
 function renderUse(w: Weekly, s: Summary): void {
   const u = s.usage;
   if (!u || w.weeks.some((wk) => wk.first_time_senders === undefined)) return;
@@ -696,7 +718,7 @@ function renderUse(w: Weekly, s: Summary): void {
     SERIES_USE,
     [fmtDay(weeks[0]!.week_start), 'this wk'],
     // A narrower drawing on phones, so its text stays readable.
-    { width: $('use-chart').clientWidth < 480 ? 340 : 720, ariaLabel: `Accounts that signed with Falcon each week, last ${weeks.length} weeks`, unit: 'accounts' },
+    { width: $('use-chart').clientWidth < 480 ? 340 : 720, ariaLabel: `Accounts that signed with a post-quantum key each week, last ${weeks.length} weeks`, unit: 'accounts' },
   );
   const pct = (g: { accounts: number; still_signing: number }) => fmtPct(g.accounts ? (100 * g.still_signing) / g.accounts : null);
   const { moved, created } = u.earlier;
@@ -704,21 +726,21 @@ function renderUse(w: Weekly, s: Summary): void {
   const of = (g: { accounts: number; still_signing: number }) => `${fmtInt(g.still_signing)} of ${fmtInt(g.accounts)}`;
   $('use-stats').innerHTML = `
     <h4>In use, last ${u.window_days} days</h4>
-    <dl>${stat(fmtPct(u.accounts ? (100 * u.active) / u.accounts : null), 'All Falcon accounts', `${fmtInt(u.active)} of ${fmtInt(u.accounts)}`)}</dl>
+    <dl>${stat(fmtPct(u.accounts ? (100 * u.active) / u.accounts : null), 'All post-quantum accounts', `${fmtInt(u.active)} of ${fmtInt(u.accounts)}`)}</dl>
     <h4>Do people keep using it?</h4>
-    <p>Of the accounts on Falcon for over ${u.window_days} days, those still in use:</p>
+    <p>Of the accounts on a post-quantum key for over ${u.window_days} days, those still in use:</p>
     <dl>
-      ${stat(pct(moved), 'Existing accounts that switched to Falcon', of(moved))}
-      ${stat(pct(created), 'New accounts created with Falcon', of(created))}
+      ${stat(pct(moved), 'Existing accounts that switched to a post-quantum key', of(moved))}
+      ${stat(pct(created), 'New accounts created with a post-quantum key', of(created))}
     </dl>`;
-  $('use-caveat').textContent = 'In use: signed at least one transaction with the Falcon key. Only holding ALGO does not count.';
+  $('use-caveat').textContent = 'In use: signed at least one transaction with the post-quantum key. Only holding ALGO does not count.';
   dataTable($('use-table'), ['Week of', 'Returning', 'First time', 'Accounts'], weeks.map((wk) => [wk.week_start, wk.returning, wk.first, wk.senders]));
 }
 
 // ---------------------------------------------------------------- treasury & gallery
 
 const ROLE_LABEL: Record<RoleStatus | 'mixed', string> = {
-  falcon: 'Falcon',
+  falcon: 'Post-quantum',
   locked: 'Locked',
   pointer: 'Pointer',
   empty: 'Empty',
@@ -740,9 +762,9 @@ const STATUS_LABEL: Record<AssetStatus, [string, string]> = {
 const STATUS_WORD: Record<AssetStatus, string> = { ready: 'Ready', partial: 'Partial', exposed: 'Exposed', check_contract: 'Check contract', unknown: 'Unknown' };
 /** What each status means, for a token, a collection or an account alike. */
 const STATUS_DEF: Record<AssetStatus, string> = {
-  ready: 'No key that matters is ordinary: each one is Falcon, empty, or a contract nobody can change.',
-  partial: 'Some keys on Falcon, at least one still ordinary.',
-  exposed: 'At least one key that matters is ordinary (Ed25519), and none is on Falcon.',
+  ready: 'No key that matters is ordinary: each one is post-quantum (Falcon or ML-DSA), empty, or a contract nobody can change.',
+  partial: 'Some keys post-quantum, at least one still ordinary.',
+  exposed: 'At least one key that matters is ordinary (Ed25519), and none is post-quantum.',
   check_contract: 'A contract holds a key and has not been checked yet.',
   unknown: 'The chain does not tell yet, for example an account that has never signed.',
 };
@@ -947,7 +969,7 @@ function renderAssets(a: Assets): void {
     noun: 'tokens',
   });
   $('assets-legend').innerHTML = [
-    ['falcon', 'a Falcon key'],
+    ['falcon', 'a post-quantum key (Falcon or ML-DSA)'],
     ['locked', 'a contract no key can change'],
     ['pointer', 'an ARC-19 metadata address, not a key'],
     ['empty', 'not set'],
@@ -983,7 +1005,7 @@ function nftRow(c: CollectionRow): string {
   return `<tr data-status="${c.status}" data-key="collection-${c.statto_id}">
       <th scope="row"><a href="${esc(c.url)}" rel="noopener">${esc(c.name)}</a><span class="sub">${meta}</span></th>
       <td class="num">${c.volume_algo === null ? '–' : `${fmtCompact(c.volume_algo)}`}<small class="unit">ALGO</small></td>
-      <td class="role"><strong>${c.wallets_falcon} / ${c.wallet_count}</strong> on Falcon<small>${walletSummary}</small></td>
+      <td class="role"><strong>${c.wallets_falcon} / ${c.wallet_count}</strong> post-quantum<small>${walletSummary}</small></td>
       ${role('manager')}${role('clawback')}${role('freeze')}${role('reserve')}
       ${statusCell(c.status, c.status_since, c.status_since_is_first_check, `nft-${c.statto_id}`, c.name, { kind: 'collection', id: c.statto_id })}</tr>
     <tr class="asset-detail" id="nft-${c.statto_id}" hidden><td colspan="8"><div class="detail-box" data-detail="${c.statto_id}"><p class="small muted">Loading…</p></div></td></tr>`;
@@ -1049,7 +1071,7 @@ const ACTIVITY_WORD: Record<Activity, string> = { active: 'This year', silent_1y
 const SILENCE: Record<Activity, number> = { never: 0, silent_2y: 1, silent_1y: 2, active: 3 };
 const DORMANT_GROUPS: ['never' | 'silent_2y' | 'silent_1y', string][] = [['never', 'Never signed'], ['silent_2y', 'Silent 2+ years'], ['silent_1y', 'Silent 1–2 years']];
 
-const GROUPS: [keyof HolderGroups, string][] = [['falcon', 'Falcon'], ['ordinary', 'Ed25519'], ['contract', 'Contract'], ['unknown', 'Unknown']];
+const GROUPS: [keyof HolderGroups, string][] = [['falcon', 'Post-quantum'], ['ordinary', 'Ed25519'], ['contract', 'Contract'], ['unknown', 'Unknown']];
 
 /** A bar split by the kind of key that controls the ALGO, with its legend. */
 function splitBar(g: HolderGroups, label: string): string {
@@ -1087,18 +1109,18 @@ function renderSenate(h: Holders): void {
   const top = h.top[h.top.length - 1];
   if (top) {
     val('sen-top', fmtPct(top.share_pct));
-    $('sen-top-sub').innerHTML = `of all ALGO is in the ${fmtInt(top.n)} largest accounts. <strong>${top.falcon_accounts === 0 ? 'None' : fmtInt(top.falcon_accounts)}</strong> ${top.falcon_accounts === 1 ? 'is' : 'are'} on Falcon.${h.top.length > 1 ? ` The ${fmtInt(h.top[0]!.n)} largest hold ${fmtPct(h.top[0]!.share_pct)}.` : ''}`;
+    $('sen-top-sub').innerHTML = `of all ALGO is in the ${fmtInt(top.n)} largest accounts. <strong>${top.falcon_accounts === 0 ? 'None' : fmtInt(top.falcon_accounts)}</strong> ${top.falcon_accounts === 1 ? 'is' : 'are'} on a post-quantum key.${h.top.length > 1 ? ` The ${fmtInt(h.top[0]!.n)} largest hold ${fmtPct(h.top[0]!.share_pct)}.` : ''}`;
   }
   $('sen-top-split').innerHTML = `<p class="split-title">Accounts with 1M ALGO or more</p>${splitBar(h.large_groups, 'ALGO of the accounts with 1M or more')}`;
   const c = h.consensus;
   val('sen-con', fmtPct(c.falcon_share_pct));
-  $('sen-con-sub').innerHTML = `of the ALGO in consensus is on Falcon: <strong>${fmtInt(c.groups.falcon.accounts)}</strong> of ${fmtInt(c.accounts)} accounts, ${fmtCompact(algos(c.groups.falcon.microalgos))} of ${fmtCompact(algos(c.microalgos))} ALGO.`;
+  $('sen-con-sub').innerHTML = `of the ALGO in consensus is on post-quantum keys: <strong>${fmtInt(c.groups.falcon.accounts)}</strong> of ${fmtInt(c.accounts)} accounts, ${fmtCompact(algos(c.groups.falcon.microalgos))} of ${fmtCompact(algos(c.microalgos))} ALGO.`;
   $('sen-con-split').innerHTML = `<p class="split-title">All the ALGO in consensus</p>${splitBar(c.groups, 'ALGO in consensus')}`;
   const d = h.dormant;
   if (d && d.checked) {
     $('sen-dor-card').hidden = false;
     val('sen-dor', fmtPct(d.share_pct));
-    $('sen-dor-sub').innerHTML = `of all ALGO is in <strong>${fmtInt(d.accounts)}</strong> accounts of 1M ALGO or more, on an ordinary key, that have not signed anything for a year or more, or ever. Only their owners can move them to Falcon.${d.checked < d.of ? ` (${fmtInt(d.checked)} of ${fmtInt(d.of)} accounts looked at so far.)` : ''}`;
+    $('sen-dor-sub').innerHTML = `of all ALGO is in <strong>${fmtInt(d.accounts)}</strong> accounts of 1M ALGO or more, on an ordinary key, that have not signed anything for a year or more, or ever. Only their owners can move them to a post-quantum key.${d.checked < d.of ? ` (${fmtInt(d.checked)} of ${fmtInt(d.of)} accounts looked at so far.)` : ''}`;
     const total = DORMANT_GROUPS.reduce((n, [k]) => n + d.groups[k].microalgos, 0);
     const shown = DORMANT_GROUPS.filter(([k]) => d.groups[k].accounts > 0);
     $('sen-dor-split').innerHTML = total

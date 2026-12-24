@@ -3,7 +3,7 @@
  * Every file carries generated_at and data_round, and `partial` while the core
  * history (Falcon signatures since v5.0.0) is still being backfilled.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AVM12_ACTIVATION_DAY, FALCON_ACTIVATION_DAY, FALCON_ACTIVATION_ROUND, SNAPSHOTS_FROM, TOTAL_ALGO, type Config } from '../config.js';
 import { getMeta, type DB, type Stream } from '../db.js';
@@ -19,6 +19,7 @@ import { holdersExport } from './holders-export.js';
 import { firstTimeSenders, networkDaily, networkShare, usageExport } from './usage-export.js';
 import { buildHistory, lastDays, METRICS, points, recordMetrics } from '../metrics.js';
 import { loadNfdNames } from '../sources/nfd.js';
+import { familySql, PQ_FAMILIES, type PqFamily } from '../detect/index.js';
 
 export const DATA_FILES = ['summary.json', 'timeseries.json', 'history.json', 'weekly_txns.json', 'assets.json', 'collections.json', 'collections_list.json', 'new_accounts.json', 'holders.json', 'wallets.json', 'roadmap.json'] as const;
 export const CSV_FILES = ['accounts_daily.csv', 'history.csv', 'weekly_txns.csv', 'network_daily.csv', 'spqr_index.csv', 'assets.csv', 'collections.csv'] as const;
@@ -264,6 +265,34 @@ function progressJson(p: StreamProgress | undefined) {
   };
 }
 
+export interface TypeSplit {
+  accounts: number;
+  microalgos: number;
+  txns: number;
+  last_7_days_txns: number;
+}
+
+/**
+ * The split by type of post-quantum key (owner, 2026-12-24): Falcon and ML-DSA, the second from AVM 14 (January
+ * 2027). An account goes by the scheme of the key that controls it; transactions by the scheme that signed them.
+ */
+export function buildTypeSplit(db: DB, week: { from: string; to: string }): Record<PqFamily, TypeSplit> {
+  const out = Object.fromEntries(PQ_FAMILIES.map((f) => [f, { accounts: 0, microalgos: 0, txns: 0, last_7_days_txns: 0 }])) as Record<PqFamily, TypeSplit>;
+  const accounts = db
+    .prepare(
+      `SELECT ${familySql('au.scheme')} AS family, COUNT(*) AS n, COALESCE(SUM(a.microalgos), 0) AS m
+       FROM accounts a LEFT JOIN authorizers au ON au.address = a.auth_pq_addr
+       WHERE a.kind IN ('native','rekeyed','rekeyed_pending','logicsig') GROUP BY family`,
+    )
+    .all() as { family: PqFamily; n: number; m: number }[];
+  for (const r of accounts) Object.assign(out[r.family], { accounts: r.n, microalgos: r.m });
+  const txns = db
+    .prepare('SELECT family, SUM(txns) AS n, SUM(CASE WHEN day >= ? AND day <= ? THEN txns ELSE 0 END) AS w FROM txn_family_counts GROUP BY family')
+    .all(week.from, week.to) as { family: PqFamily; n: number; w: number }[];
+  for (const r of txns) Object.assign(out[r.family], { txns: r.n, last_7_days_txns: r.w });
+  return out;
+}
+
 /** A share over every one of `n` days, or null while some are still to read. */
 const wholeDays = <T extends { days: number }>(s: T | null, n: number): T | null => (s && s.days === n ? s : null);
 
@@ -325,11 +354,47 @@ export function buildSummary(db: DB, core: StreamProgress | undefined, lsig: Str
       network_30_days_concentration: concentration(db, month.from, month.to),
       network_7_days: wholeDays(networkShare(db, week.from, week.to), 7),
     },
+    by_type: buildTypeSplit(db, week),
     usage: usageExport(db, now),
     backfill: progressJson(core),
     logicsig_backfill: progressJson(lsig),
     activation: { round: FALCON_ACTIVATION_ROUND, day: FALCON_ACTIVATION_DAY },
   };
+}
+
+/**
+ * share/<day>.html and share/<day>.png: a page that only carries today's card for link previews (X, Discord...) and
+ * sends people on to the site. One a UTC day, the latest export's card; the last 30 days are kept.
+ */
+export function writeSharePage(outDir: string, siteUrl: string, day: string, png: Buffer | Uint8Array, sharePct: number | null, now: Date): void {
+  const dir = join(outDir, 'share');
+  mkdirSync(dir, { recursive: true });
+  const site = siteUrl.replace(/\/?$/, '/');
+  const label = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const pct = sharePct === null ? '' : `: ${sharePct < 1 ? sharePct.toFixed(2) : sharePct.toFixed(1)}% of all ALGO on post-quantum keys`;
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>${esc(`SPQR, ${label}`)}</title>
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SPQR by lumirogue.algo">
+<meta property="og:title" content="${esc(`SPQR, ${label}${pct}`)}">
+<meta property="og:description" content="Post-quantum accounts, ALGO, transactions and ready tokens on Algorand, read from mainnet.">
+<meta property="og:url" content="${site}data/share/${day}.html">
+<meta property="og:image" content="${site}data/share/${day}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0; url=${site}">
+</head><body><p><a href="${site}">SPQR: Status of Post-Quantum Readiness on Algorand</a></p></body></html>
+`;
+  writeFileSync(join(dir, `.${day}.png.tmp`), png);
+  renameSync(join(dir, `.${day}.png.tmp`), join(dir, `${day}.png`));
+  writeFileSync(join(dir, `.${day}.html.tmp`), html);
+  renameSync(join(dir, `.${day}.html.tmp`), join(dir, `${day}.html`));
+  const keep = new Date(now.getTime() - 30 * DAY_MS).toISOString().slice(0, 10);
+  for (const f of readdirSync(dir)) if (/^\d{4}-\d{2}-\d{2}\.(png|html)$/.test(f) && f.slice(0, 10) < keep) rmSync(join(dir, f));
 }
 
 export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Date.now()): Promise<{ dataRound: number; dir: string }> {
@@ -420,6 +485,8 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
     const tmp = join(cfg.outDir, '.og.png.tmp');
     writeFileSync(tmp, png);
     renameSync(tmp, join(cfg.outDir, 'og.png'));
+    // Today's card under its own address, so a post on X shows today's figures (X keeps a link's card for days).
+    writeSharePage(cfg.outDir, cfg.publish.siteUrl || 'https://spqr.lumirogue.com/', today, png, summary.algo.share_of_supply_pct, new Date(now));
   } catch (e) {
     log.warn('social card not rendered', { error: (e as Error).message });
   }

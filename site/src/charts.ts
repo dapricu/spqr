@@ -144,7 +144,7 @@ export function stackedArea(el: HTMLElement, points: AreaPoint[], series: Series
     .map((mk) => idx.get(mk.day))
     .map((i, k) => (i === undefined ? '' : `<g class="marker"><line x1="${r(x(i))}" x2="${r(x(i))}" y1="${m.t - 10}" y2="${m.t + ih}"/><text x="${r(x(i) + (x(i) > W - 160 ? -6 : 6))}" y="${m.t - 14 + k * 14}" text-anchor="${x(i) > W - 160 ? 'end' : 'start'}">${esc(markers[k]!.label)}</text></g>`))
     .join('');
-  const desc = `Falcon accounts from ${fmtDay(String(points[0]!.day))} to ${fmtDay(String(points[last]!.day))}: ${series.map((s) => `${s.label} ${fmtInt(Number(points[last]![s.key] ?? 0))}`).join(', ')}`;
+  const desc = `Post-quantum accounts from ${fmtDay(String(points[0]!.day))} to ${fmtDay(String(points[last]!.day))}: ${series.map((s) => `${s.label} ${fmtInt(Number(points[last]![s.key] ?? 0))}`).join(', ')}`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(desc)}" tabindex="0">
     <g class="grid">${ticks.slice(1).map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${r(y(v))}" y2="${r(y(v))}"/>`).join('')}</g>
     ${layers.map((l) => `<path d="${l.d}" fill="${l.s.color}"/>`).join('')}
@@ -229,7 +229,7 @@ export function stackedBars(
   const lastI = data.length - 1;
   const slotX = (i: number) => m.l + i * slot + slot / 2;
   const end = totals.length ? plaque(axis(totals[lastI]!), slotX(lastI), y(totals[lastI]!), W) : '';
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(opts.ariaLabel ?? `Falcon transactions per week, last ${data.length} weeks`)}">
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(opts.ariaLabel ?? `Post-quantum transactions per week, last ${data.length} weeks`)}">
     <g class="grid">${ticks.slice(1).map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${r(y(v))}" y2="${r(y(v))}"/>`).join('')}</g>
     ${series.map((s) => (d[s.key] ? `<path fill="${s.color}" d="${d[s.key]}"/>` : '')).join('')}
     <path class="veil" d=""/>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SPQR by lumirogue.algo · Algorand Quantum Readiness</title>
-<meta name="description" content="How much of Algorand mainnet uses post-quantum Falcon keys: accounts, ALGO, transactions, the admin keys of verified tokens and the keys behind the top NFT collections.">
+<meta name="description" content="How much of Algorand mainnet uses post-quantum keys (Falcon and ML-DSA): accounts, ALGO, transactions, the admin keys of verified tokens and the keys behind the top NFT collections.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#8B1E1E">
 <meta name="author" content="lumirogue.algo">
@@ -12,12 +12,12 @@
 <!-- Link previews: __SITE_URL__ is replaced with AQR_SITE_URL when the site is published. -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="SPQR by lumirogue.algo · Algorand Quantum Readiness">
-<meta property="og:description" content="How much of Algorand uses post-quantum Falcon keys, updated hourly from mainnet.">
+<meta property="og:description" content="How much of Algorand uses post-quantum keys (Falcon and ML-DSA), updated hourly from mainnet.">
 <meta property="og:url" content="__SITE_URL__">
 <meta property="og:image" content="__SITE_URL__data/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="SPQR: share of ALGO on Falcon keys, Falcon accounts, Falcon transactions and ready tokens.">
+<meta property="og:image:alt" content="SPQR: share of ALGO on post-quantum keys, post-quantum accounts, post-quantum transactions and ready tokens.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="./brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="./brand/favicon-64.png">
@@ -71,8 +71,8 @@
       <div><dt>Q</dt><dd>Quantum</dd></div>
       <div><dt>R</dt><dd>Readiness</dd></div>
     </dl>
-    <h1 id="hero-h">How much of Algorand is <em>signed with Falcon</em>?</h1>
-    <p class="lead">A live count of the accounts, ALGO, tokens and NFT collections on Algorand that use Falcon, the post-quantum signature, and of those still on ordinary keys.</p>
+    <h1 id="hero-h">How much of Algorand is <em>post-quantum</em>?</h1>
+    <p class="lead">A live count of the accounts, ALGO, tokens and NFT collections on Algorand that use post-quantum signatures, Falcon or ML-DSA, and of those still on ordinary keys.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#censor">Look up an account</a>
       <a class="btn" href="#treasury">See the tokens</a>
@@ -83,8 +83,8 @@
     <img class="hero-mark" src="./brand/spqr-logo.png" alt="The SPQR emblem: a falcon on the SPQR plaque, within a laurel wreath" width="240" height="208" fetchpriority="high">
     <p class="kicker" id="index-h">The SPQR index</p>
     <span class="index-value skel" id="index-value">0.00%</span>
-    <p class="index-caption">of all ALGO is on Falcon</p>
-    <div class="index-bar" role="img" id="index-bar" aria-label="Share of all ALGO on Falcon"><div class="index-fill" id="index-fill"></div></div>
+    <p class="index-caption">of all ALGO is on a post-quantum key</p>
+    <div class="index-bar" role="img" id="index-bar" aria-label="Share of all ALGO on post-quantum keys"><div class="index-fill" id="index-fill"></div></div>
     <div class="index-ticks" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
     <div class="card-actions">
       <button type="button" class="btn btn-small" data-trend="index">Over time</button>
@@ -99,27 +99,30 @@
 <section id="census" aria-labelledby="census-h">
   <header class="sec-head">
     <p class="kicker">Census</p>
-    <h2 id="census-h">Who signs with Falcon today</h2>
+    <h2 id="census-h">Who signs post-quantum today</h2>
     <p class="sec-lede">Press a figure to see it over time, or compare several in the <a href="#forum">Forum</a>.</p>
   </header>
   <div class="tiles">
     <article class="tile reveal" data-metric="accounts">
-      <span class="tile-label">Falcon accounts</span>
+      <span class="tile-label">Post-quantum accounts</span>
       <span class="tile-value skel" id="t-accounts">0,000</span>
       <span class="tile-sub" id="t-accounts-sub"></span>
+      <span class="tile-split" id="t-accounts-split"></span>
       <span class="tile-delta" id="t-accounts-delta"></span>
     </article>
     <article class="tile reveal" data-metric="algo">
-      <span class="tile-label">ALGO on Falcon</span>
+      <span class="tile-label">ALGO on post-quantum keys</span>
       <span class="tile-value skel" id="t-algo">00.0M</span>
       <span class="tile-sub" id="t-algo-sub"></span>
+      <span class="tile-split" id="t-algo-split"></span>
       <span class="tile-delta" id="t-algo-delta"></span>
       <span class="tile-note" id="t-algo-note"></span>
     </article>
     <article class="tile reveal" data-metric="txns">
-      <span class="tile-label">Falcon transactions</span>
+      <span class="tile-label">Post-quantum transactions</span>
       <span class="tile-value skel" id="t-txns">0.00M</span>
       <span class="tile-sub" id="t-txns-sub"></span>
+      <span class="tile-split" id="t-txns-split"></span>
       <span class="tile-delta" id="t-txns-delta"></span>
       <span class="tile-note" id="t-txns-note"></span>
     </article>
@@ -150,12 +153,12 @@
   <header class="sec-head">
     <p class="kicker">Chronicle</p>
     <h2 id="chron-h">How the march is going</h2>
-    <p class="sec-lede">Since native Falcon accounts went live on 22 August 2026.</p>
+    <p class="sec-lede">Since the first native post-quantum accounts, on Falcon, went live on 22 August 2026. ML-DSA comes with the January 2027 release.</p>
   </header>
   <div class="chron">
     <figure class="card chart-card wide reveal">
       <div class="chart-head">
-        <h3 id="accounts-title">Falcon accounts</h3>
+        <h3 id="accounts-title">Post-quantum accounts</h3>
         <div class="seg" role="group" aria-label="Accounts chart view">
           <button type="button" data-view="total" aria-pressed="true">Total</button>
           <button type="button" data-view="weekly" aria-pressed="false">New per week</button>
@@ -168,7 +171,7 @@
     </figure>
     <figure class="card chart-card wide reveal">
       <div class="chart-head">
-        <h3 id="weekly-title">Falcon transactions per week</h3>
+        <h3 id="weekly-title">Post-quantum transactions per week</h3>
         <div class="seg" role="group" aria-label="Transactions chart view">
           <button type="button" data-view="count" aria-pressed="true">Count</button>
           <button type="button" data-view="share" aria-pressed="false">Share</button>
@@ -183,7 +186,7 @@
       <div class="chart-head"><h3>Accounts in use</h3></div>
       <div class="use">
         <div class="use-chart">
-          <p class="chart-sub">Falcon accounts that signed each week</p>
+          <p class="chart-sub">Post-quantum accounts that signed each week</p>
           <div class="legend" id="use-legend"></div>
           <div class="chart" id="use-chart"></div>
         </div>
@@ -250,7 +253,7 @@
       <div class="split" id="sen-dor-split"></div>
     </article>
   </div>
-  <p class="caveat">Falcon protects an account and its stake. The participation keys that vote on blocks are separate, and not post-quantum yet (see <a href="#roadmap">the calendar</a>).</p>
+  <p class="caveat">A post-quantum key protects an account and its stake. The participation keys that vote on blocks are separate, and not post-quantum yet (see <a href="#roadmap">the calendar</a>).</p>
   <div class="toolbar">
     <label class="search"><span class="visually-hidden">Search accounts</span><input type="search" id="senate-search" placeholder="Search address or NFD" autocomplete="off" spellcheck="false"></label>
     <label class="sort"><span>Sort</span><select id="senate-sort">
@@ -413,7 +416,7 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
   <dl class="glossary" id="glossary-status"></dl>
   <h3>How each part is read</h3>
   <ul>
-    <li><strong>Falcon signatures</strong>: a top-level transaction with a <code>pqsig</code> of scheme <code>f1</code> (Falcon-1024), or a LogicSig signed with one. The signer's address comes from the signature: SHA-512/256("PQA" ‖ scheme ‖ salt ‖ public key). Before native accounts, from 25 September 2025, Falcon was used through the Algorand Foundation's LogicSig template.</li>
+    <li><strong>Post-quantum signatures</strong>: a top-level transaction with a <code>pqsig</code> of a Falcon scheme (<code>f1</code> Falcon-1024, <code>f5</code> Falcon-512) or an ML-DSA one (<code>m4</code>, <code>m6</code>, <code>m8</code>, from the January 2027 release), or a LogicSig signed with one. The same field also carries ECDSA (<code>k1</code>, <code>r1</code>) and salted Ed25519 (<code>ed</code>) signatures: they are not post-quantum and are not counted. The signer's address comes from the signature: SHA-512/256("PQA" ‖ scheme ‖ salt ‖ public key). Before native accounts, from 25 September 2025, Falcon was used through the Algorand Foundation's LogicSig template.</li>
     <li><strong>Time windows</strong>: "the last 7 days" are the 7 whole UTC days before today. Weeks start on Monday (UTC).</li>
     <li><strong>The network total</strong>: the ledger's transaction counter at the last block of each UTC day.</li>
     <li><strong>Contracts</strong>: when an app holds a role, SPQR simulates replacing or deleting its program from its creator, from every address it names and from an address nobody holds. Nothing is sent. If an ordinary key could do it, the role counts as that key.</li>

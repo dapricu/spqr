@@ -36,7 +36,7 @@ describe('history', () => {
     recordMetrics(db, '2026-12-16', { large: 0.4, value: null });
     const h = buildHistory(db, Date.parse('2026-12-16T12:00:00Z'), '2026-12-14');
     expect(Object.keys(h)).toEqual(Object.keys(METRICS));
-    expect(h.large).toMatchObject({ label: 'Large holders on Falcon', unit: 'pct', from: '2026-12-16', values: [0.4] });
+    expect(h.large).toMatchObject({ label: 'Large holders on post-quantum keys', unit: 'pct', from: '2026-12-16', values: [0.4] });
     expect(h.value).toMatchObject({ from: null, values: [] });
     expect(h.accounts).toMatchObject({ from: '2026-12-14', values: [0, 0, 0] });
   });

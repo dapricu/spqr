@@ -1,5 +1,6 @@
 /**
  * Account state rules. Pure functions, so the service and the tests share them.
+ * "Falcon key" below means any post-quantum key: Falcon or, from AVM 14, ML-DSA.
  *
  * kinds:
  *   native           the address is a Falcon key's own address, not rekeyed away
@@ -13,6 +14,7 @@
  * of order: an observation older than stateRound only widens first/last rounds.
  */
 import type { PqObservation } from './classify.js';
+import { pqFamily } from './schemes.js';
 
 export type AccountKind = 'native' | 'rekeyed' | 'rekeyed_pending' | 'reverted' | 'logicsig';
 
@@ -37,7 +39,7 @@ export function applyObservation(
   isFalcon: FalconLookup,
   maybeFalcon?: FalconLookup,
 ): AccountState | undefined {
-  if (obs.family !== 'falcon') return prev; // other schemes are not counted (yet)
+  if (!pqFamily(obs.family)) return prev; // only post-quantum keys count (Falcon, ML-DSA); ECDSA and salted Ed25519 do not
   const firstRound = Math.min(prev?.firstRound ?? obs.round, obs.round);
   const lastPqRound = Math.max(prev?.lastPqRound ?? obs.round, obs.round);
   if (prev && obs.round < prev.stateRound) return { ...prev, firstRound, lastPqRound };

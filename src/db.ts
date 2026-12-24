@@ -12,6 +12,9 @@ import {
   applyObservation,
   classifyTxn,
   isOffCurveAddress,
+  isPqScheme,
+  pqFamily,
+  PQ_SCHEMES_SQL,
   DetectionError,
   type AccountKind,
   type AccountState,
@@ -22,8 +25,8 @@ import { log } from './log.js';
 
 export type Stream = 'pqsig' | 'lsig';
 
-/** Authoriser schemes that count as Falcon keys (SQL list). */
-export const FALCON_SCHEMES_SQL = "'f1','f5','lsig-f1'";
+/** Authoriser schemes that count as post-quantum keys (SQL list): Falcon and, from AVM 14, ML-DSA. */
+export { PQ_SCHEMES_SQL };
 export type DB = Database.Database;
 
 const SCHEMA = `
@@ -40,7 +43,16 @@ CREATE TABLE IF NOT EXISTS txn_counts (
   PRIMARY KEY (day, sender, kind)
 ) WITHOUT ROWID;
 
--- Addresses of post-quantum keys seen signing (the "Falcon authorisers").
+-- The same transactions per UTC day and post-quantum family ('falcon', 'ml-dsa'), for the split by type. Added in
+-- the same SQLite transaction as txn_counts; rows from before ML-DSA were all Falcon.
+CREATE TABLE IF NOT EXISTS txn_family_counts (
+  day TEXT NOT NULL,
+  family TEXT NOT NULL CHECK (family IN ('falcon','ml-dsa')),
+  txns INTEGER NOT NULL,
+  PRIMARY KEY (day, family)
+) WITHOUT ROWID;
+
+-- Addresses of post-quantum keys seen signing (the "Falcon authorisers"; ML-DSA ones too since AVM 14).
 CREATE TABLE IF NOT EXISTS authorizers (
   address TEXT PRIMARY KEY,
   scheme TEXT NOT NULL,
@@ -289,6 +301,11 @@ function migrate(db: DB): void {
     })();
     db.exec('VACUUM');
   }
+  // AVM 14 brings ML-DSA: daily counts by family start from the existing ones, which are all Falcon.
+  const hasFamilies = db.prepare('SELECT 1 FROM txn_family_counts LIMIT 1').get();
+  if (!hasFamilies && db.prepare('SELECT 1 FROM txn_counts LIMIT 1').get()) {
+    db.exec("INSERT INTO txn_family_counts(day, family, txns) SELECT day, 'falcon', SUM(txns) FROM txn_counts GROUP BY day");
+  }
 }
 
 export function getMeta(db: DB, key: string): string | undefined {
@@ -352,8 +369,8 @@ export function saveAccount(db: DB, s: AccountState): void {
   ).run({ ...s, firstDay: dayOfRound(db, s.firstRound) });
 }
 
-export function falconLookup(db: DB): (addr: string) => boolean {
-  const stmt = db.prepare(`SELECT 1 FROM authorizers WHERE address = ? AND scheme IN (${FALCON_SCHEMES_SQL})`);
+export function pqKeyLookup(db: DB): (addr: string) => boolean {
+  const stmt = db.prepare(`SELECT 1 FROM authorizers WHERE address = ? AND scheme IN (${PQ_SCHEMES_SQL})`);
   return (addr) => stmt.get(addr) !== undefined;
 }
 
@@ -397,13 +414,16 @@ export interface ClassifiedPage {
   seen: number;
 }
 
-/** Classify one indexer page; inconsistent transactions are logged and skipped. */
+/**
+ * Classify one indexer page; inconsistent transactions are logged and skipped. Only post-quantum signatures are
+ * kept: from AVM 14 the pqsig stream also carries ECDSA, salted Ed25519 and salted LogicSigs, which are not.
+ */
 export function classifyPage(txns: IndexerTxn[]): ClassifiedPage {
   const obs: PqObservation[] = [];
   for (const t of txns) {
     try {
       const o = classifyTxn(t);
-      if (o) obs.push(o);
+      if (o && isPqScheme(o.scheme)) obs.push(o);
     } catch (e) {
       if (!(e instanceof DetectionError)) throw e;
       log.warn('skipping inconsistent transaction', { txid: t.id, error: e.message });
@@ -422,10 +442,13 @@ export function classifyPage(txns: IndexerTxn[]): ClassifiedPage {
  * that records the window as processed (see scanWindow), so it counts once.
  */
 export function applyWindow(db: DB, pages: ClassifiedPage[]): IngestResult {
-  const isFalcon = falconLookup(db);
+  const isFalcon = pqKeyLookup(db);
   for (const p of pages) for (const [r, ts] of p.times) recordRoundTime(db, r, ts);
   const addCount = db.prepare(
     'INSERT INTO txn_counts(day, sender, kind, txns) VALUES (?, ?, ?, 1) ON CONFLICT(day, sender, kind) DO UPDATE SET txns = txns + 1',
+  );
+  const addFamily = db.prepare(
+    'INSERT INTO txn_family_counts(day, family, txns) VALUES (?, ?, 1) ON CONFLICT(day, family) DO UPDATE SET txns = txns + 1',
   );
   const insAuth = db.prepare(
     'INSERT INTO authorizers(address, scheme, first_round) VALUES (?, ?, ?) ON CONFLICT(address) DO UPDATE SET first_round = MIN(first_round, excluded.first_round)',
@@ -434,8 +457,12 @@ export function applyWindow(db: DB, pages: ClassifiedPage[]): IngestResult {
   for (const p of pages) {
     res.seen += p.seen;
     for (const obs of p.obs) {
+      // Hand-off files made by an older PC copy may still carry a classical salted signature.
+      const family = pqFamily(obs.family);
+      if (!family || !isPqScheme(obs.scheme)) continue;
       const day = obs.time ? utcDay(obs.time * 1000) : (dayOfRound(db, obs.round) ?? 'unknown');
       addCount.run(day, obs.sender, obs.kind);
+      addFamily.run(day, family);
       res.newTxns++;
       insAuth.run(obs.authorizer, obs.scheme, obs.round);
       const prev = getAccount(db, obs.sender);

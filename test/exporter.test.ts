@@ -165,3 +165,19 @@ describe('new exports', () => {
     expect(png.readUInt32BE(20)).toBe(630);
   }, 20_000);
 });
+
+describe('the share page', () => {
+  it('carries the day\'s card for link previews and keeps 30 days', async () => {
+    const { writeSharePage } = await import('../src/export/exporter.js');
+    const { readdirSync } = await import('node:fs');
+    const out = mkdtempSync(join(tmpdir(), 'aqr-share-'));
+    writeSharePage(out, 'https://spqr.lumirogue.com', '2026-11-01', new Uint8Array([1]), 0.5, new Date('2026-11-01T08:00:00Z'));
+    writeSharePage(out, 'https://spqr.lumirogue.com', '2026-12-23', new Uint8Array([1, 2]), 0.6187, new Date('2026-12-23T08:00:00Z'));
+    const html = readFileSync(join(out, 'share', '2026-12-23.html'), 'utf8');
+    expect(html).toContain('<meta property="og:image" content="https://spqr.lumirogue.com/data/share/2026-12-23.png">');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+    expect(html).toContain('SPQR, 23 Dec 2026: 0.62% of all ALGO on post-quantum keys');
+    expect(html).toContain('url=https://spqr.lumirogue.com/');
+    expect(readdirSync(join(out, 'share')).sort()).toEqual(['2026-12-23.html', '2026-12-23.png']); // 1 Nov is over 30 days old
+  });
+});

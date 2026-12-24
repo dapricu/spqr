@@ -133,10 +133,20 @@ interface Txn {
   signature?: Sig;
 }
 
-/** What kind of key produced a signature. */
+/** Salted-key schemes (a pqsig's `scheme`): post-quantum ones, and the classical ones AVM 14 adds to the same field. */
+const PQ_SCHEME: Record<string, string> = { f1: 'Falcon-1024', f5: 'Falcon-512', m4: 'ML-DSA-44', m6: 'ML-DSA-65', m8: 'ML-DSA-87' };
+const CLASSICAL_SCHEME: Record<string, string> = { k1: 'an ECDSA secp256k1 key', r1: 'an ECDSA secp256r1 key', ed: 'a salted Ed25519 key' };
+
+/** What kind of key produced a signature. The status 'falcon' means any post-quantum key, Falcon or ML-DSA. */
 function signedWith(s: Sig | undefined): { status: Status; what: string } | null {
   if (!s) return null;
-  if (s.pqsig) return s.pqsig.scheme === 'f1' ? { status: 'falcon', what: 'a Falcon-1024 key' } : { status: 'unknown', what: `a post-quantum key of scheme ${s.pqsig.scheme ?? '?'}` };
+  if (s.pqsig) {
+    const sch = s.pqsig.scheme ?? '?';
+    if (PQ_SCHEME[sch]) return { status: 'falcon', what: `a post-quantum ${PQ_SCHEME[sch]} key` };
+    if (CLASSICAL_SCHEME[sch]) return { status: 'ed25519', what: `${CLASSICAL_SCHEME[sch]}, which is not post-quantum` };
+    if (sch === 'ls') return { status: 'contract', what: 'a salted LogicSig program' };
+    return { status: 'unknown', what: `a key of scheme ${sch}` };
+  }
   if (s.multisig) return { status: 'ed25519', what: 'an Ed25519 multisig' };
   if (s.logicsig) {
     const ls = s.logicsig;
@@ -164,14 +174,14 @@ async function checkKey(address: string): Promise<KeyCheck> {
   const via = rekeyed ? `rekeyed to ${controller}, which signs with ` : 'signs with ';
   const k = signedWith(seen?.signature);
   if (k) return { address, status: k.status, detail: `${via}${k.what} (seen in round ${fmtInt(seen!['confirmed-round'])})`, algo };
-  // No signature to read, but a Falcon address is built off the Ed25519 curve: a key ON the curve is never Falcon.
+  // No signature to read, but a post-quantum address is built off the Ed25519 curve: a key ON the curve never is one.
   // Only for the key an account is rekeyed to (an account that never signed for itself may be an application).
   const ctl = rekeyed ? decodeAddress(controller) : null;
   if (ctl && isEd25519Point(ctl)) {
     return {
       address,
       status: 'ed25519',
-      detail: `rekeyed to ${controller}, an address on the Ed25519 curve, so not a Falcon key`,
+      detail: `rekeyed to ${controller}, an address on the Ed25519 curve, so not a post-quantum key`,
       algo,
     };
   }
@@ -185,9 +195,10 @@ async function checkKey(address: string): Promise<KeyCheck> {
 
 // ---------------------------------------------------------------- verdicts
 
-const LABEL: Record<Status, string> = { falcon: 'Falcon', ed25519: 'Ed25519', contract: 'Contract', pointer: 'Pointer', empty: 'Empty', unknown: 'Unknown' };
+const LABEL: Record<Status, string> = { falcon: 'Post-quantum', ed25519: 'Ed25519', contract: 'Contract', pointer: 'Pointer', empty: 'Empty', unknown: 'Unknown' };
 const ico = (id: string) => `<svg class="ico" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
-const tag = (s: Status) => `<span class="tag role-${s}">${ico(`r-${s}`)}${LABEL[s]}</span>`;
+/** An ordinary key that signs with ECDSA (AVM 14) is labelled as such, not as Ed25519. */
+const tag = (s: Status, detail = '') => `<span class="tag role-${s}">${ico(`r-${s}`)}${s === 'ed25519' && /\bECDSA\b/.test(detail) ? 'ECDSA' : LABEL[s]}</span>`;
 let names: Record<string, string> = {};
 const acctLink = (a: string) =>
   `<a href="https://allo.info/account/${esc(a)}" class="mono">${esc(a.slice(0, 6))}…${esc(a.slice(-4))}</a>${names[a] ? ` <a href="https://app.nf.domains/name/${esc(names[a]!)}" class="nfd">${esc(names[a]!)}</a>` : ''}`;
@@ -224,10 +235,10 @@ async function inspectAddress(a: string, nfd?: { name: string; owner: string | n
   names = { ...found, ...(nfd ? { [a]: nfd.name } : {}) };
   const o = overall(owner ? [k.status, owner.status] : [k.status]);
   return `<div class="scan-head">${pill(o)}<h3>${nfd ? `${esc(nfd.name)} <span class="muted small">points to</span> ` : 'Account '}${acctLink(a)}</h3></div>
-    <ul class="role-list"><li><span class="role-name">controlled by</span> ${tag(k.status)}<span class="why">${esc(k.detail)}</span></li>
-    ${owner ? `<li><span class="role-name">name owner</span> ${tag(owner.status)} ${acctLink(owner.address)}<span class="why">whoever owns the name can point it elsewhere: ${esc(owner.detail)}</span></li>` : ''}
+    <ul class="role-list"><li><span class="role-name">controlled by</span> ${tag(k.status, k.detail)}<span class="why">${esc(k.detail)}</span></li>
+    ${owner ? `<li><span class="role-name">name owner</span> ${tag(owner.status, owner.detail)} ${acctLink(owner.address)}<span class="why">whoever owns the name can point it elsewhere: ${esc(owner.detail)}</span></li>` : ''}
     ${k.algo !== null ? `<li><span class="role-name">balance</span> ${fmtCompact(k.algo)} ALGO</li>` : ''}</ul>
-    ${k.status === 'falcon' ? '<p class="scan-ok">Ready: this account is signed for by a Falcon key.</p>' : k.status === 'ed25519' ? rekeyHelp(a) : ''}`;
+    ${k.status === 'falcon' ? '<p class="scan-ok">Ready: this account is signed for by a post-quantum key.</p>' : k.status === 'ed25519' ? rekeyHelp(a) : ''}`;
 }
 
 async function inspectAsset(id: number, tracked: TrackedAsset[]): Promise<string | null> {
@@ -252,10 +263,10 @@ async function inspectAsset(id: number, tracked: TrackedAsset[]): Promise<string
   const name = esc(p.name || p['unit-name'] || `ASA ${id}`);
   const o = overall(rows.map((r) => r.status));
   return `<div class="scan-head">${pill(o)}<h3>${name} <span class="muted small">ASA ${id}</span></h3></div>
-    <ul class="role-list">${rows.map((r) => `<li><span class="role-name">${r.role}</span> ${tag(r.status)} ${r.addr ? acctLink(r.addr) : ''}<span class="why">${esc(r.detail)}</span></li>`).join('')}</ul>
+    <ul class="role-list">${rows.map((r) => `<li><span class="role-name">${r.role}</span> ${tag(r.status, r.detail)} ${r.addr ? acctLink(r.addr) : ''}<span class="why">${esc(r.detail)}</span></li>`).join('')}</ul>
     ${spqr ? `<p class="scan-note">SPQR tracks this token: its daily check, which also reviews contracts, says <strong>${esc(spqr.status.replace('_', ' '))}</strong>. <a href="#treasury">See it in the Treasury</a> · <a href="https://app.pact.fi/analytics/tokens/${id}">on Pact</a></p>` : ''}
     ${rows.some((r) => r.status === 'contract' || r.status === 'unknown') ? '<p class="small muted">A contract is as safe as whoever can change it. This quick look cannot tell; SPQR checks that for the tokens it tracks.</p>' : ''}
-    ${o.word !== 'READY' ? `<div class="scan-next"><h4>How to make it Ready</h4><p>Rekey every role account to a Falcon key, or clear the roles you do not need. <a href="#ready">Step by step</a>.</p></div>` : '<p class="scan-ok">Ready: no ordinary key can change this asset.</p>'}`;
+    ${o.word !== 'READY' ? `<div class="scan-next"><h4>How to make it Ready</h4><p>Rekey every role account to a post-quantum key (Falcon today), or clear the roles you do not need. <a href="#ready">Step by step</a>.</p></div>` : '<p class="scan-ok">Ready: no ordinary key can change this asset.</p>'}`;
 }
 
 async function inspectApp(id: number, tracked: TrackedAsset[]): Promise<string | null> {
@@ -276,8 +287,8 @@ async function inspectApp(id: number, tracked: TrackedAsset[]): Promise<string |
   return `<div class="scan-head"><span class="pill pill-contract">${ico('s-check_contract')}APPLICATION</span><h3>App ${id}</h3></div>
     <ul class="role-list">
       <li><span class="role-name">its account</span> ${acctLink(own)}<span class="why">the address that holds the app's assets and signs its inner transactions</span></li>
-      <li><span class="role-name">creator</span> ${tag(creator.status)} ${acctLink(app.params.creator)}<span class="why">${esc(creator.detail)}</span></li>
-      ${known.map((k) => `<li><span class="role-name">named key</span> ${tag(k.status)} ${acctLink(k.address)}<span class="why">kept in the app's state (often an admin): ${esc(k.detail)}</span></li>`).join('')}
+      <li><span class="role-name">creator</span> ${tag(creator.status, creator.detail)} ${acctLink(app.params.creator)}<span class="why">${esc(creator.detail)}</span></li>
+      ${known.map((k) => `<li><span class="role-name">named key</span> ${tag(k.status, k.detail)} ${acctLink(k.address)}<span class="why">kept in the app's state (often an admin): ${esc(k.detail)}</span></li>`).join('')}
     </ul>
     ${verdict ? `<p class="scan-note">SPQR checks this contract every day, because it holds a token's role: <strong>${esc(vStatus === 'locked' ? 'Locked' : vStatus === 'open' ? 'Anyone can change it' : LABEL[vStatus as Status] ?? String(vStatus))}</strong>. ${esc(vText)}</p>` : '<p class="small muted">Who can replace or delete an app\'s program decides how safe it is. SPQR simulates that every day for the contracts that hold token roles; this quick look shows the keys the app itself names.</p>'}`;
 }
