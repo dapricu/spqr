@@ -18,7 +18,7 @@ import { fonts } from './og.js';
 export type BadgeKind = 'token' | 'collection';
 
 export const BADGE_LABEL: Record<AssetStatus, { text: string; alt: string; bg: string }> = {
-  ready: { text: 'QUANTUM READY', alt: 'quantum ready', bg: '#24502C' },
+  ready: { text: 'QUANTUM-READY', alt: 'quantum-ready', bg: '#24502C' },
   partial: { text: 'PARTLY READY', alt: 'partly ready', bg: '#6B4A0B' },
   exposed: { text: 'NOT READY', alt: 'not ready', bg: '#7A1616' },
   check_contract: { text: 'UNDER REVIEW', alt: 'under review', bg: '#2B3B5E' },

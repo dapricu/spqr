@@ -58,6 +58,15 @@ describe('AVM 14 signature schemes', () => {
     expect((db.prepare('SELECT COUNT(*) AS n FROM accounts').get() as { n: number }).n).toBe(5);
   });
 
+  it('each account keeps one transaction that proves it, for post_quantum_accounts.csv', () => {
+    const db = openDb(':memory:');
+    const first = signedBy('f1', 1);
+    const later = { ...first, id: 'TXLATER', 'confirmed-round': first['confirmed-round'] + 5 };
+    ingestPage(db, [first]);
+    ingestPage(db, [later]);
+    expect(db.prepare('SELECT evidence_txid AS t, evidence_round AS r FROM accounts').get()).toEqual({ t: first.id, r: first['confirmed-round'] });
+  });
+
   it('an account rekeyed to an ML-DSA key counts as ML-DSA', () => {
     const db = openDb(':memory:');
     const key = signedBy('m6', 1);

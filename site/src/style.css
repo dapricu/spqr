@@ -633,4 +633,10 @@ dialog[open] { animation: rise .26s cubic-bezier(.2, .8, .2, 1); }
 /* Split of a figure by type of post-quantum key (Falcon, ML-DSA). */
 .tile-split { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .tile-split:empty { display: none; }
+/* Two figures of the same weight in one tile (the network share over 30 and 7 days). */
+.tile-value .pair { display: flex; gap: 16px; align-items: flex-start; font-size: 34px; }
+/* A narrower sparkline, so it stays clear of the second figure. */
+.tile[data-metric="network"] .spark { width: 22%; }
+.tile-value .pair > span { display: flex; flex-direction: column; }
+.tile-value .pair small { font-family: inherit; font-size: 12.5px; font-weight: 400; letter-spacing: .02em; color: var(--ink-2); margin-top: 2px; }
 .tile-split b { font-family: Cinzel, serif; font-weight: 600; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--head); margin-right: 5px; }

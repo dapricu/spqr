@@ -7,8 +7,8 @@ import { badgeSvg, badgeWidth, writeBadges } from '../src/export/badges.js';
 describe('badges', () => {
   it('say the current status, with a title for screen readers and a fixed text width', () => {
     const ready = badgeSvg('ready');
-    expect(ready).toContain('<title>SPQR: quantum ready</title>');
-    expect(ready).toContain('>QUANTUM READY</text>');
+    expect(ready).toContain('<title>SPQR: quantum-ready</title>');
+    expect(ready).toContain('>QUANTUM-READY</text>');
     expect(ready).toContain('textLength=');
     expect(badgeSvg('exposed')).toContain('>NOT READY</text>');
     expect(badgeWidth('exposed')).toBeLessThan(badgeWidth('ready'));

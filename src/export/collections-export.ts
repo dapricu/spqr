@@ -77,6 +77,7 @@ export function collectionsExport(db: DB, conf: CollectionsConfig) {
       tracked: collections.length,
       ready: collections.filter((c) => c.status === 'ready').length,
       exposed: collections.filter((c) => c.status === 'exposed' || c.status === 'partial').length,
+      check_contract: collections.filter((c) => c.status === 'check_contract').length,
     },
   };
 }

@@ -210,6 +210,16 @@ core history backfill completes.
 CSV for reuse, linked from the site: `accounts_daily.csv`, `weekly_txns.csv`,
 `spqr_index.csv`, `assets.csv`. Plus `og.png`, the link-preview card.
 
+`post_quantum_accounts.csv` lists every account SPQR counts, one row each, so its
+length is the total: address, kind, type (falcon, ml-dsa or multisig), the key that
+controls it and its scheme, first and last round it signed, balance, and one
+transaction it signed (`evidence_txid`). To check a row without trusting SPQR, fetch
+that transaction from any indexer (`GET /v2/transactions/{id}`) and derive the
+address from its `pqsig`: SHA-512/256("PQA" || scheme || salt || public key) must be
+the key address (for the Falcon LogicSig template accounts of 2025, SHA-512/256("Program" ||
+program)). An account rekeyed to a key that has not signed for it yet has no
+transaction; its `auth-addr` (`GET /v2/accounts/{address}`) is the key.
+
 The SPQR index history starts on the day the service first runs: past balances
 are not available from the free API, so it grows one point a day.
 

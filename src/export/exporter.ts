@@ -22,7 +22,7 @@ import { loadNfdNames } from '../sources/nfd.js';
 import { familySql, PQ_FAMILIES, type PqFamily } from '../detect/index.js';
 
 export const DATA_FILES = ['summary.json', 'timeseries.json', 'history.json', 'weekly_txns.json', 'assets.json', 'collections.json', 'collections_list.json', 'new_accounts.json', 'holders.json', 'wallets.json', 'roadmap.json'] as const;
-export const CSV_FILES = ['accounts_daily.csv', 'history.csv', 'weekly_txns.csv', 'network_daily.csv', 'spqr_index.csv', 'assets.csv', 'collections.csv'] as const;
+export const CSV_FILES = ['post_quantum_accounts.csv', 'accounts_daily.csv', 'history.csv', 'weekly_txns.csv', 'network_daily.csv', 'spqr_index.csv', 'assets.csv', 'collections.csv'] as const;
 
 interface Envelope {
   generated_at: string;
@@ -431,6 +431,19 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
   });
   const history = buildHistory(db, now, timeseries.days[0]?.day ?? today);
   writeJson(cfg.outDir, 'history.json', { ...env, series: history }, true);
+  // Every account counted, one row each, with the key that controls it and one transaction it signed: the list a
+  // reader needs to check the total without trusting SPQR's scan (lesson from PXKE's review, 26 Dec 2026).
+  const pqRows = db
+    .prepare(
+      `SELECT a.address, a.kind, ${familySql('au.scheme')} AS type, a.auth_pq_addr AS key, au.scheme, a.first_round, a.first_day, a.last_pq_round,
+              a.microalgos, a.evidence_txid, a.evidence_round
+       FROM accounts a LEFT JOIN authorizers au ON au.address = a.auth_pq_addr
+       WHERE a.kind IN ('native','rekeyed','rekeyed_pending','logicsig') ORDER BY a.first_round, a.address`,
+    )
+    .all() as { address: string; kind: string; type: string; key: string | null; scheme: string | null; first_round: number; first_day: string | null; last_pq_round: number | null; microalgos: number | null; evidence_txid: string | null; evidence_round: number | null }[];
+  writeCsv(cfg.outDir, 'post_quantum_accounts.csv', ['address', 'kind', 'type', 'key_address', 'key_scheme', 'first_round', 'first_day', 'last_signed_round', 'algo', 'evidence_txid', 'evidence_round'],
+    pqRows.map((r) => [r.address, r.kind === 'rekeyed_pending' ? 'rekeyed_not_signed_yet' : r.kind, r.type, r.key ?? '', r.scheme ?? '', r.first_round, r.first_day ?? '', r.last_pq_round ?? '',
+      r.microalgos === null ? '' : r.microalgos / 1e6, r.evidence_txid && r.evidence_txid !== '-' ? r.evidence_txid : '', r.evidence_txid && r.evidence_txid !== '-' ? (r.evidence_round ?? '') : '']));
   writeCsv(cfg.outDir, 'history.csv', ['day', 'metric', 'value', 'unit'],
     (Object.keys(history) as (keyof typeof history)[]).flatMap((k) => points(history[k]).map(([d, v]) => [d, k, v, METRICS[k].unit])));
   // Verified NFD names of the addresses shown (address → name); the site puts them in place of the addresses.

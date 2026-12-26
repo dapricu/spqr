@@ -97,6 +97,18 @@
       "status": "contract",
       "detail": "a LogicSig that only releases Jim together with application 551903720 (lock and unlock) and the account QJO5F5YSWWSM7AYKFVNSDQWXKKSQQVA36NRR6WV22ZI3HAZUGP2X5K4AMM; not settled yet",
       "reviewed": "2026-12-12"
+    },
+    {
+      "hash": "9f961b43cba8b2e739dfcbc11eebc0ab67f37c46c7d07cffab99355d84dab336",
+      "status": "ed25519",
+      "detail": "a Réti staking pool (validator registry, application 2714516089): no one can replace or delete it, and it pays each staker's ALGO back only to that staker, who takes it out with their own key; the validator's keys can only bring the pool online or offline and receive the commission on rewards. So the pooled ALGO is as safe as its stakers' keys: in the 24 pools with 1M ALGO or more, 75 of 1,550 stakers, with 0.5% of the stake, were on post-quantum keys (26 Dec 2026)",
+      "reviewed": "2026-12-26"
+    },
+    {
+      "hash": "9bb28ed7dd1300e96b3f712097a4983298fa9cd6693bdce7e09ac5ee8b3e10d2",
+      "status": "ed25519",
+      "detail": "a Tinyman v2 pool: no one can replace or delete its program; its reserves leave only through swaps at the pool's price and to liquidity providers who return pool tokens with their own keys, and its fee keys can only set the fee (0.01% to 1%) and collect protocol fees. So the reserves are as safe as the liquidity providers' keys: in the USDC/ALGO pool, the largest, 24 of 1,438 holders of its pool tokens, with 8.4% of them, were on post-quantum keys (26 Dec 2026)",
+      "reviewed": "2026-12-26"
     }
   ]
 }

@@ -42,9 +42,9 @@ export const METRICS = {
   consensus: { label: 'Stake on post-quantum keys', unit: 'pct', def: 'Share of the ALGO online in consensus that post-quantum accounts hold.' },
   dormant: { label: 'Dormant ALGO', unit: 'pct', def: 'Share of all ALGO in accounts of 1M ALGO or more, on an ordinary key, that have not signed anything for a year or more, or ever. Only their owners can move them to a post-quantum key.' },
   large: { label: 'Large holders on post-quantum keys', unit: 'pct', def: 'Share of the ALGO in accounts of 1M ALGO or more that post-quantum accounts hold.' },
-  tokens: { label: 'Tokens ready', unit: 'count', def: 'Tracked tokens with no admin role on an ordinary key.' },
-  collections: { label: 'Collections ready', unit: 'count', def: 'Tracked NFT collections with no creator wallet or role on an ordinary key.' },
-  value: { label: 'Value of ready tokens', unit: 'usd', def: 'Market cap of the ready tokens, counted only where the price is credible.' },
+  tokens: { label: 'Tokens quantum-ready', unit: 'count', def: 'Tracked tokens with no admin role on an ordinary key.' },
+  collections: { label: 'Collections quantum-ready', unit: 'count', def: 'Tracked NFT collections with no creator wallet or role on an ordinary key.' },
+  value: { label: 'Value of quantum-ready tokens', unit: 'usd', def: 'Market cap of the quantum-ready tokens, counted only where the price is credible.' },
 } as const satisfies Record<string, MetricDef>;
 
 export type MetricKey = keyof typeof METRICS;

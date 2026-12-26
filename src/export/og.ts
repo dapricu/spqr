@@ -53,8 +53,8 @@ export function ogSvg(f: OgFigures): string {
   const stats = [
     { v: int(f.falconAccounts), l: 'Post-quantum accounts' },
     { v: compact(f.pqTxns), l: 'Post-quantum transactions' },
-    { v: f.assetsTracked ? `${f.assetsReady} / ${f.assetsTracked}` : '–', l: 'Pact tokens ready' },
-    ...(f.collectionsTracked ? [{ v: `${f.collectionsReady ?? 0} / ${f.collectionsTracked}`, l: 'NFT collections ready' }] : []),
+    { v: f.assetsTracked ? `${f.assetsReady} / ${f.assetsTracked}` : '–', l: 'Tokens quantum-ready' },
+    ...(f.collectionsTracked ? [{ v: `${f.collectionsReady ?? 0} / ${f.collectionsTracked}`, l: 'Collections quantum-ready' }] : []),
   ];
   const colW = 1040 / stats.length;
   const barW = 1040;

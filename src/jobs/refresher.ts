@@ -9,6 +9,7 @@
  *   - the largest ALGO accounts and those online in consensus (daily, see holders.ts), and how long the large
  *     ones on an ordinary key have gone without signing (weekly each, see activity.ts)
  *   - NFD names of the addresses the site shows (weekly, see sources/nfd.ts)
+ *   - one post-quantum transaction per counted account, the proof in post_quantum_accounts.csv (see evidence.ts)
  */
 import { PQ_SCHEMES_SQL, pqKeyLookup, getAccount, getMeta, saveAccount, setMeta, type DB } from '../db.js';
 import { applyAuth, isOffCurveAddress, pendingAccount, type AccountState } from '../detect/index.js';
@@ -22,6 +23,7 @@ import { refreshNetworkDays } from './network.js';
 import { refreshActivity } from './activity.js';
 import { refreshMarket } from '../sources/haystack.js';
 import { refreshNfdNames } from '../sources/nfd.js';
+import { fillEvidence } from './evidence.js';
 
 const DAY = 86_400_000;
 const TICK = 5 * 60_000;
@@ -45,6 +47,7 @@ export async function runRefresher(ctx: JobContext): Promise<void> {
     try {
       await discoverRekeyed(ctx, 50);
       await refreshBalances(ctx, 300);
+      await fillEvidence(ctx, 100);
       await refreshNetworkDays(ctx);
       await refreshHolders(ctx);
       await refreshActivity(ctx);

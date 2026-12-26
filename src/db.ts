@@ -282,6 +282,11 @@ function migrate(db: DB): void {
     })();
   }
   if (!cols('assets').includes('source')) db.exec('ALTER TABLE assets ADD COLUMN source TEXT');
+  // One post-quantum transaction per account, the proof in post_quantum_accounts.csv (src/jobs/evidence.ts).
+  if (!cols('accounts').includes('evidence_txid')) {
+    db.exec('ALTER TABLE accounts ADD COLUMN evidence_txid TEXT');
+    db.exec('ALTER TABLE accounts ADD COLUMN evidence_round INTEGER');
+  }
   if (!cols('nfd_names').includes('misses')) db.exec('ALTER TABLE nfd_names ADD COLUMN misses INTEGER NOT NULL DEFAULT 0');
   const roleSql = (db.prepare("SELECT sql FROM sqlite_master WHERE name = 'role_status'").get() as { sql: string }).sql;
   if (!roleSql.includes("'locked'")) {
@@ -464,6 +469,8 @@ export function applyWindow(db: DB, pages: ClassifiedPage[]): IngestResult {
   const insAuth = db.prepare(
     'INSERT INTO authorizers(address, scheme, first_round) VALUES (?, ?, ?) ON CONFLICT(address) DO UPDATE SET first_round = MIN(first_round, excluded.first_round)',
   );
+  // The first transaction seen for an account is its proof in post_quantum_accounts.csv.
+  const setEvidence = db.prepare("UPDATE accounts SET evidence_txid = ?, evidence_round = ? WHERE address = ? AND (evidence_txid IS NULL OR evidence_txid = '-')");
   const res: IngestResult = { seen: 0, newTxns: 0, newAccounts: 0 };
   for (const p of pages) {
     res.seen += p.seen;
@@ -485,6 +492,7 @@ export function applyWindow(db: DB, pages: ClassifiedPage[]): IngestResult {
       if (next) {
         if (!prev) res.newAccounts++;
         saveAccount(db, next);
+        setEvidence.run(obs.txid, obs.round, obs.sender);
       }
     }
   }

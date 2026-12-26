@@ -17,7 +17,7 @@
 <meta property="og:image" content="__SITE_URL__data/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="SPQR: share of ALGO on post-quantum keys, post-quantum accounts, post-quantum transactions and ready tokens.">
+<meta property="og:image:alt" content="SPQR: share of ALGO on post-quantum keys, post-quantum accounts, post-quantum transactions and quantum-ready tokens.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="./brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="./brand/favicon-64.png">
@@ -51,7 +51,7 @@
       <a href="#senate">Senate</a>
       <a href="#treasury">Treasury</a>
       <a href="#gallery">Gallery</a>
-      <a href="#ready">Get ready</a>
+      <a href="#ready">Get quantum-ready</a>
       <a href="#censor">Censor</a>
     </nav>
     <a class="discord-btn" href="https://discord.gg/RtFC6V35FX" target="_blank" rel="noopener noreferrer" aria-label="Join Lumi's Discord (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span>Discord</span></a>
@@ -134,14 +134,14 @@
       <span class="tile-note" id="t-net-note"></span>
     </article>
     <article class="tile reveal" data-metric="tokens">
-      <span class="tile-label">Tokens ready</span>
+      <span class="tile-label">Tokens quantum-ready</span>
       <span class="tile-value skel" id="t-assets">00 / 000</span>
       <span class="tile-sub">no admin role on an ordinary key</span>
       <span class="tile-delta" id="t-assets-delta"></span>
       <span class="tile-note" id="t-assets-note"></span>
     </article>
     <article class="tile reveal" data-metric="collections">
-      <span class="tile-label">Collections ready</span>
+      <span class="tile-label">Collections quantum-ready</span>
       <span class="tile-value skel" id="t-nfts">0 / 0,000</span>
       <span class="tile-sub">no creator wallet or role on an ordinary key</span>
       <span class="tile-delta" id="t-nfts-delta"></span>
@@ -275,7 +275,7 @@
   <header class="sec-head">
     <p class="kicker">Treasury</p>
     <h2 id="treasury-h">Who holds the keys of Algorand's tokens</h2>
-    <p class="sec-lede"><span id="assets-count">Pact's verified tokens</span>, and who controls their four admin roles: manager, clawback, freeze and reserve. <a href="#ready">How to get Ready</a></p>
+    <p class="sec-lede"><span id="assets-count">Pact's verified tokens</span>, and who controls their four admin roles: manager, clawback, freeze and reserve. <a href="#ready">How to get Quantum-Ready</a></p>
   </header>
   <div class="toolbar">
     <label class="search"><span class="visually-hidden">Search tokens</span><input type="search" id="assets-search" placeholder="Search name, unit, ASA ID or NFD" autocomplete="off" spellcheck="false"></label>
@@ -321,10 +321,10 @@
 
 <section id="ready" class="card ready" aria-labelledby="ready-h">
   <header class="sec-head">
-    <p class="kicker">Get ready</p>
-    <h2 id="ready-h">How a project gets to Ready</h2>
+    <p class="kicker">Get quantum-ready</p>
+    <h2 id="ready-h">How a project gets Quantum-Ready</h2>
   </header>
-  <p><strong>Ready</strong> means no admin role is on an ordinary key. Two ways to get there, which can be combined:</p>
+  <p><strong>Quantum-Ready</strong> means no admin role is on an ordinary key. Two ways to get there, which can be combined:</p>
   <div class="ready-grid">
     <div>
       <h3>1. Rekey each role account to a Falcon key</h3>
@@ -359,7 +359,7 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
     </div>
   </div>
   <p class="small muted"><strong>Multisig:</strong> today's multisigs hold Ed25519 keys only, so rekeying one to a single post-quantum key gives up shared control. The new multisig expected in early 2027 can mix Falcon, ML-DSA and classical keys: SPQR will count one as post-quantum only if its classical members cannot sign on their own. <strong>Contracts:</strong> a role held by a contract is as safe as whoever can update or delete it; a contract nobody can change counts as <em>Locked</em>.</p>
-  <p><strong>Once Ready,</strong> press <em>Badge</em> beside your project in the tables for a live badge to put on your site.</p>
+  <p><strong>Once Quantum-Ready,</strong> press <em>Badge</em> beside your project in the tables for a live badge to put on your site.</p>
 </section>
 
 <section class="two-col" id="armoury">
@@ -423,9 +423,10 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
     <li><strong>Contracts</strong>: when an app holds a role, SPQR simulates replacing or deleting its program from its creator, from every address it names and from an address nobody holds. Nothing is sent. If an ordinary key could do it, the role counts as that key.</li>
     <li><strong>Tokens</strong>: Pact's verified tokens, read daily. Market data from <a href="https://hay.app" rel="noopener">Haystack</a>; a market cap counts only when the price is not thin and it is at most 500 times the token's liquidity.</li>
     <li><strong>Collections</strong>: the 1,000 most traded on <a href="https://www.statto.xyz" target="_blank" rel="noopener noreferrer">Statto</a>, plus Lumi Rogue Ankhs. Each week SPQR checks every creator wallet and one NFT minted by each.</li>
+    <li><strong>Check it yourself</strong>: <a href="./data/post_quantum_accounts.csv" download>every post-quantum account SPQR counts</a>, one row each, so the file's length is the total. Each row names the key that controls the account and one transaction it signed: open it in any explorer, or ask a public indexer (<code>GET /v2/transactions/{id}</code>) and check that its signature derives the key's address: a <code>pqsig</code>, by SHA-512/256("PQA" &#8214; scheme &#8214; salt &#8214; public key), or, for accounts on the Falcon LogicSig template, the program, by SHA-512/256("Program" &#8214; program). An account rekeyed to a key that has not signed for it yet has no transaction: its <code>auth-addr</code> (<code>GET /v2/accounts/{address}</code>) is the key.</li>
     <li><strong>Names</strong>: an <a href="https://nf.domains" target="_blank" rel="noopener noreferrer">NFD</a> name is shown only if the address itself verified it.</li>
   </ul>
-  <p><strong>Data</strong> (hourly, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer license">CC BY 4.0</a>, credit "SPQR, data via Nodely"): <a href="./data/history.csv" download>every figure per day</a>, <a href="./data/accounts_daily.csv" download>accounts and transactions</a>, <a href="./data/weekly_txns.csv" download>weeks</a>, <a href="./data/network_daily.csv" download>share of the network</a>, <a href="./data/largest_accounts.csv" download>largest accounts</a>, <a href="./data/assets.csv" download>token roles</a>, <a href="./data/collections.csv" download>collections</a>. JSON: <a href="./data/summary.json">summary</a>, <a href="./data/history.json">history</a>, <a href="./data/holders.json">accounts</a>, <a href="./data/assets.json">tokens</a>, <a href="./data/collections.json">collections</a>.</p>
+  <p><strong>Data</strong> (hourly, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer license">CC BY 4.0</a>, credit "SPQR, data via Nodely"): <a href="./data/post_quantum_accounts.csv" download>every post-quantum account</a>, <a href="./data/history.csv" download>every figure per day</a>, <a href="./data/accounts_daily.csv" download>accounts and transactions</a>, <a href="./data/weekly_txns.csv" download>weeks</a>, <a href="./data/network_daily.csv" download>share of the network</a>, <a href="./data/largest_accounts.csv" download>largest accounts</a>, <a href="./data/assets.csv" download>token roles</a>, <a href="./data/collections.csv" download>collections</a>. JSON: <a href="./data/summary.json">summary</a>, <a href="./data/history.json">history</a>, <a href="./data/holders.json">accounts</a>, <a href="./data/assets.json">tokens</a>, <a href="./data/collections.json">collections</a>.</p>
 </section>
 
 <section id="support" aria-labelledby="support-h">
@@ -450,7 +451,7 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
       </picture>
       <div>
         <h3>Get a Lumi Rogue Ankh</h3>
-        <p>The NFT of Lumi Rogue, our game on Algorand. The collection is SPQR Ready.</p>
+        <p>The NFT of Lumi Rogue, our game on Algorand. The collection is Quantum-Ready.</p>
         <p class="support-cta">
           <a class="btn btn-primary" href="https://www.downbad.farm/collection/lumi-rogue-ankhs?tab=shuffle" target="_blank" rel="noopener noreferrer">Get an Ankh</a>
           <a class="btn btn-quiet" href="https://lumirogue.com" target="_blank" rel="noopener noreferrer">See the game</a>
@@ -502,6 +503,7 @@ const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
     <div>
       <h3>Data</h3>
       <ul>
+        <li><a href="./data/post_quantum_accounts.csv" download>Every post-quantum account (CSV)</a></li>
         <li><a href="./data/history.csv" download>Every figure per day (CSV)</a></li>
         <li><a href="./data/assets.csv" download>Token roles (CSV)</a></li>
         <li><a href="./data/collections.csv" download>NFT collections (CSV)</a></li>

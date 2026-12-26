@@ -83,7 +83,7 @@ interface Summary extends Envelope {
   logicsig_backfill: BackfillInfo | null;
   activation: { round: number; day: string };
   assets: { tracked: number; ready: number; exposed: number; check_contract?: number; value_usd?: { tracked: number; ready: number; exposed: number } };
-  collections?: { tracked: number; ready: number; exposed: number };
+  collections?: { tracked: number; ready: number; exposed: number; check_contract?: number };
 }
 
 interface Timeseries extends Envelope {
@@ -310,6 +310,13 @@ function typeSplit(id: string, s: Summary, fmt: (x: TypeSplit) => string): void 
   el.setAttribute('aria-label', shown.map(([k, name]) => `${name}: ${fmt(t[k]!)}`).join(', '));
 }
 
+/** Everything that is not Quantum-Ready, so the counts add up to the total: "374 exposed, 3 contract to check, 9 unknown". */
+function otherStatuses(t: { tracked: number; ready: number; exposed: number; check_contract?: number }): string {
+  const check = t.check_contract ?? 0;
+  const unknown = Math.max(0, t.tracked - t.ready - t.exposed - check);
+  return [`${fmtInt(t.exposed)} exposed`, check && `${fmtInt(check)} contract to check`, unknown && `${fmtInt(unknown)} unknown`].filter(Boolean).join(', ');
+}
+
 /** Sets a figure that was waiting with a placeholder. */
 function val(id: string, text: string): void {
   const el = $(id);
@@ -346,12 +353,18 @@ function renderTiles(s: Summary): void {
 
   const net = t.network_30_days;
   if (net) {
-    val('t-net', fmtPct(net.share_pct));
-    $('t-net-sub').textContent = 'of all transactions, last 30 days';
-    if (t.network_7_days) delta($('t-net-delta'), `${fmtPct(t.network_7_days.share_pct)} in the last 7 days`, 'none');
-    // A bulk sender's busy week moves this a lot: say so.
+    // The 30 and 7 days side by side, with the same weight: activity comes in bursts, so either alone misleads.
+    const el = $('t-net');
+    const w7 = t.network_7_days;
+    el.innerHTML = `<span class="pair"><span>${esc(fmtPct(net.share_pct))}<small>last 30 days</small></span><span>${esc(w7 ? fmtPct(w7.share_pct) : '–')}<small>last 7 days</small></span></span>`;
+    el.classList.remove('skel');
+    $('t-net-sub').textContent = 'of all transactions on Algorand';
+    // A few bulk senders make most of it: the share without the 10 busiest, and how much they sent.
     const nc = t.network_30_days_concentration;
-    $('t-net-note').textContent = nc && nc.senders > 10 ? `The 10 busiest accounts sent ${fmtPct(nc.top10_share_pct)} of the post-quantum ones.` : '';
+    if (nc && nc.senders > 10 && nc.top10_share_pct !== null) {
+      delta($('t-net-delta'), `${fmtPct(net.share_pct * (1 - nc.top10_share_pct / 100))} without the 10 busiest accounts`, 'none');
+      $('t-net-note').textContent = `The 10 busiest accounts sent ${fmtPct(nc.top10_share_pct)} of the post-quantum ones.`;
+    } else $('t-net-note').textContent = '';
   } else {
     val('t-net', '–');
     delta($('t-net-delta'), 'first reading pending', 'none');
@@ -359,9 +372,9 @@ function renderTiles(s: Summary): void {
 
   if (s.assets.tracked > 0) {
     val('t-assets', `${fmtInt(s.assets.ready)} / ${fmtInt(s.assets.tracked)}`);
-    delta($('t-assets-delta'), `${fmtInt(s.assets.exposed)} exposed`, s.assets.exposed > 0 ? 'bad' : 'none');
+    delta($('t-assets-delta'), otherStatuses(s.assets), s.assets.exposed > 0 ? 'bad' : 'none');
     const v = s.assets.value_usd;
-    $('t-assets-note').textContent = v && v.tracked > 0 ? `$${fmtCompact(v.ready)} of $${fmtCompact(v.tracked)} in market cap is in ready tokens.` : '';
+    $('t-assets-note').textContent = v && v.tracked > 0 ? `$${fmtCompact(v.ready)} of $${fmtCompact(v.tracked)} in market cap is in quantum-ready tokens.` : '';
   } else {
     val('t-assets', '–');
     delta($('t-assets-delta'), 'first check pending', 'none');
@@ -369,7 +382,7 @@ function renderTiles(s: Summary): void {
   const nc = s.collections;
   if (nc && nc.tracked > 0) {
     val('t-nfts', `${fmtInt(nc.ready)} / ${fmtInt(nc.tracked)}`);
-    delta($('t-nfts-delta'), `${fmtInt(nc.exposed)} exposed`, nc.exposed > 0 ? 'bad' : 'none');
+    delta($('t-nfts-delta'), otherStatuses(nc), nc.exposed > 0 ? 'bad' : 'none');
   } else {
     val('t-nfts', '–');
     delta($('t-nfts-delta'), 'first check pending', 'none');
@@ -757,13 +770,13 @@ const ROLE_LABEL: Record<RoleStatus | 'mixed', string> = {
 /** A reviewed contract governed by ECDSA keys (a bridge's guardians) is classical but not Ed25519. */
 const roleLabel = (s: RoleStatus | 'mixed', detail?: string | null) => (s === 'ed25519' && detail && /\bECDSA\b/.test(detail) ? 'ECDSA' : ROLE_LABEL[s]);
 const STATUS_LABEL: Record<AssetStatus, [string, string]> = {
-  ready: ['READY', 'pill-ready'],
+  ready: ['QUANTUM-READY', 'pill-ready'],
   partial: ['PARTIAL', 'pill-partial'],
   exposed: ['EXPOSED', 'pill-exposed'],
   check_contract: ['CHECK CONTRACT', 'pill-contract'],
   unknown: ['UNKNOWN', 'pill-unknown'],
 };
-const STATUS_WORD: Record<AssetStatus, string> = { ready: 'Ready', partial: 'Partial', exposed: 'Exposed', check_contract: 'Check contract', unknown: 'Unknown' };
+const STATUS_WORD: Record<AssetStatus, string> = { ready: 'Quantum-Ready', partial: 'Partial', exposed: 'Exposed', check_contract: 'Check contract', unknown: 'Unknown' };
 /** What each status means, for a token, a collection or an account alike. */
 const STATUS_DEF: Record<AssetStatus, string> = {
   ready: 'No key that matters is ordinary: each one is post-quantum (Falcon or ML-DSA), empty, or a contract nobody can change.',
@@ -1087,7 +1100,7 @@ function splitBar(g: HolderGroups, label: string): string {
     .map(([k]) => `<i class="split-${k}" style="flex-grow:${share(k)}"></i>`)
     .join('')}</div>
     <ul class="split-legend">${shown
-      .map(([k, l]) => `<li><i class="split-${k}"></i><span>${l}</span><b>${fmtPct(share(k))}</b><small>${fmtInt(g[k].accounts)} ${g[k].accounts === 1 ? 'account' : 'accounts'}</small></li>`)
+      .map(([k, l]) => `<li><i class="split-${k}"></i><span>${l}</span><b>${fmtPct(share(k))}</b><small>of the ALGO · ${fmtInt(g[k].accounts)} ${g[k].accounts === 1 ? 'account' : 'accounts'}</small></li>`)
       .join('')}</ul>`;
 }
 
@@ -1115,11 +1128,11 @@ function renderSenate(h: Holders): void {
     val('sen-top', fmtPct(top.share_pct));
     $('sen-top-sub').innerHTML = `of all ALGO is in the ${fmtInt(top.n)} largest accounts. <strong>${top.falcon_accounts === 0 ? 'None' : fmtInt(top.falcon_accounts)}</strong> ${top.falcon_accounts === 1 ? 'is' : 'are'} on a post-quantum key.${h.top.length > 1 ? ` The ${fmtInt(h.top[0]!.n)} largest hold ${fmtPct(h.top[0]!.share_pct)}.` : ''}`;
   }
-  $('sen-top-split').innerHTML = `<p class="split-title">Accounts with 1M ALGO or more</p>${splitBar(h.large_groups, 'ALGO of the accounts with 1M or more')}`;
+  $('sen-top-split').innerHTML = `<p class="split-title">Their ALGO, by the key that controls it</p>${splitBar(h.large_groups, 'ALGO of the accounts with 1M or more, by key')}`;
   const c = h.consensus;
   val('sen-con', fmtPct(c.falcon_share_pct));
   $('sen-con-sub').innerHTML = `of the ALGO in consensus is on post-quantum keys: <strong>${fmtInt(c.groups.falcon.accounts)}</strong> of ${fmtInt(c.accounts)} accounts, ${fmtCompact(algos(c.groups.falcon.microalgos))} of ${fmtCompact(algos(c.microalgos))} ALGO.`;
-  $('sen-con-split').innerHTML = `<p class="split-title">All the ALGO in consensus</p>${splitBar(c.groups, 'ALGO in consensus')}`;
+  $('sen-con-split').innerHTML = `<p class="split-title">The ALGO in consensus, by the key that controls it</p>${splitBar(c.groups, 'ALGO in consensus, by key')}`;
   const d = h.dormant;
   if (d && d.checked) {
     $('sen-dor-card').hidden = false;
