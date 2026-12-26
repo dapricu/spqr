@@ -10,6 +10,7 @@
  *     ones on an ordinary key have gone without signing (weekly each, see activity.ts)
  *   - NFD names of the addresses the site shows (weekly, see sources/nfd.ts)
  *   - one post-quantum transaction per counted account, the proof in post_quantum_accounts.csv (see evidence.ts)
+ *   - reviews by hand that changed: the verdicts resting on a contract are judged again at once (see reviews.ts)
  */
 import { PQ_SCHEMES_SQL, pqKeyLookup, getAccount, getMeta, saveAccount, setMeta, type DB } from '../db.js';
 import { applyAuth, isOffCurveAddress, pendingAccount, type AccountState } from '../detect/index.js';
@@ -24,6 +25,7 @@ import { refreshActivity } from './activity.js';
 import { refreshMarket } from '../sources/haystack.js';
 import { refreshNfdNames } from '../sources/nfd.js';
 import { fillEvidence } from './evidence.js';
+import { applyReviewChanges } from './reviews.js';
 
 const DAY = 86_400_000;
 const TICK = 5 * 60_000;
@@ -45,6 +47,8 @@ export async function runRefresher(ctx: JobContext): Promise<void> {
   log.info('refresher: started');
   while (!ctx.stopping.stopped) {
     try {
+      // A new or changed review by hand is applied now, not when the verdicts' turn comes.
+      applyReviewChanges(ctx);
       await discoverRekeyed(ctx, 50);
       await refreshBalances(ctx, 300);
       await fillEvidence(ctx, 100);
