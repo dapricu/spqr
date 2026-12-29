@@ -2,6 +2,7 @@ import './style.css';
 import { dataTable, legend, lineChart, multiLineChart, smallMultiples, sparkline, stackedArea, stackedBars, type MultiSeries, type Series } from './charts';
 import { algos, esc, fmtAgo, fmtCompact, fmtDay, fmtEta, fmtInt, fmtPct } from './format';
 import { initScanner } from './scanner';
+import { initMini, isMini, type MiniState } from './mini';
 import { flash, initReveal, pulse, pulseOnPress, rubberBand, whenVisible } from './ui';
 import { pageNumbers, pointsOf, readState, smooth, writeState, type ShareState } from './logic';
 import { downloadChart } from './export-png';
@@ -233,15 +234,19 @@ const SERIES_USE: Series[] = [
 
 type ThemeChoice = 'auto' | 'light' | 'dark';
 
+/** Mini mode keeps its own colour choice, dark by default; the full page follows the system unless told. */
+const themeKey = () => (isMini() ? 'aqr-mini-theme' : 'aqr-theme');
+let reapplyTheme = () => {};
+
 function initTheme(): void {
   const btn = $('theme-toggle') as HTMLButtonElement;
   const media = window.matchMedia('(prefers-color-scheme: dark)');
   const read = (): ThemeChoice => {
     try {
-      const t = localStorage.getItem('aqr-theme');
-      return t === 'light' || t === 'dark' ? t : 'auto';
+      const t = localStorage.getItem(themeKey());
+      return t === 'light' || t === 'dark' ? t : t === 'auto' || !isMini() ? 'auto' : 'dark';
     } catch {
-      return 'auto';
+      return isMini() ? 'dark' : 'auto';
     }
   };
   const apply = (choice: ThemeChoice) => {
@@ -257,14 +262,53 @@ function initTheme(): void {
   btn.addEventListener('click', () => {
     choice = choice === 'auto' ? 'light' : choice === 'light' ? 'dark' : 'auto';
     try {
-      if (choice === 'auto') localStorage.removeItem('aqr-theme');
-      else localStorage.setItem('aqr-theme', choice);
+      // In mini mode "auto" is a choice too: without one it is dark.
+      if (choice === 'auto' && !isMini()) localStorage.removeItem(themeKey());
+      else localStorage.setItem(themeKey(), choice);
     } catch {
       /* private mode: the choice lasts for this page only */
     }
     apply(choice);
   });
   media.addEventListener('change', () => choice === 'auto' && apply(choice));
+  reapplyTheme = () => apply((choice = read()));
+}
+
+// ---------------------------------------------------------------- mini mode
+
+let miniState: MiniState = {};
+
+/** The mini switch in the header: remembered, and written in the address (?mini) so a copied link opens it. */
+function initMiniSwitch(): void {
+  const btn = $('mini-toggle') as HTMLButtonElement;
+  const censor = $('censor');
+  const home = { parent: censor.parentElement!, next: censor.nextSibling };
+  const place = () => {
+    // The Censor comes along, without its explanations (style.css).
+    if (isMini()) $('mini-censor').appendChild(censor);
+    else home.parent.insertBefore(censor, home.next);
+    btn.setAttribute('aria-pressed', String(isMini()));
+    btn.title = isMini() ? 'Back to the full page' : 'Mini mode: every figure on one screen';
+  };
+  const q = new URLSearchParams(location.search);
+  miniState = { pick: q.get('m') ?? undefined, days: q.has('md') ? Number(q.get('md')) : undefined };
+  place();
+  if (isMini()) setUrl({});
+  btn.addEventListener('click', () => {
+    const on = !isMini();
+    document.documentElement.classList.toggle('mini', on);
+    try {
+      if (on) localStorage.setItem('aqr-mini', '1');
+      else localStorage.removeItem('aqr-mini');
+    } catch {
+      /* private mode: this page only */
+    }
+    place();
+    reapplyTheme();
+    setUrl({}, on ? '' : location.hash);
+    window.scrollTo({ top: 0 });
+    document.dispatchEvent(new Event('spqr:mini'));
+  });
 }
 
 // ---------------------------------------------------------------- header & tiles
@@ -397,6 +441,11 @@ function renderTiles(s: Summary): void {
 
 /** The address bar follows what is on screen, so a copied link opens the same view. */
 function setUrl(st: ShareState, hash = location.hash): void {
+  if (isMini()) {
+    const q = ['mini', miniState.pick && `m=${encodeURIComponent(miniState.pick)}`, miniState.days !== undefined && `md=${miniState.days}`].filter(Boolean).join('&');
+    history.replaceState(null, '', `${location.pathname}?${q}`);
+    return;
+  }
   history.replaceState(null, '', `${location.pathname}${writeState(st)}${hash}`);
 }
 
@@ -1312,6 +1361,7 @@ function initNav(): void {
 
 async function main(): Promise<void> {
   initTheme();
+  initMiniSwitch();
   initNav();
   externalLinks();
   initBadges();
@@ -1337,7 +1387,11 @@ async function main(): Promise<void> {
       renderTiles(s);
     } else $('data-round').textContent = 'Data unavailable right now';
   });
-  void load<History>('history.json').then((h) => {
+  const history = load<History>('history.json');
+  void Promise.all([history, summary]).then(([h, s]) => {
+    if (h) initMini(h, s, { initial: miniState, setUrl: (st) => { miniState = st; setUrl({}); } });
+  });
+  void history.then((h) => {
     if (!h) return;
     initTrends(h);
     initHub(h);
