@@ -7,8 +7,8 @@
  * Why both: whoever holds a creator wallet's key can mint NFTs that marketplaces list as part of the collection;
  * whoever holds the manager can rewrite ARC-19/ARC-69 metadata, and a clawback can take NFTs back.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { laterList, readListFile } from '../sources/statto.js';
 import { getMeta, setMeta, type DB } from '../db.js';
 import { overallStatus, ROLES, type AssetStatus, type Role, type RoleStatus, type RoleVerdict } from '../roles.js';
 import { utcDay, log } from '../log.js';
@@ -38,12 +38,14 @@ export interface CollectionsConfig {
   collections: CollectionConfigEntry[];
 }
 
-export function loadCollectionsConfig(dir: string): CollectionsConfig {
-  try {
-    return JSON.parse(readFileSync(join(dir, 'collections.json'), 'utf8')) as CollectionsConfig;
-  } catch {
-    return { collections: [] };
-  }
+/**
+ * The list of collections: the one shipped in config/, or the one the server reads from Statto each week
+ * (var/collections.json, src/sources/statto.ts), whichever was read later.
+ */
+export function loadCollectionsConfig(dir: string, serverDir?: string): CollectionsConfig {
+  const shipped = readListFile(join(dir, 'collections.json'));
+  const own = serverDir ? readListFile(join(serverDir, 'collections.json')) : null;
+  return laterList(shipped, own) ?? { collections: [] };
 }
 
 type Judged = RoleVerdict & { address: string | null };
@@ -65,7 +67,7 @@ export function collectionStatus(d: CollectionData): AssetStatus {
 }
 
 export async function refreshCollections(ctx: JobContext, force = false): Promise<void> {
-  const conf = loadCollectionsConfig(ctx.cfg.configDir);
+  const conf = loadCollectionsConfig(ctx.cfg.configDir, dirname(ctx.cfg.dbPath));
   if (!conf.collections.length) return;
   const last = Number(getMeta(ctx.db, 'collections_updated_at') ?? 0);
   // Once a day, or at once when the list gains a collection not checked yet.

@@ -31,6 +31,7 @@ import { publish } from './export/publish.js';
 
 import { DEFAULT_HANDOFF_MB, fetchHandoff, ingestHandoff, rangesFile, type RangesFile } from './jobs/handoff.js';
 import { refreshNfdNames } from './sources/nfd.js';
+import { refreshCollectionList } from './sources/statto.js';
 function makeContext(): JobContext {
   const cfg = loadConfig();
   const db = openDb(cfg.dbPath);
@@ -141,6 +142,12 @@ else if (cmd === 'export' || cmd === 'publish') {
   const ctx = makeContext();
   await exportAndMaybePublish(ctx, cmd === 'publish');
   ctx.db.close();
+} else if (cmd === 'collections-list') {
+  // Read Statto's top 1000 now and rewrite the server's list of collections, instead of waiting for the week.
+  const ctx = makeContext();
+  const ok = await refreshCollectionList(ctx, true);
+  ctx.db.close();
+  if (!ok) process.exitCode = 1;
 } else if (cmd === 'names') {
   // Check the NFD names of every address the site shows now, instead of waiting for the refresher.
   const ctx = makeContext();

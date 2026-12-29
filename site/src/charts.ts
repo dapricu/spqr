@@ -18,6 +18,10 @@ const tooltip = () => document.getElementById('tooltip')!;
 
 function showTooltip(html: string, x: number, y: number): void {
   const t = tooltip();
+  // A modal dialog (the figure over time) sits in the top layer, above anything outside it, backdrop included:
+  // while one is open the tooltip lives inside it, or it would be drawn behind and away from the cursor.
+  const host = document.querySelector<HTMLDialogElement>('dialog[open]') ?? document.body;
+  if (t.parentElement !== host) host.appendChild(t);
   t.innerHTML = html;
   t.hidden = false;
   const b = t.getBoundingClientRect();

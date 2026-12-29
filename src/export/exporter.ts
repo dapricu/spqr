@@ -4,7 +4,7 @@
  * history (Falcon signatures since v5.0.0) is still being backfilled.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { AVM12_ACTIVATION_DAY, FALCON_ACTIVATION_DAY, FALCON_ACTIVATION_ROUND, SNAPSHOTS_FROM, TOTAL_ALGO, type Config } from '../config.js';
 import { getMeta, type DB, type Stream } from '../db.js';
 import { log, utcDay } from '../log.js';
@@ -407,7 +407,7 @@ export async function exportAll(db: DB, cfg: Config, streams: Stream[], now = Da
   const today = utcDay(now);
 
   const assets = assetsExport(db, loadAssetsConfig(cfg.configDir).assets.map((a) => a.id));
-  const collections = collectionsExport(db, loadCollectionsConfig(cfg.configDir));
+  const collections = collectionsExport(db, loadCollectionsConfig(cfg.configDir, dirname(cfg.dbPath)));
   const summary = buildSummary(db, core, lsig, dataRound, now);
   const timeseries = buildTimeseries(db, today);
   const weeks = buildWeekly(db, today);
