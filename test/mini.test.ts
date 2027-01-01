@@ -1,6 +1,6 @@
-/** Mini mode's changes (site/src/mini.ts): points for shares, percentages for the rest, no sign when nothing moved. */
+/** Mini mode's changes (site/src/logic.ts, used by site/src/mini.ts): points for shares, percentages for the rest, no sign when nothing moved. */
 import { describe, expect, it } from 'vitest';
-import { change } from '../site/src/mini';
+import { change } from '../site/src/logic.js';
 
 describe('mini mode changes', () => {
   it('writes shares in points and the rest in percent', () => {

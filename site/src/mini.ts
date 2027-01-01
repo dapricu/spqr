@@ -7,7 +7,7 @@
  */
 import { lineChart, sparkline } from './charts';
 import { esc, fmtCompact, fmtDay, fmtInt, fmtPct } from './format';
-import { pointsOf } from './logic';
+import { change, pointsOf } from './logic';
 
 type Unit = 'count' | 'algo' | 'pct' | 'usd';
 interface Series { label: string; unit: Unit; def: string; from: string | null; values: (number | null)[] }
@@ -55,23 +55,6 @@ const GROUPS: { name: string; rows: { key: string; name: string; lowerIsBetter?:
 
 const value = (unit: Unit, v: number) =>
   unit === 'pct' ? fmtPct(v) : unit === 'usd' ? `$${fmtCompact(v)}` : unit === 'algo' ? fmtCompact(v) : Math.abs(v) >= 10_000 ? fmtCompact(v) : fmtInt(Math.round(v));
-
-/** A change: points for shares, a percentage for the rest; null when there is nothing to compare with. */
-export function change(unit: Unit, now: number, then: number | undefined): { text: string; sign: number } | null {
-  if (then === undefined) return null;
-  // A change that rounds to nothing is written without a sign, and counts as none.
-  const signed = (d: number, digits: string, unitText: string) =>
-    Number(digits) === 0 ? { text: `${digits}${unitText}`, sign: 0 } : { text: `${d > 0 ? '+' : '−'}${digits}${unitText}`, sign: Math.sign(d) };
-  if (unit === 'pct') {
-    const d = now - then;
-    const a = Math.abs(d);
-    return signed(d, a < 1 ? a.toFixed(2) : a.toFixed(1), '');
-  }
-  if (!then) return now ? { text: 'new', sign: 1 } : { text: '0%', sign: 0 };
-  const p = (100 * (now - then)) / then;
-  const a = Math.abs(p);
-  return signed(p, a < 10 ? a.toFixed(1) : String(Math.round(a)), '%');
-}
 
 /** The value on the day `n` days before the last one, or the closest one before it. */
 function ago(points: { day: string; value: number }[], n: number): number | undefined {

@@ -109,6 +109,12 @@
       "status": "ed25519",
       "detail": "a Tinyman v2 pool: no one can replace or delete its program; its reserves leave only through swaps at the pool's price and to liquidity providers who return pool tokens with their own keys, and its fee keys can only set the fee (0.01% to 1%) and collect protocol fees. So the reserves are as safe as the liquidity providers' keys: in the USDC/ALGO pool, the largest, 24 of 1,438 holders of its pool tokens, with 8.4% of them, were on post-quantum keys (26 Dec 2026)",
       "reviewed": "2026-12-26"
+    },
+    {
+      "hash": "0b3731b2d4c6b3703445a66ab66636e8a47c3c85617ef7d9227d568be25807f4",
+      "status": "locked",
+      "detail": "FALQBIT's gate: no one can replace or delete it, and no key steers it. It unfreezes an account only once its key is shown to be Falcon-1024 (SHA-512/256(\"PQA\" ‖ f1 ‖ salt ‖ key) is the account's authoriser) and lets anyone freeze again a holder that moved off it; the approver who could add other verifier apps gave the role up (zero address)",
+      "reviewed": "2026-12-30"
     }
   ]
 }

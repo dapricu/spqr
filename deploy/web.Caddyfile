@@ -14,6 +14,11 @@
 	header / Cache-Control "no-cache"
 	header /index.html Cache-Control "no-cache"
 	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+	# The day's share link, spqr.lumirogue.com/s/2027-01-01: a page with that day's card (written by the exporter), so
+	# X, Discord and the rest, which keep a link's preview for days, show each day's figures under its own link.
+	@share path_regexp share ^/s/(\d{4}-\d{2}-\d{2})/?$
+	rewrite @share /data/share/{re.share.1}.html
+	header /s/* Cache-Control "no-cache"
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin

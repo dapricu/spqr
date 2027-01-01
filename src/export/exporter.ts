@@ -364,7 +364,7 @@ export function buildSummary(db: DB, core: StreamProgress | undefined, lsig: Str
 
 /**
  * share/<day>.html and share/<day>.png: a page that only carries today's card for link previews (X, Discord...) and
- * sends people on to the site. One a UTC day, the latest export's card; the last 30 days are kept.
+ * sends people on to the site. Its short link is /s/<day> (deploy/web.Caddyfile), what the site's Share link copies. One a UTC day, the latest export's card; the last 30 days are kept.
  */
 export function writeSharePage(outDir: string, siteUrl: string, day: string, png: Buffer | Uint8Array, sharePct: number | null, now: Date): void {
   const dir = join(outDir, 'share');
@@ -381,7 +381,7 @@ export function writeSharePage(outDir: string, siteUrl: string, day: string, png
 <meta property="og:site_name" content="SPQR by lumirogue.algo">
 <meta property="og:title" content="${esc(`SPQR, ${label}${pct}`)}">
 <meta property="og:description" content="Post-quantum accounts, ALGO, transactions and ready tokens on Algorand, read from mainnet.">
-<meta property="og:url" content="${site}data/share/${day}.html">
+<meta property="og:url" content="${site}s/${day}">
 <meta property="og:image" content="${site}data/share/${day}.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

@@ -1380,7 +1380,16 @@ async function main(): Promise<void> {
   // Names first for the tables: they put them in place of the addresses.
   const names = load<Names>('names.json').then((n) => void (NAMES = n?.names ?? {}));
   const summary = load<Summary>('summary.json');
+  // Share link: the day's page (/s/<day>) carries that day's card, so a preview elsewhere is never an old one.
+  let shareDay = new Date().toISOString().slice(0, 10);
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-share-day]');
+    if (!b) return;
+    const url = `${location.origin}/s/${shareDay}`;
+    navigator.clipboard.writeText(url).then(() => flash(b, 'Copied'), () => flash(b, url));
+  });
   void summary.then((s) => {
+    if (s) shareDay = s.generated_at.slice(0, 10);
     renderStale(s);
     if (s) {
       renderHeader(s);

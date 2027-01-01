@@ -74,3 +74,20 @@ export function shareOfPeak(values: number[]): number[] {
   const peak = Math.max(...values);
   return peak > 0 ? values.map((v) => (100 * v) / peak) : values.map(() => 0);
 }
+
+/** A change: points for shares, a percentage for the rest; null when there is nothing to compare with. */
+export function change(unit: 'count' | 'algo' | 'pct' | 'usd', now: number, then: number | undefined): { text: string; sign: number } | null {
+  if (then === undefined) return null;
+  // A change that rounds to nothing is written without a sign, and counts as none.
+  const signed = (d: number, digits: string, unitText: string) =>
+    Number(digits) === 0 ? { text: `${digits}${unitText}`, sign: 0 } : { text: `${d > 0 ? '+' : '−'}${digits}${unitText}`, sign: Math.sign(d) };
+  if (unit === 'pct') {
+    const d = now - then;
+    const a = Math.abs(d);
+    return signed(d, a < 1 ? a.toFixed(2) : a.toFixed(1), '');
+  }
+  if (!then) return now ? { text: 'new', sign: 1 } : { text: '0%', sign: 0 };
+  const p = (100 * (now - then)) / then;
+  const a = Math.abs(p);
+  return signed(p, a < 10 ? a.toFixed(1) : String(Math.round(a)), '%');
+}
